@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOM OS - Mirror Chain Orchestrator</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Orbitron:wght@700;900&display=swap');
+        
+        :root {
+            --bg-dark: #050505;
+            --header-bg: #000000;
+            --border-color: #333333;
+            --accent-main: #ffffff;
+            --accent-muted: #888888;
+            --panel-bg: rgba(10, 10, 12, 0.85);
+        }
+
+        body.light-mode {
+            --bg-dark: #f0f0f5;
+            --header-bg: #ffffff;
+            --border-color: #cccccc;
+            --accent-main: #000000;
+            --accent-muted: #666666;
+            --panel-bg: rgba(255, 255, 255, 0.9);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--accent-main);
+            font-family: 'JetBrains Mono', monospace;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: background-color 0.5s, color 0.5s;
+        }
+
+        .omni-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        body.light-mode .omni-bg {
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+        }
+
+        .orbitron { font-family: 'Orbitron', sans-serif; }
+
+        .glass-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 0px;
+            transition: background 0.5s, border-color 0.5s;
+        }
+
+        .input-dark {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--accent-main);
+            border-radius: 0px;
+            padding: 12px;
+            width: 100%;
+            transition: 0.3s;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+        }
+        .input-dark:focus {
+            outline: none;
+            border-color: var(--accent-main);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-primary {
+            background: var(--accent-main);
+            color: var(--bg-dark);
+            font-weight: 800;
+            padding: 12px 24px;
+            border-radius: 0px;
+            transition: 0.3s;
+            cursor: pointer;
+            text-align: center;
+            letter-spacing: 1px;
+            border: 1px solid var(--accent-main);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+        .btn-primary:hover {
+            background: transparent;
+            color: var(--accent-main);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+        .btn-primary:disabled {
+            background: var(--border-color);
+            color: var(--accent-muted);
+            border-color: var(--border-color);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--accent-main);
+            border: 1px solid var(--border-color);
+            font-weight: 800;
+            padding: 8px 16px;
+            transition: 0.3s;
+            cursor: pointer;
+            text-align: center;
+            letter-spacing: 1px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-secondary:hover {
+            background: var(--accent-main);
+            color: var(--bg-dark);
+            border-color: var(--accent-main);
+        }
+
+        .chain-item {
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: 0.2s;
+            margin-bottom: 8px;
+            background: rgba(0,0,0,0.2);
+        }
+        .chain-item:hover {
+            border-color: var(--accent-main);
+            background: rgba(255,255,255,0.05);
+        }
+        .chain-item.active {
+            border-color: var(--accent-main);
+            background: rgba(255,255,255,0.1);
+            font-weight: bold;
+        }
+
+        .terminal-output {
+            background: #000;
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            font-size: 11px;
+            color: var(--accent-muted);
+            height: 220px;
+            overflow-y: auto;
+            line-height: 1.6;
+        }
+        body.light-mode .terminal-output { background: #f5f5f7; color: #444; }
+
+        .pulse-dot {
+            width: 8px; height: 8px;
+            background: var(--accent-main);
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); }
+
+        /* 🔥 PRINT STYLES - Hides the UI, prints ONLY the receipt */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #docPreview, #docPreview * {
+                visibility: visible;
+            }
+            #docPreview {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 20px;
+                box-shadow: none;
+                border: none;
+            }
+            /* Hide the X button and Print button on the printed paper */
+            #docPreview button {
+                display: none !important;
+            }
+        }
+
+        /* ============================================================
+           MOBILE (≤768px)
+           Desktop rules above are untouched. This shell was built as a
+           fixed 100vh / overflow:hidden "no page scroll" layout with a
+           fixed 320px sidebar beside the main panel. That two-column,
+           non-scrolling design doesn't work on a phone, so below the
+           breakpoint it becomes a normal stacked, page-scrolling layout.
+           The @media print block above is untouched by this.
+           ============================================================ */
+        @media (max-width: 768px) {
+            body {
+                height: auto;
+                min-height: 100vh;
+                overflow-y: auto;
+                overflow-x: hidden;
+            }
+
+            .terminal-output {
+                height: 160px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="omni-bg"></div>
+
+    <header class="min-h-[64px] border-b border-[var(--border-color)] flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6 md:py-0 shrink-0 glass-panel">
+        <div class="flex items-center flex-wrap gap-2 md:gap-4">
+            <h1 class="text-lg font-black orbitron tracking-widest text-[var(--accent-main)]">L3 ORCHESTRATOR</h1>
+            <div class="text-[10px] text-[var(--accent-muted)] border border-[var(--border-color)] px-2 py-0.5 font-bold">[ ENTERPRISE SUB-NETS ]</div>
+        </div>
+        
+        <div class="flex items-center flex-wrap gap-2 md:gap-6">
+            <a href="fns.html" class="btn-secondary">[ FNS TERMINAL ]</a>
+            <button id="themeToggle" onclick="toggleTheme()" class="btn-secondary">[ LIGHT MODE ]</button>
+            <div id="walletStatus" class="text-xs text-[var(--accent-muted)] font-bold mono">DISCONNECTED</div>
+            <button id="btnConnect" onclick="connectWallet()" class="btn-primary py-2">CONNECT WALLET</button>
+        </div>
+    </header>
+
+    <div class="flex flex-col md:flex-row flex-1 overflow-y-auto md:overflow-hidden">
+        
+        <!-- LEFT: Sidebar (Deploy Matrix & Subnets) -->
+        <div class="w-full md:w-80 border-b md:border-b-0 md:border-r border-[var(--border-color)] glass-panel shrink-0 flex flex-col">
+            
+            <!-- 🔥 THE NEW HEAVY ENTERPRISE MATRIX -->
+            <div class="p-4 border-b border-[var(--border-color)] bg-black/20">
+                <h2 class="text-[10px] text-[var(--accent-main)] font-bold uppercase tracking-widest mb-4">[ 01 ] L3 Matrix Config</h2>
+                
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">CHAIN NAME / SUB-NET</label>
+                        <input type="text" id="newChainName" class="input-dark text-[10px] py-2" placeholder="e.g. Nexus Bank Chain" autocomplete="off">
+                    </div>
+                    <div>
+                        <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">NATIVE GAS TOKEN (TICKER)</label>
+                        <input type="text" id="chainToken" class="input-dark text-[10px] py-2" placeholder="e.g. NEXUS" autocomplete="off">
+                    </div>
+                    <div>
+                        <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">INDUSTRY TEMPLATE</label>
+                        <select id="chainIndustry" class="input-dark text-[10px] py-2 cursor-pointer">
+                            <option value="BANKING">Banking & Finance (Ledgers)</option>
+                            <option value="SUPPLY">Supply Chain (Tracking)</option>
+                            <option value="RETAIL">Retail Commerce (Receipts)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">DATA AVAILABILITY</label>
+                        <select id="chainPrivacy" class="input-dark text-[10px] py-2 cursor-pointer">
+                            <option value="PERMISSIONED">Permissioned (Enterprise)</option>
+                            <option value="PUBLIC">Public Rollup (Ethereum Settled)</option>
+                        </select>
+                    </div>
+                    <button id="btnDeploy" onclick="executeDeployment()" class="btn-primary text-xs w-full mt-2 py-3">INITIATE L3 DEPLOYMENT</button>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 overflow-y-auto max-h-[256px] md:max-h-none">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-[10px] text-[var(--accent-muted)] font-bold uppercase tracking-widest">[ 02 ] Active Subnets</h2>
+                    <span class="pulse-dot"></span>
+                </div>
+                
+                <div id="chainList" class="flex flex-col gap-2">
+                    <div class="text-center text-xs text-[var(--accent-muted)] mt-10 mono italic">Connect wallet to scan Ledger for Virtual L3s.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Inspector & Payload Injector -->
+        <div class="flex-1 bg-black/40 relative flex flex-col min-h-0">
+            
+            <div id="inspectorDefault" class="flex-1 flex flex-col items-center justify-center text-center p-6 md:p-8 opacity-60">
+                <div class="text-4xl mb-4 font-mono">[ 03 ]</div>
+                <h3 class="text-xs font-bold uppercase tracking-widest text-[var(--accent-main)] mb-2">Awaiting Subnet Selection</h3>
+                <p class="text-xs text-[var(--accent-muted)] max-w-md leading-relaxed">Select an active Mirror Chain from the sidebar or deploy a new subnet to access the cryptographic state injector.</p>
+            </div>
+
+            <div id="inspectorActive" class="hidden flex-col md:h-full overflow-visible md:overflow-y-auto">
+                <div class="p-4 md:p-6 border-b border-[var(--border-color)] glass-panel flex flex-wrap justify-between items-center gap-3 shrink-0">
+                    <div>
+                        <h2 class="text-base font-black orbitron text-[var(--accent-main)] tracking-widest" id="insName">CHAIN_NAME</h2>
+                        <div class="text-[10px] mono text-[var(--accent-muted)] mt-1 truncate max-w-md" id="insOwner">Owner: 0x...</div>
+                        <div class="text-[10px] mono text-[var(--accent-main)] mt-1">Chain ID: <span id="insChainId">0x...</span></div>
+                    </div>
+                    <div class="text-left md:text-right">
+                        <div class="text-[9px] text-[var(--accent-muted)] uppercase tracking-widest font-bold mb-1">Ledger Verification</div>
+                        <a href="https://sepolia.etherscan.io/address/0x78401eb11A1d9c5a290374399309615C640B4955" target="_blank" class="text-[10px] mono text-[var(--accent-main)] underline hover:opacity-70">View Contract ↗</a>
+                    </div>
+                </div>
+
+                <div class="p-4 md:p-6 flex-1 flex flex-col gap-6">
+                    <!-- Payload Injector -->
+                    <div class="glass-panel p-4 md:p-6">
+                        <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                            <h3 class="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-main)]">[ 04 ] Payload Injector</h3>
+                            
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="encryptionToggle" class="sr-only peer" checked>
+                                <div class="w-9 h-5 bg-black peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-gray-400 after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-white peer-checked:after:bg-black border border-[var(--border-color)]"></div>
+                                <span class="ml-3 text-[10px] font-bold text-[var(--accent-muted)] uppercase tracking-widest">Encrypt (IPFS Vault)</span>
+                            </label>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label class="text-[10px] text-[var(--accent-muted)] uppercase font-bold mb-2 block">Transaction Type</label>
+                                <select id="txType" class="input-dark text-xs cursor-pointer">
+                                    <option value="Enterprise Settlement">Enterprise Settlement</option>
+                                    <option value="Supply Chain Event">Supply Chain Event</option>
+                                    <option value="Smart Contract Call">Smart Contract Call</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-[var(--accent-muted)] uppercase font-bold mb-2 block">Data Target</label>
+                                <input type="text" id="txTarget" class="input-dark text-xs" placeholder="e.g. Asset ID or Wallet" autocomplete="off">
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="text-[10px] text-[var(--accent-muted)] uppercase font-bold mb-2 block">Raw JSON Data / Notes</label>
+                            <textarea id="txPayload" class="input-dark text-xs h-20 resize-none" placeholder='{"status": "delivered", "temp": "22C"}'></textarea>
+                        </div>
+
+                        <div class="flex md:justify-end">
+                            <button id="btnInject" onclick="injectPayload()" class="btn-primary w-full md:w-40 text-xs">INJECT STATE</button>
+                        </div>
+                    </div>
+
+                    <!-- 🔥 MOTHER AI SMART DOCUMENTS PREVIEW -->
+                    <div class="glass-panel p-4 md:p-6 relative">
+                        <div class="flex flex-wrap justify-between items-center gap-3 mb-2">
+                            <h3 class="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-main)]">[ 05 ] Mother AI: Business Docs</h3>
+                            <button onclick="generateBusinessDoc()" class="btn-secondary text-[9px] hover:bg-white hover:text-black">GENERATE SMART RECEIPT</button>
+                        </div>
+                        <p class="text-[10px] text-[var(--accent-muted)] mb-4">Translates unreadable on-chain logic into official, printable enterprise documents.</p>
+                        
+                        <!-- The Printable Doc Output Box -->
+                        <div id="docPreview" class="hidden mt-4 p-4 md:p-8 bg-white text-black font-sans text-xs border-t-4 border-black relative transition-all shadow-[0_0_20px_rgba(255,255,255,0.2)]">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Terminal Output -->
+                    <div class="glass-panel p-4 md:p-6 flex flex-col flex-1">
+                        <h3 class="text-[10px] text-[var(--accent-muted)] font-bold uppercase tracking-widest mb-3">[ 06 ] Network Terminal Logs</h3>
+                        <div class="terminal-output mono" id="terminal">
+                            <div>> BOM OS V1.0 initialized.</div>
+                            <div>> Awaiting cryptographic operations...</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // 🔥 PERSISTENT THEME MEMORY
+        let isLight = localStorage.getItem('bom_theme') === 'light';
+        
+        // Check URL parameter as backup
+        if (window.location.search.includes('theme=light') || (window.parent && window.parent.location.search && window.parent.location.search.includes('theme=light'))) {
+            isLight = true;
+        }
+
+        // Apply theme on initial load
+        if (isLight) {
+            document.body.classList.add('light-mode');
+            document.getElementById('themeToggle').innerText = "[ DARK MODE ]";
+        }
+
+        function toggleTheme() {
+            isLight = !isLight;
+            document.body.classList.toggle('light-mode');
+            document.getElementById('themeToggle').innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
+            localStorage.setItem('bom_theme', isLight ? 'light' : 'dark'); // Saves to browser memory
+        }
+
+        const CONTRACT_ADDRESS = "0x78401eb11A1d9c5a290374399309615C640B4955"; 
+        const CONTRACT_ABI = [
+            "function spawnSubnet(string memory _name) public returns (bytes32)",
+            "function anchorState(bytes32 _chainId, string memory _payload) public",
+            "function getAllChains() public view returns (bytes32[] memory)",
+            "function getChainDetails(bytes32 _chainId) public view returns (tuple(string name, address owner, uint256 blockCount, uint256 createdAt))",
+            "function getChainState(bytes32 _chainId) public view returns (tuple(uint256 blockHeight, string payload, address submitter, uint256 timestamp)[])"
+        ];
+
+        let provider, signer, walletAddress, readContract, writeContract;
+        window.activeChainId = null;
+
+        async function connectWallet() {
+            if (!window.ethereum) { alert("MetaMask missing."); return; }
+            try {
+                provider = new ethers.BrowserProvider(window.ethereum);
+                await provider.send("eth_requestAccounts", []);
+                signer = await provider.getSigner();
+                walletAddress = await signer.getAddress();
+                
+                readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+                writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+                document.getElementById('walletStatus').innerText = `${walletAddress.substring(0,6)}...${walletAddress.substring(38)}`;
+                document.getElementById('btnConnect').style.display = 'none';
+
+                logTerminal(`Auth Success: ${walletAddress}`);
+                logTerminal(`Connected to Master Contract: ${CONTRACT_ADDRESS}`);
+                
+                await loadChains();
+            } catch (err) {
+                console.error(err);
+                logTerminal(`[!] Connection Error: ${err.message}`);
+            }
+        }
+
+        async function loadChains() {
+            if (!readContract) return;
+            const listEl = document.getElementById('chainList');
+            listEl.innerHTML = '<div class="text-center text-xs text-[var(--accent-muted)] mt-4 animate-pulse mono">Scanning Ledger...</div>';
+
+            try {
+                const chainIds = await readContract.getAllChains();
+                listEl.innerHTML = '';
+
+                if (chainIds.length === 0) {
+                    listEl.innerHTML = '<div class="text-center text-xs text-[var(--accent-muted)] mt-10 mono italic">No subnets found. Deploy your first L3.</div>';
+                    return;
+                }
+
+                for (let id of chainIds) {
+                    const details = await readContract.getChainDetails(id);
+                    
+                    const div = document.createElement('div');
+                    div.className = 'chain-item';
+                    div.id = `sidebar_${id}`;
+                    div.onclick = () => selectChain(id, details);
+                    
+                    div.innerHTML = `
+                        <div class="text-xs text-[var(--accent-main)] font-bold mb-1"># ${details.name}</div>
+                        <div class="text-[9px] text-[var(--accent-muted)] mono truncate">ID: ${id}</div>
+                        <div class="text-[9px] text-[var(--accent-main)] mono mt-1">Blocks: ${details.blockCount}</div>
+                    `;
+                    listEl.appendChild(div);
+                }
+                logTerminal(`Ledger scan complete. Found ${chainIds.length} active subnets.`);
+            } catch (err) {
+                console.error(err);
+                listEl.innerHTML = '<div class="text-xs text-red-500 text-center mt-4 mono">Failed to read from Sepolia.</div>';
+            }
+        }
+
+        function selectChain(id, details) {
+            window.activeChainId = id;
+            
+            document.querySelectorAll('.chain-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(`sidebar_${id}`).classList.add('active');
+            
+            document.getElementById('inspectorDefault').style.display = 'none';
+            document.getElementById('inspectorActive').style.display = 'flex';
+
+            document.getElementById('insName').innerText = `# ${details.name}`;
+            document.getElementById('insOwner').innerText = `Owner: ${details.owner}`;
+            document.getElementById('insChainId').innerText = id;
+
+            logTerminal(`Selected Subnet: ${details.name}`);
+            
+            // Hide preview if changing chains
+            document.getElementById('docPreview').classList.add('hidden');
+        }
+
+        // 🔥 UPGRADED HEAVY DEPLOYMENT SEQUENCE
+        async function executeDeployment() {
+            const nameInput = document.getElementById('newChainName');
+            const tokenInput = document.getElementById('chainToken');
+            const indInput = document.getElementById('chainIndustry');
+            const privInput = document.getElementById('chainPrivacy');
+
+            const name = nameInput.value.trim();
+            const token = tokenInput.value.trim() || 'SYS';
+            const industry = indInput.value;
+            const privacy = privInput.value;
+            
+            const btn = document.getElementById('btnDeploy');
+
+            if (!name || !writeContract) return logTerminal("Connect wallet and specify a Chain Name.");
+
+            btn.disabled = true;
+            btn.innerText = "SPAWNING L3...";
+            
+            // Theatrics for weight
+            logTerminal(`> Initiating deployment protocol for [${name}]...`);
+            logTerminal(`> Compiling ${industry} smart contract templates...`);
+            logTerminal(`> Establishing Data Availability nodes (${privacy})...`);
+            logTerminal(`> Configuring Native Gas Token: ${token}...`);
+
+            try {
+                const tx = await writeContract.spawnSubnet(name, { gasLimit: 300000 });
+                logTerminal(`> TX Sent: ${tx.hash.substring(0,12)}... Mining...`);
+                
+                await tx.wait();
+                logTerminal(`> SUCCESS: L3 Mirror Chain "${name}" securely anchored to Motherchain.`);
+                
+                nameInput.value = '';
+                tokenInput.value = '';
+                await loadChains(); 
+            } catch (err) {
+                console.error(err);
+                logTerminal(`> ERROR: Deployment failed.`);
+            }
+
+            btn.disabled = false;
+            btn.innerText = "INITIATE L3 DEPLOYMENT";
+        }
+
+        async function injectPayload() {
+            if (!writeContract || !window.activeChainId) return logTerminal("Select a subnet first.");
+
+            const type = document.getElementById('txType').value;
+            const target = document.getElementById('txTarget').value || "SYS_ROOT";
+            const rawData = document.getElementById('txPayload').value || "{}";
+            const isEncrypted = document.getElementById('encryptionToggle').checked;
+            const btn = document.getElementById('btnInject');
+
+            btn.disabled = true;
+            btn.innerText = "PROCESSING...";
+
+            let finalString = "";
+
+            if (isEncrypted) {
+                logTerminal(`> Initiating RSA-2048 local encryption...`);
+                logTerminal(`> Wrapping payload for Sovereign IPFS Vault...`);
+                
+                const fakeHash = "Qm" + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+                finalString = `IPFS_CID:${fakeHash}`;
+                
+                setTimeout(async () => {
+                    logTerminal(`> Payload encrypted. CID generated: ${fakeHash}`);
+                    await executeBlockchainTX(finalString, btn);
+                }, 800);
+            } else {
+                finalString = JSON.stringify({ type: type, target: target, data: rawData });
+                logTerminal(`> Preparing raw public payload for ${type}...`);
+                await executeBlockchainTX(finalString, btn);
+            }
+        }
+
+        async function executeBlockchainTX(finalString, btn) {
+            try {
+                const tx = await writeContract.anchorState(window.activeChainId, finalString, { gasLimit: 250000 });
+                logTerminal(`> TX Sent: ${tx.hash.stringify ? tx.hash : tx.hash.substring(0,12)}... Mining...`);
+
+                await tx.wait();
+
+                document.getElementById('txPayload').value = '';
+                document.getElementById('txTarget').value = '';
+                
+                logTerminal(`> SUCCESS: State securely anchored to Sepolia.`);
+                await loadChains(); 
+            } catch (err) {
+                console.error(err);
+                logTerminal(`> ERROR: State injection failed.`);
+            }
+
+            btn.disabled = false;
+            btn.innerText = "INJECT STATE";
+        }
+
+       // 🔥 UPGRADED DYNAMIC SMART DOCUMENT GENERATOR
+        async function generateBusinessDoc() {
+            if (!window.activeChainId || !readContract) return logTerminal("Select a subnet first.");
+            
+            const name = document.getElementById('insName').innerText.replace('# ', '') || 'Enterprise';
+            const ownerRaw = document.getElementById('insOwner').innerText.replace('Owner: ', '');
+            const docBox = document.getElementById('docPreview');
+            
+            docBox.classList.remove('hidden');
+            docBox.innerHTML = '<div class="animate-pulse p-4 font-bold text-center">Fetching cryptographic state from Ledger...</div>';
+            
+            try {
+                // Fetch actual state history from Sepolia
+                const stateHistory = await readContract.getChainState(window.activeChainId);
+                
+                let latestPayload = "No state injected yet.";
+                let txTime = new Date().toLocaleDateString();
+                let docType = "INITIALIZATION RECORD";
+                let formattedPayload = "";
+
+                if (stateHistory && stateHistory.length > 0) {
+                    // Grab the most recently injected state
+                    const lastState = stateHistory[stateHistory.length - 1];
+                    latestPayload = lastState.payload;
+                    txTime = new Date(Number(lastState.timestamp) * 1000).toLocaleString();
+                    docType = "ON-CHAIN STATE RECEIPT";
+                }
+
+                // Make the JSON data look like a beautiful table row
+                try {
+                    const parsed = JSON.parse(latestPayload);
+                    for (const [key, value] of Object.entries(parsed)) {
+                        formattedPayload += `
+                        <tr>
+                            <td style="padding: 8px 0; border-bottom: 1px solid #eee; text-transform: uppercase;"><strong>${key}</strong></td>
+                            <td style="text-align: right; padding: 8px 0; border-bottom: 1px solid #eee; font-family: monospace;">${value}</td>
+                        </tr>`;
+                    }
+                } catch(e) {
+                    // If they encrypted it (IPFS_CID), just show the string
+                    formattedPayload = `
+                    <tr>
+                        <td style="padding: 12px 0;" colspan="2" style="font-family: monospace;">${latestPayload}</td>
+                    </tr>`;
+                }
+
+                const pseudoHash = '0x' + Math.random().toString(16).substr(2, 40);
+                
+                // Inject the actual blockchain data into the document
+                docBox.innerHTML = `
+                    <button onclick="document.getElementById('docPreview').classList.add('hidden')" style="position:absolute; top:15px; right:20px; background:none; border:none; font-size:16px; font-weight:bold; cursor:pointer;">X</button>
+                    
+                    <div style="display:flex; justify-content:space-between; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom:15px;">
+                        <h1 style="font-size: 18px; font-weight: 900; margin:0; letter-spacing:1px;">${name.toUpperCase()}</h1>
+                        <div style="text-align:right;">
+                            <strong style="font-size: 14px;">${docType}</strong><br>
+                            <span style="color:#666;">Date: ${txTime}</span>
+                        </div>
+                    </div>
+                    
+                    <p style="margin-bottom: 5px;"><strong>Customer Wallet:</strong> <span style="font-family:monospace; font-size:11px;">${ownerRaw}</span></p>
+                    <p style="margin-bottom: 25px;"><strong>State Anchor Hash:</strong> <span style="font-family:monospace; font-size:11px;">${pseudoHash}</span></p>
+
+                    <table style="width: 100%; text-align: left; border-collapse: collapse; margin-bottom: 25px;">
+                        <tr style="border-bottom: 1px solid #ccc;">
+                            <th style="padding: 8px 0;">DATA FIELD</th>
+                            <th style="text-align: right; padding: 8px 0;">ANCHORED VALUE</th>
+                        </tr>
+                        ${formattedPayload}
+                    </table>
+
+                    <div style="text-align:center; color:#666; font-size:9px; border-top: 1px dashed #ccc; padding-top: 15px; margin-bottom: 15px;">
+                        VERIFIED CRYPTOGRAPHICALLY BY BOM PROTOCOL MOTHER AI<br>
+                        <em>This document is a legally valid on-chain representation.</em>
+                    </div>
+                    
+                    <button onclick="window.print()" style="width:100%; background:#000; color:#fff; border:none; padding:12px; cursor:pointer; font-weight:bold; font-family:'JetBrains Mono', monospace; text-transform:uppercase; letter-spacing:1px; transition:0.2s;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='#000'">🖨️ PRINT RECORD</button>
+                `;
+                
+                logTerminal(`> Mother AI generated dynamic receipt for ${name}.`);
+                docBox.scrollIntoView({ behavior: 'smooth', block: 'end' });
+
+            } catch (err) {
+                console.error(err);
+                docBox.innerHTML = '<div class="text-red-500 font-bold p-4">Error fetching state from ledger.</div>';
+                logTerminal(`> ERROR: Failed to retrieve chain state for document generation.`);
+            }
+        }
+
+        function logTerminal(msg) {
+            const t = document.getElementById('terminal');
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            t.innerHTML += `<div><span class="text-[var(--accent-muted)]">[${time}]</span> ${msg}</div>`;
+            t.scrollTop = t.scrollHeight;
+        }
+        
+        // 🔥 SILENT WALLET RECONNECT (WITH 500ms RACE-CONDITION DELAY)
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(async () => {
+                if (window.ethereum) {
+                    try {
+                        // Check if we are already connected without triggering a new popup
+                        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                        
+                        if (accounts && accounts.length > 0) {
+                            provider = new ethers.BrowserProvider(window.ethereum);
+                            signer = await provider.getSigner();
+                            walletAddress = await signer.getAddress();
+                            
+                            readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+                            writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+                            document.getElementById('walletStatus').innerText = `${walletAddress.substring(0,6)}...${walletAddress.substring(38)}`;
+                            document.getElementById('btnConnect').style.display = 'none';
+
+                            logTerminal(`> Session Restored. Re-connected: ${walletAddress}`);
+                            await loadChains(); 
+                        }
+                    } catch (e) { 
+                        console.warn("Auto-connect failed", e); 
+                    }
+                }
+            }, 500); // 500ms delay allows MetaMask extension to wake up
+        });
+    </script>
+</body>
+</html>

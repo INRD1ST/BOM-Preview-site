@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BOM OS - Earth Chat</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Orbitron:wght@700;900&display=swap');
+        
+        :root {
+            --bg-dark: #050505;
+            --header-bg: #000000;
+            --border-color: #333333;
+            --accent-main: #ffffff;
+            --accent-muted: #888888;
+            --panel-bg: rgba(10, 10, 12, 0.85);
+        }
+
+        body.light-mode {
+            --bg-dark: #f0f0f5;
+            --header-bg: #ffffff;
+            --border-color: #cccccc;
+            --accent-main: #000000;
+            --accent-muted: #666666;
+            --panel-bg: rgba(255, 255, 255, 0.9);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--accent-main);
+            font-family: 'JetBrains Mono', monospace;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: background-color 0.5s, color 0.5s;
+        }
+
+        .omni-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        body.light-mode .omni-bg {
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+        }
+
+        .orbitron { font-family: 'Orbitron', sans-serif; }
+
+        .glass-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 0px;
+            transition: background 0.5s, border-color 0.5s;
+        }
+
+        .input-dark {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--accent-main);
+            border-radius: 0px;
+            padding: 12px;
+            width: 100%;
+            transition: 0.3s;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+        }
+        .input-dark:focus {
+            outline: none;
+            border-color: var(--accent-main);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-primary {
+            background: var(--accent-main);
+            color: var(--bg-dark);
+            font-weight: 800;
+            padding: 12px 24px;
+            border-radius: 0px;
+            transition: 0.3s;
+            cursor: pointer;
+            text-align: center;
+            letter-spacing: 1px;
+            border: 1px solid var(--accent-main);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+        .btn-primary:hover {
+            background: transparent;
+            color: var(--accent-main);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--accent-main);
+            border: 1px solid var(--border-color);
+            font-weight: 800;
+            padding: 8px 16px;
+            transition: 0.3s;
+            cursor: pointer;
+            text-align: center;
+            letter-spacing: 1px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-secondary:hover {
+            background: var(--accent-main);
+            color: var(--bg-dark);
+            border-color: var(--accent-main);
+        }
+
+        .channel-item { transition: all 0.2s; border-left: 2px solid transparent; cursor: pointer; }
+        .channel-item:hover { background: rgba(255,255,255,0.05); }
+        body.light-mode .channel-item:hover { background: rgba(0,0,0,0.05); }
+        .channel-item.active { background: rgba(255,255,255,0.1); border-left-color: var(--accent-main); font-weight: bold; }
+        body.light-mode .channel-item.active { background: rgba(0,0,0,0.1); }
+
+        .unread-dot { display: none; width: 6px; height: 6px; background: var(--accent-main); border-radius: 50%; margin-left: auto; }
+        .channel-item.has-unread .unread-dot { display: block; animation: pulse 1s infinite; }
+
+        .pulse-dot {
+            width: 8px; height: 8px;
+            background: var(--accent-main);
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+        .custom-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 10000; justify-content: center; align-items: center; backdrop-filter: blur(10px); }
+        
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); }
+
+        /* ============================================================
+           MOBILE (≤768px)
+           Desktop rules above are untouched. The channel list (left)
+           and identity panel (right) are desktop-only sidebars in the
+           original markup ("hidden md:flex") - on a phone they become
+           full-screen drawers, opened from the two buttons under the
+           header, instead of just disappearing with no way back to them.
+           ============================================================ */
+        @media (max-width: 768px) {
+            .custom-modal {
+                padding: 16px;
+                box-sizing: border-box;
+            }
+            .custom-modal .glass-panel {
+                max-height: 90vh;
+                overflow-y: auto;
+            }
+
+            #leftPanel.mobile-panel-open,
+            #rightPanel.mobile-panel-open {
+                display: flex;
+                position: fixed;
+                inset: 0;
+                z-index: 9500;
+                width: 100%;
+                height: 100%;
+                overflow-y: auto;
+            }
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen p-4 md:p-6 gap-4">
+
+    <div class="omni-bg"></div>
+
+    <div id="channelModal" class="custom-modal">
+        <div class="glass-panel p-6 md:p-8 max-w-md w-full flex flex-col text-left">
+            <h3 class="text-xs font-bold uppercase tracking-widest mb-4 text-[var(--accent-main)]">[ 01 ] SOVEREIGN NETWORKS</h3>
+            
+            <div class="flex border-b border-[var(--border-color)] mb-6">
+                <div class="flex-1 text-center py-2 text-xs font-bold cursor-pointer border-b-2 border-[var(--accent-main)]" id="tabCreate" onclick="toggleModalTab('create')">CREATE NETWORK</div>
+                <div class="flex-1 text-center py-2 text-xs font-bold cursor-pointer text-[var(--accent-muted)]" id="tabJoin" onclick="toggleModalTab('join')">JOIN PRIVATE</div>
+            </div>
+
+            <div id="viewCreate">
+                <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-2 block">Network Designation</label>
+                <input type="text" id="newChannelName" class="input-dark mb-4" placeholder="e.g. syndicate_zero" autocomplete="off">
+                
+                <div class="flex justify-between items-center border border-[var(--border-color)] p-3 mb-4 bg-black/20">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase">Private Access Enclave</div>
+                        <div class="text-[9px] text-[var(--accent-muted)]">Requires security challenge passphrase to join.</div>
+                    </div>
+                    <input type="checkbox" id="isPrivateToggle" class="accent-white cursor-pointer w-4 h-4" onchange="togglePrivateFields()">
+                </div>
+
+                <div id="privateFields" class="hidden flex flex-col gap-3 mb-4">
+                    <div>
+                        <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-1 block">Security Challenge Question</label>
+                        <input type="text" id="newChannelQuestion" class="input-dark text-xs" placeholder="e.g. What is the genesis password?">
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-1 block">Decryption Passphrase / Answer</label>
+                        <input type="text" id="newChannelAnswer" class="input-dark text-xs" placeholder="Exact answer...">
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-2 block">Self-Destruct Timeframe (TTL)</label>
+                    <select id="channelTTL" class="input-dark text-xs cursor-pointer">
+                        <option value="60">1 Minute (Test Mode)</option>
+                        <option value="3600">1 Hour (Ephemeral)</option>
+                        <option value="86400" selected>24 Hours (Standard)</option>
+                        <option value="604800">7 Days (Extended)</option>
+                        <option value="2592000">30 Days (Persistent)</option>
+                    </select>
+                </div>
+
+                <div class="flex gap-4">
+                    <button onclick="closeModals()" class="btn-secondary flex-1">CANCEL</button>
+                    <button onclick="createNewChannel()" class="btn-primary flex-1">DEPLOY NETWORK</button>
+                </div>
+            </div>
+
+            <div id="viewJoin" class="hidden">
+                <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-2 block">Target Enclave Identifier</label>
+                <input type="text" id="joinChannelInput" class="input-dark mb-4" placeholder="e.g. syndicate_zero" autocomplete="off">
+                <button onclick="queryPrivateNetwork()" class="btn-primary w-full mb-4">QUERY NETWORK</button>
+
+                <div id="decryptionStage" class="hidden p-4 border border-[var(--border-color)] bg-black/40 mb-4">
+                    <div class="text-[10px] text-[var(--accent-muted)] mb-1 uppercase font-bold">🔒 Security Challenge:</div>
+                    <div id="joinChannelPrompt" class="text-xs mb-3 italic">"..."</div>
+                    <input type="text" id="joinChannelAnswer" class="input-dark text-xs mb-3" placeholder="Enter security passphrase...">
+                    <button onclick="verifyAndJoinPrivate()" class="btn-primary w-full">VERIFY & DECRYPT</button>
+                </div>
+                <button onclick="closeModals()" class="btn-secondary w-full">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dmModal" class="custom-modal">
+        <div class="glass-panel p-6 md:p-8 max-w-md w-full flex flex-col text-left">
+            <h3 class="text-xs font-bold uppercase tracking-widest mb-2 text-[var(--accent-main)]">[ P2P ] INITIALIZE ENCRYPTED LINK</h3>
+            <p class="text-xs text-[var(--accent-muted)] mb-6">Establish a direct asynchronous P2P channel. Messages are queued until recipient connects.</p>
+            
+            <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-2 block">Target Identifier (Address or Handle)</label>
+            <input type="text" id="dmTargetInput" class="input-dark mb-6" placeholder="e.g. Node_32FF or 0xABCD..." autocomplete="off">
+            
+            <div class="flex gap-4">
+                <button onclick="document.getElementById('dmModal').style.display='none'" class="btn-secondary flex-1">CANCEL</button>
+                <button onclick="createDM()" class="btn-primary flex-1">INITIATE LINK</button>
+            </div>
+        </div>
+    </div>
+
+    <header class="min-h-[64px] border-b border-[var(--border-color)] flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6 md:py-0 shrink-0 glass-panel">
+        <div class="flex items-center flex-wrap gap-2 md:gap-4">
+            <h1 class="text-lg font-black orbitron tracking-widest text-[var(--accent-main)]">EARTH CHAT</h1>
+            <div class="text-[10px] text-[var(--accent-muted)] border border-[var(--border-color)] px-2 py-0.5 font-bold">[ P2P RELAY ]</div>
+        </div>
+        
+        <div class="flex items-center flex-wrap gap-2 md:gap-6">
+            <a href="fns.html" class="btn-secondary">[ FNS TERMINAL ]</a>
+            <button id="themeToggle" onclick="toggleTheme()" class="btn-secondary">[ LIGHT MODE ]</button>
+            <div class="text-xs text-[var(--accent-muted)] font-bold flex items-center gap-2">
+                <span class="pulse-dot"></span> NODES: <span id="userCount" class="text-[var(--accent-main)]">142</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile-only quick access: the channel list and identity panel are
+         desktop sidebars (hidden below 768px) - these two buttons open
+         them as full-screen drawers on a phone. -->
+    <div class="flex md:hidden gap-3 shrink-0">
+        <button onclick="toggleMobileChannels()" class="btn-secondary flex-1 justify-center">[ NETWORKS ]</button>
+        <button onclick="toggleMobileProfile()" class="btn-secondary flex-1 justify-center">[ IDENTITY ]</button>
+    </div>
+
+    <div class="flex flex-1 gap-6 min-h-0">
+        
+        <!-- LEFT PANEL: Networks & DMs -->
+        <div id="leftPanel" class="w-72 glass-panel shrink-0 flex flex-col hidden md:flex">
+            <div class="p-4 border-b border-[var(--border-color)] flex justify-between items-center bg-black/20">
+                <h3 class="text-[10px] font-bold uppercase tracking-widest">Sovereign Networks</h3>
+                <div class="flex items-center gap-3">
+                    <button onclick="document.getElementById('channelModal').style.display='flex'" class="text-xs font-bold hover:opacity-70" title="New Network">[ + ]</button>
+                    <button onclick="closeMobilePanels()" class="md:hidden text-xs font-bold hover:opacity-70">[ ✕ ]</button>
+                </div>
+            </div>
+            
+            <div class="p-2 flex-1 overflow-y-auto" id="channelsList">
+                <div id="ch_global" class="channel-item active p-3 text-xs flex justify-between items-center mb-1" onclick="switchChannel('global', '# GLOBAL COMM-LINK')">
+                    <span># GLOBAL COMM-LINK</span><span class="unread-dot"></span>
+                </div>
+                <div id="ch_defi" class="channel-item p-3 text-xs flex justify-between items-center mb-1 text-[var(--accent-muted)]" onclick="switchChannel('defi', '# DEFI ROUTING')">
+                    <span># DEFI ROUTING</span><span class="unread-dot"></span>
+                </div>
+                <div id="ch_logistics" class="channel-item p-3 text-xs flex justify-between items-center mb-1 text-[var(--accent-muted)]" onclick="switchChannel('logistics', '# ENTERPRISE HUB')">
+                    <span># ENTERPRISE HUB</span><span class="unread-dot"></span>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-[var(--border-color)] flex justify-between items-center bg-black/20">
+                <h3 class="text-[10px] font-bold uppercase tracking-widest">Direct Links</h3>
+                <button onclick="document.getElementById('dmModal').style.display='flex'" class="text-xs font-bold hover:opacity-70" title="New P2P Link">[ + ]</button>
+            </div>
+            <div class="p-2 max-h-36 overflow-y-auto" id="dmList">
+                <div class="text-[11px] text-[var(--accent-muted)] p-2 italic" id="emptyDmState">No active P2P links.</div>
+            </div>
+        </div>
+
+        <!-- CENTER PANEL: Chat Feed -->
+        <div class="glass-panel flex-1 flex flex-col min-h-0">
+            <div class="p-4 border-b border-[var(--border-color)] bg-black/20 flex justify-between items-center shrink-0">
+                <h2 id="chatHeaderTitle" class="text-xs font-bold uppercase tracking-widest"># GLOBAL COMM-LINK</h2>
+                <div id="channelTtlBadge" class="text-[10px] text-[var(--accent-muted)] font-bold">[ SECURE ENCLAVE ]</div>
+            </div>
+
+            <div id="chatBox" class="flex-1 overflow-y-auto p-4 md:p-6 flex flex-col gap-4 bg-black/40 text-xs">
+                <div class="text-[var(--accent-muted)] italic">Awaiting secure transmission...</div>
+            </div>
+
+            <div class="p-4 border-t border-[var(--border-color)] bg-black/20 shrink-0">
+                <form onsubmit="event.preventDefault(); sendMsg();" class="flex gap-2 md:gap-4">
+                    <input type="text" id="msgInput" class="input-dark flex-1" placeholder="Connect wallet to broadcast..." autocomplete="off" disabled>
+                    <button type="submit" id="sendBtn" class="btn-primary opacity-50 cursor-not-allowed" disabled>BROADCAST</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: Identity & Profile -->
+        <div id="rightPanel" class="w-80 glass-panel shrink-0 p-6 hidden md:flex flex-col">
+            <div class="flex justify-between items-center mb-6 border-b border-[var(--border-color)] pb-3">
+                <h3 class="text-[10px] font-bold uppercase tracking-widest">Sovereign Identity</h3>
+                <button onclick="closeMobilePanels()" class="md:hidden text-xs font-bold hover:opacity-70">[ ✕ ]</button>
+            </div>
+            
+            <div id="profileDisconnected">
+                <p class="text-xs text-[var(--accent-muted)] mb-6 leading-relaxed">Connect your Web3 wallet to authorize messaging and sync your FNS namespaces.</p>
+                <button onclick="tryConnectWallet()" class="btn-primary w-full">CONNECT METAMASK</button>
+            </div>
+
+            <div id="profileConnected" class="hidden flex flex-col gap-5">
+                <div class="flex items-center gap-4">
+                    <div id="userBadge" class="w-10 h-10 border border-[var(--border-color)] flex items-center justify-center font-bold text-xs">[U]</div>
+                    <div>
+                        <div class="text-xs font-bold truncate max-w-[180px]" id="displayWalletAddress">0x...</div>
+                        <div class="text-[9px] text-[var(--accent-muted)] uppercase tracking-widest mt-0.5">Network Verified</div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-2 block">Broadcast Alias:</label>
+                    <select id="identitySelect" class="input-dark text-xs cursor-pointer">
+                        <option value="raw">Raw Wallet Address</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-1 block">Custom Handle (Max 5 Chars)</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="customHandleInput" class="input-dark text-xs" maxlength="5" placeholder="e.g. [Z#9]" autocomplete="off">
+                        <button onclick="saveCustomHandle()" class="btn-secondary px-3 py-1 text-[10px]">SET</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between border border-[var(--border-color)] p-3 bg-black/20">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase">Accept Direct Messages</div>
+                        <div class="text-[9px] text-[var(--accent-muted)] mt-0.5">Allow incoming P2P links.</div>
+                    </div>
+                    <input type="checkbox" id="dmToggle" class="accent-white cursor-pointer w-4 h-4" checked onchange="toggleDMStatus()">
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, limit, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const EXTERNAL_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyANcAahMjTrMdQcNb_Ti14tkfSpBQrqszk",
+            authDomain: "bom-multiverse.firebaseapp.com",
+            projectId: "bom-multiverse",
+            storageBucket: "bom-multiverse.firebasestorage.app",
+            messagingSenderId: "639511024539",
+            appId: "1:639511024539:web:f5152da1b5c6333538c73e"
+        };
+
+        window.dbRef = null;
+        window.walletAddress = null;
+        window.userAliases = [];
+        window.currentChannelId = localStorage.getItem('bom_active_channel_id') || 'global';
+        window.currentChannelName = localStorage.getItem('bom_active_channel_name') || '# GLOBAL COMM-LINK';
+        window.allCloudMessages = [];
+        window.allCloudChannels = [];
+        window.activeDMs = [];
+        window.joinedPrivateNetworks = JSON.parse(localStorage.getItem('bom_private_networks') || '[]');
+        window.unreadChannels = new Set();
+        let targetJoinChannelData = null;
+
+        try {
+            const app = initializeApp(EXTERNAL_FIREBASE_CONFIG);
+            const auth = getAuth(app);
+            const db = getFirestore(app);
+            window.dbRef = db;
+            
+            signInAnonymously(auth).then(() => {
+                const channelsRef = collection(db, "world_chat_channels");
+                onSnapshot(query(channelsRef, orderBy("timestamp", "asc")), (snapshot) => {
+                    window.allCloudChannels = [];
+                    const now = Date.now();
+                    snapshot.forEach(doc => {
+                        const ch = doc.data();
+                        if (ch.expiresAt && now > ch.expiresAt) return; // Expired self-destructed channel
+                        window.allCloudChannels.push({ id: doc.id, ...ch });
+                    });
+                    if (window.renderCustomChannels) window.renderCustomChannels();
+                });
+
+                const messagesRef = collection(db, "world_chat_messages");
+                onSnapshot(query(messagesRef, orderBy("timestamp", "asc"), limit(200)), (snapshot) => {
+                    let isInitial = window.allCloudMessages.length === 0;
+                    window.allCloudMessages = [];
+                    let uniqueWallets = new Set();
+
+                    snapshot.forEach(doc => {
+                        const m = doc.data();
+                        window.allCloudMessages.push(m);
+                        if (m.senderRawAddress) uniqueWallets.add(m.senderRawAddress);
+                    });
+
+                    document.getElementById('userCount').innerText = uniqueWallets.size || 142;
+
+                    if (!isInitial && window.triggerUnreadPulse) {
+                        snapshot.docChanges().forEach(change => {
+                            if (change.type === "added") {
+                                const msg = change.doc.data();
+                                if (msg.channelId !== window.currentChannelId) {
+                                    window.triggerUnreadPulse(msg.channelId);
+                                }
+                            }
+                        });
+                    }
+
+                    if (window.renderActiveChannel) window.renderActiveChannel();
+                    if (window.buildDMListFromCloud) window.buildDMListFromCloud();
+                });
+
+                window.listenToCloudAliases = function(wallet) {
+                    const aliasesRef = collection(db, "bom_user_aliases");
+                    onSnapshot(query(aliasesRef, where("wallet", "==", wallet.toLowerCase())), (snapshot) => {
+                        window.userAliases = [];
+                        snapshot.forEach(doc => window.userAliases.push(doc.data().alias));
+                        window.renderAliasesDropdown();
+                        if (window.buildDMListFromCloud) window.buildDMListFromCloud();
+                    });
+                };
+
+                window.dispatchToCloud = async function(msgData) {
+                    await addDoc(messagesRef, { ...msgData, timestamp: serverTimestamp() });
+                };
+
+                window.dispatchChannelToCloud = async function(channelData) {
+                    await addDoc(channelsRef, { ...channelData, timestamp: serverTimestamp() });
+                };
+            });
+        } catch (e) {
+            console.error(e);
+        }
+    </script>
+
+    <script>
+        let isLight = false;
+        if (window.location.search.includes('theme=light') || (window.parent && window.parent.location.search && window.parent.location.search.includes('theme=light'))) {
+            isLight = true;
+            document.body.classList.add('light-mode');
+            document.getElementById('themeToggle').innerText = "[ DARK MODE ]";
+        }
+
+        function toggleTheme() {
+            isLight = !isLight;
+            document.body.classList.toggle('light-mode');
+            document.getElementById('themeToggle').innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
+        }
+
+        function toggleDMStatus() {
+            const accepted = document.getElementById('dmToggle').checked;
+            localStorage.setItem('bom_accept_dms', accepted ? 'true' : 'false');
+        }
+
+        function toggleModalTab(tab) {
+            if (tab === 'create') {
+                document.getElementById('tabCreate').classList.add('border-b-2', 'border-[var(--accent-main)]');
+                document.getElementById('tabJoin').classList.remove('border-b-2', 'border-[var(--accent-main)]');
+                document.getElementById('viewCreate').style.display = 'block';
+                document.getElementById('viewJoin').style.display = 'none';
+            } else {
+                document.getElementById('tabJoin').classList.add('border-b-2', 'border-[var(--accent-main)]');
+                document.getElementById('tabCreate').classList.remove('border-b-2', 'border-[var(--accent-main)]');
+                document.getElementById('viewJoin').style.display = 'block';
+                document.getElementById('viewCreate').style.display = 'none';
+            }
+        }
+
+        function togglePrivateFields() {
+            const isPriv = document.getElementById('isPrivateToggle').checked;
+            document.getElementById('privateFields').style.display = isPriv ? 'flex' : 'none';
+        }
+
+        function closeModals() {
+            document.getElementById('channelModal').style.display = 'none';
+            document.getElementById('decryptionStage').style.display = 'none';
+        }
+
+        function saveCustomHandle() {
+            const input = document.getElementById('customHandleInput');
+            const val = input.value.trim();
+            if (val.length > 5) {
+                alert("Max 5 characters allowed.");
+                return;
+            }
+            if (val) {
+                localStorage.setItem('bom_custom_handle', val);
+                window.renderAliasesDropdown();
+                document.getElementById('userBadge').innerText = `[${val}]`;
+            }
+        }
+
+        window.renderAliasesDropdown = function() {
+            const select = document.getElementById('identitySelect');
+            const savedHandle = localStorage.getItem('bom_custom_handle');
+            const shortHex = window.walletAddress ? window.walletAddress.substring(window.walletAddress.length - 4).toUpperCase() : 'NODE';
+            const defaultHandle = savedHandle ? `[${savedHandle}]` : `Node_${shortHex}`;
+
+            select.innerHTML = `<option value="${defaultHandle}">${defaultHandle} (Custom/Auto)</option>`;
+            if (window.userAliases) {
+                window.userAliases.forEach(a => {
+                    const opt = document.createElement('option');
+                    opt.value = a; opt.innerText = `${a} (✓ FNS)`;
+                    select.appendChild(opt);
+                });
+            }
+        }
+
+        window.triggerUnreadPulse = function(id) {
+            window.unreadChannels.add(id);
+            const el = document.getElementById('ch_' + id);
+            if (el) el.classList.add('has-unread');
+        }
+
+        window.switchChannel = function(id, name) {
+            window.currentChannelId = id;
+            window.currentChannelName = name;
+            document.getElementById('chatHeaderTitle').innerText = name;
+            
+            localStorage.setItem('bom_active_channel_id', id);
+            localStorage.setItem('bom_active_channel_name', name);
+
+            window.unreadChannels.delete(id);
+            const el = document.getElementById('ch_' + id);
+            if (el) el.classList.remove('has-unread');
+
+            document.querySelectorAll('.channel-item').forEach(item => item.classList.remove('active'));
+            if (el) el.classList.add('active');
+
+            window.renderActiveChannel();
+        }
+
+        async function createNewChannel() {
+            const nameInput = document.getElementById('newChannelName');
+            const name = nameInput.value.trim().toLowerCase();
+            const isPriv = document.getElementById('isPrivateToggle').checked;
+            const q = document.getElementById('newChannelQuestion').value.trim();
+            const a = document.getElementById('newChannelAnswer').value.trim().toLowerCase();
+            const ttlSeconds = parseInt(document.getElementById('channelTTL').value) || 86400;
+
+            if (!name) return;
+
+            const channelId = "net_" + name.replace(/[^a-z0-9]/g, '_');
+            const expiresAt = Date.now() + (ttlSeconds * 1000);
+
+            if (window.dispatchChannelToCloud) {
+                await window.dispatchChannelToCloud({
+                    channelId: channelId,
+                    name: `# ${name.toUpperCase()}`,
+                    isPrivate: isPriv,
+                    question: isPriv ? q : null,
+                    answer: isPriv ? a : null,
+                    expiresAt: expiresAt,
+                    creator: window.walletAddress || "anonymous"
+                });
+            }
+
+            if (isPriv) {
+                if (!window.joinedPrivateNetworks.includes(channelId)) {
+                    window.joinedPrivateNetworks.push(channelId);
+                    localStorage.setItem('bom_private_networks', JSON.stringify(window.joinedPrivateNetworks));
+                }
+            }
+
+            closeModals();
+            nameInput.value = '';
+            window.renderCustomChannels();
+            switchChannel(channelId, `# ${name.toUpperCase()}`);
+        }
+
+        function queryPrivateNetwork() {
+            const target = document.getElementById('joinChannelInput').value.trim().toLowerCase();
+            if (!target) return;
+
+            const found = window.allCloudChannels.find(c => c.name.toLowerCase().includes(target) || c.channelId.includes(target));
+            if (!found) {
+                alert("Enclave not found on relay grid.");
+                return;
+            }
+
+            targetJoinChannelData = found;
+            if (found.isPrivate && found.question) {
+                document.getElementById('decryptionStage').style.display = 'block';
+                document.getElementById('joinChannelPrompt').innerText = `"${found.question}"`;
+            } else {
+                if (!window.joinedPrivateNetworks.includes(found.channelId)) {
+                    window.joinedPrivateNetworks.push(found.channelId);
+                    localStorage.setItem('bom_private_networks', JSON.stringify(window.joinedPrivateNetworks));
+                }
+                closeModals();
+                window.renderCustomChannels();
+                switchChannel(found.channelId, found.name);
+            }
+        }
+
+        function verifyAndJoinPrivate() {
+            const ans = document.getElementById('joinChannelAnswer').value.trim().toLowerCase();
+            if (!targetJoinChannelData) return;
+
+            if (ans === targetJoinChannelData.answer) {
+                if (!window.joinedPrivateNetworks.includes(targetJoinChannelData.channelId)) {
+                    window.joinedPrivateNetworks.push(targetJoinChannelData.channelId);
+                    localStorage.setItem('bom_private_networks', JSON.stringify(window.joinedPrivateNetworks));
+                }
+                closeModals();
+                window.renderCustomChannels();
+                switchChannel(targetJoinChannelData.channelId, targetJoinChannelData.name);
+            } else {
+                alert("Incorrect decryption passphrase.");
+            }
+        }
+
+      window.renderCustomChannels = function() {
+            const list = document.getElementById('channelsList');
+            if (!list) return; // Safety check
+            
+            const defaultIds = ['ch_global', 'ch_defi', 'ch_logistics'];
+            Array.from(list.children).forEach(child => {
+                if (!defaultIds.includes(child.id)) list.removeChild(child);
+            });
+
+            // 🔥 THE SHIELD: If cloud data isn't ready yet, use an empty array instead of crashing
+            const channelsToRender = window.allCloudChannels || [];
+
+            channelsToRender.forEach(ch => {
+                if (!ch.isPrivate || (window.joinedPrivateNetworks && window.joinedPrivateNetworks.includes(ch.channelId))) {
+                    const div = document.createElement('div');
+                    div.id = `ch_${ch.channelId}`;
+                    const isUnread = (window.unreadChannels && window.unreadChannels.has(ch.channelId)) ? 'has-unread' : '';
+                    div.className = `channel-item ${window.currentChannelId === ch.channelId ? 'active' : ''} ${isUnread} p-3 text-xs flex justify-between items-center mb-1`;
+                    
+                    const lockIcon = ch.isPrivate ? '[🔒]' : '[📡]';
+                    div.innerHTML = `<span>${lockIcon} ${ch.name}</span><span class="unread-dot"></span>`;
+                    div.onclick = () => switchChannel(ch.channelId, ch.name);
+                    list.appendChild(div);
+                }
+            });
+        }
+
+        window.buildDMListFromCloud = function() {
+            if (!window.walletAddress) return;
+            const myId = window.walletAddress.toLowerCase();
+            const myAliases = window.userAliases || [];
+            const shortHex = myId.substring(myId.length - 4).toUpperCase();
+            const myDefaultHandle = `node_${shortHex}`.toLowerCase();
+
+            window.allCloudMessages.forEach(msg => {
+                if (msg.channelId && msg.channelId.startsWith('dm_')) {
+                    const parts = msg.channelId.replace('dm_', '').split('_');
+                    if (parts.length < 2) return;
+
+                    const [p1, p2] = parts;
+                    const iAmP1 = (p1 === myId || myAliases.includes(p1) || p1 === myDefaultHandle);
+                    const iAmP2 = (p2 === myId || myAliases.includes(p2) || p2 === myDefaultHandle);
+
+                    if (iAmP1 || iAmP2) {
+                        if (!window.activeDMs.includes(msg.channelId)) {
+                            window.activeDMs.push(msg.channelId);
+                            const target = iAmP1 ? p2 : p1;
+
+                            document.getElementById('emptyDmState').style.display = 'none';
+                            const list = document.getElementById('dmList');
+                            const div = document.createElement('div');
+                            div.id = `ch_${msg.channelId}`;
+                            
+                            const isUnread = window.unreadChannels.has(msg.channelId) ? 'has-unread' : '';
+                            div.className = `channel-item ${isUnread} p-3 text-xs flex justify-between items-center mb-1 text-[var(--accent-muted)]`;
+                            
+                            let disp = target;
+                            if (target.length > 15) disp = `${target.substring(0,6)}...`;
+
+                            div.innerHTML = `<span>[P2P] ${disp}</span><span class="unread-dot"></span>`;
+                            div.onclick = () => switchChannel(msg.channelId, `[P2P LINK]: ${disp}`);
+                            list.appendChild(div);
+                        }
+                    }
+                }
+            });
+        }
+
+        function createDM() {
+            if (!window.walletAddress) { alert("Connect wallet first."); return; }
+            const target = document.getElementById('dmTargetInput').value.trim().toLowerCase();
+            if (!target) return;
+
+            document.getElementById('dmModal').style.display = 'none';
+            document.getElementById('emptyDmState').style.display = 'none';
+
+            const myId = window.walletAddress.toLowerCase();
+            const roomArray = [myId, target].sort();
+            const roomId = `dm_${roomArray[0]}_${roomArray[1]}`;
+
+            if (!window.activeDMs.includes(roomId)) {
+                window.activeDMs.push(roomId);
+                const list = document.getElementById('dmList');
+                const div = document.createElement('div');
+                div.id = `ch_${roomId}`;
+                div.className = "channel-item p-3 text-xs flex justify-between items-center mb-1 text-[var(--accent-muted)]";
+                div.innerHTML = `<span>[P2P] ${target}</span><span class="unread-dot"></span>`;
+                div.onclick = () => switchChannel(roomId, `[P2P LINK]: ${target}`);
+                list.appendChild(div);
+            }
+
+            document.getElementById('dmTargetInput').value = '';
+            switchChannel(roomId, `[P2P LINK]: ${target}`);
+        }
+
+        window.renderActiveChannel = function() {
+            const cb = document.getElementById('chatBox');
+            cb.innerHTML = '';
+            let hasMsgs = false;
+
+            window.allCloudMessages.forEach(msg => {
+                if (msg.channelId !== window.currentChannelId) return;
+                hasMsgs = true;
+
+                const isSelf = window.walletAddress && (msg.senderRawAddress === window.walletAddress || (window.userAliases && window.userAliases.includes(msg.displayIdentity)));
+                const row = document.createElement('div');
+                row.className = `flex flex-col gap-1 w-full ${isSelf ? 'items-end' : 'items-start'} mb-2`;
+
+                const badgeHex = msg.senderRawAddress ? msg.senderRawAddress.substring(msg.senderRawAddress.length - 4).toUpperCase() : '01';
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="text-[9px] border border-[var(--border-color)] px-1 py-0.5 font-bold">[${badgeHex}]</span>
+                        <span class="text-[10px] text-[var(--accent-muted)] font-bold">${msg.displayIdentity} ${msg.isVerified ? '✓' : ''}</span>
+                    </div>
+                    <div class="glass-panel p-3 max-w-[85%] text-xs break-words">${msg.text}</div>
+                `;
+                cb.appendChild(row);
+            });
+
+            if (!hasMsgs) {
+                cb.innerHTML = `<div class="text-[var(--accent-muted)] italic">No transmissions recorded in this secure enclave yet. Asynchronous queue active.</div>`;
+            }
+            cb.scrollTop = cb.scrollHeight;
+        }
+
+        function sendMsg() {
+            if (!window.walletAddress) return;
+            const input = document.getElementById('msgInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const mode = document.getElementById('identitySelect').value;
+            const savedHandle = localStorage.getItem('bom_custom_handle');
+            const shortHex = window.walletAddress.substring(window.walletAddress.length - 4).toUpperCase();
+            const iden = mode === 'raw' ? (savedHandle ? `[${savedHandle}]` : `Node_${shortHex}`) : mode;
+
+            if (window.dispatchToCloud) {
+                window.dispatchToCloud({
+                    channelId: window.currentChannelId,
+                    senderRawAddress: window.walletAddress,
+                    displayIdentity: iden,
+                    text: text,
+                    isVerified: mode !== 'raw' && !iden.startsWith('Node_') && !iden.startsWith('[')
+                });
+            }
+            input.value = '';
+        }
+
+        window.renderCustomChannels();
+        document.getElementById('chatHeaderTitle').innerText = window.currentChannelName;
+
+        // 1. Central UI Setup (Accepts the wallet address directly)
+        async function processWorldChatLogin(address) {
+            try {
+                window.walletAddress = address.toLowerCase();
+
+                document.getElementById('profileDisconnected').classList.add('hidden');
+                document.getElementById('profileConnected').classList.remove('hidden');
+                document.getElementById('displayWalletAddress').innerText = window.walletAddress;
+
+                const savedHandle = localStorage.getItem('bom_custom_handle');
+                const badgeText = savedHandle ? `[${savedHandle}]` : `[${window.walletAddress.substring(window.walletAddress.length - 4).toUpperCase()}]`;
+                document.getElementById('userBadge').innerText = badgeText;
+                if (savedHandle) document.getElementById('customHandleInput').value = savedHandle;
+
+                const input = document.getElementById('msgInput');
+                const btn = document.getElementById('sendBtn');
+                if (input) { input.disabled = false; input.placeholder = "Broadcast payload..."; }
+                if (btn) { btn.disabled = false; btn.classList.remove('opacity-50', 'cursor-not-allowed'); }
+
+                if (document.getElementById('chatHeaderTitle')) {
+                    document.getElementById('chatHeaderTitle').innerText = window.currentChannelName || "GLOBAL";
+                }
+
+                // Initial attempts for functions that might be ready
+                if (window.buildDMListFromCloud) window.buildDMListFromCloud();
+                if (window.renderCustomChannels) window.renderCustomChannels();
+                if (window.renderActiveChannel) window.renderActiveChannel();
+
+                // 🚀 THE SMART CLOUD SYNC PULSE 🚀
+                window.hasAttachedAliasListener = false; // Prevents duplicate listeners
+                
+                [100, 500, 1500, 3000].forEach(delay => {
+                    setTimeout(() => {
+                        // 1. Attach Alias Listener the exact moment Firebase defines it
+                        if (window.listenToCloudAliases && !window.hasAttachedAliasListener) {
+                            window.listenToCloudAliases(window.walletAddress);
+                            window.hasAttachedAliasListener = true; 
+                            console.log(`[WC] Alias Listener successfully attached at ${delay}ms!`);
+                        }
+                        
+                        // 2. Pulse the visual renders
+                        if (window.buildDMListFromCloud) window.buildDMListFromCloud();
+                        if (window.renderCustomChannels) window.renderCustomChannels();
+                    }, delay);
+                });
+
+            } catch (err) {
+                console.error("[WC] Login setup failed:", err);
+            }
+        }
+
+        // 2. Active Button Click (Saves the bridge ticket)
+        async function tryConnectWallet() {
+            const eth = window.ethereum || (window.parent && window.parent.ethereum);
+            if (!eth) { alert("MetaMask not detected."); return; }
+            try {
+                const accounts = await eth.request({ method: 'eth_requestAccounts' });
+                if (accounts && accounts.length > 0) {
+                    localStorage.setItem('bom_active_wallet', accounts[0]); // 🔥 Write the Bridge Ticket
+                    await processWorldChatLogin(accounts[0]);
+                }
+            } catch (err) {
+                console.error("[WC] Wallet connection failed:", err);
+            }
+        }
+
+        // 3. THE BRIDGE: Zero MetaMask spam. Instant unlock on page load.
+        window.addEventListener('load', () => {
+            const activeWallet = localStorage.getItem('bom_active_wallet');
+            if (activeWallet) {
+                console.log("[WC] Bridge ticket found. Instantly unlocking chat...");
+                processWorldChatLogin(activeWallet);
+            }
+        });
+
+        // Mobile nav: open/close the channel list and identity panel as
+        // full-screen drawers on small screens (they're desktop-only
+        // sidebars otherwise, per the "hidden md:flex" classes above).
+        function toggleMobileChannels() {
+            document.getElementById('leftPanel').classList.toggle('mobile-panel-open');
+            document.getElementById('rightPanel').classList.remove('mobile-panel-open');
+        }
+        function toggleMobileProfile() {
+            document.getElementById('rightPanel').classList.toggle('mobile-panel-open');
+            document.getElementById('leftPanel').classList.remove('mobile-panel-open');
+        }
+        function closeMobilePanels() {
+            document.getElementById('leftPanel').classList.remove('mobile-panel-open');
+            document.getElementById('rightPanel').classList.remove('mobile-panel-open');
+        }
+    </script>
+</body>
+</html>

@@ -33,7 +33,15 @@
             color: var(--accent-main);
             font-family: 'JetBrains Mono', monospace;
             margin: 0;
-            height: 100vh;
+            
+            /* 🔥 THE ULTIMATE VIEWPORT LOCK 🔥 */
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding-bottom: env(safe-area-inset-bottom, 15px); /* Forces it above the OS buttons */
+            
             display: flex;
             flex-direction: column;
             overflow: hidden;

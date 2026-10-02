@@ -210,15 +210,18 @@
             .hub-meta { text-align: left; }
             
             .theme-btn {
-                top: auto;
-                /* 120px guarantees it clears Edge's double toolbars completely */
-                bottom: 120px; 
-                right: 50%;
-                transform: translateX(50%);
+                position: relative; /* Stops it from floating wildly */
+                top: auto; 
+                right: auto;
+                bottom: auto;
+                left: 50%;
+                transform: translateX(-50%); /* Centers it perfectly */
+                margin-top: 15px; /* Creates your exact custom gap below the panel */
                 background: var(--panel);
                 backdrop-filter: blur(10px);
                 box-shadow: 0 4px 20px rgba(0,0,0,0.8);
                 z-index: 1000;
+                display: inline-block;
             }
             
             .hub-footer { 
@@ -350,9 +353,6 @@
     <!-- Full-screen canvas for the routing animation -->
     <canvas id="bg-canvas"></canvas>
 
-    <!-- Dark / Light mode toggle -->
-    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">[ LIGHT MODE ]</button>
-
     <div class="hub-wrapper">
         <div class="hub-panel" id="hubPanel">
             <div class="corner corner-tl"></div>
@@ -416,6 +416,8 @@
                 <span>[ SELECT MODULE OR ROUTE NAMESPACE ABOVE ]</span>
             </div>
         </div>
+        <!-- Dark / Light mode toggle -->
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">[ LIGHT MODE ]</button>
     </div>
 
    <script>

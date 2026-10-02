@@ -139,7 +139,7 @@
 
             <div class="border-t border-[#333] border-custom pt-4 flex-1 flex flex-col justify-end">
                 <div class="text-xs text-muted mb-3">[ SOVEREIGN CONTROL ]</div>
-                <button id="walletBtn" onclick="connectWallet()" class="w-full border border-[#333] border-custom py-2 px-4 text-xs font-bold tracking-widest hover:bg-white hover:text-black hover-invert transition mb-2 cursor-pointer">
+                <button id="walletBtn" onclick="window.connectWallet()" class="w-full border border-[#333] border-custom py-2 px-4 text-xs font-bold tracking-widest hover:bg-white hover:text-black hover-invert transition mb-2 cursor-pointer">
                     [ CONNECT WALLET ]
                 </button>
 
@@ -319,29 +319,8 @@
         // ═══ WALLET LOGIC ═════════════════════════════════════
         renderMsg("AWAITING SOVEREIGN IDENTITY. PLEASE CONNECT WALLET TO DECRYPT NEURAL LINK.", 'sys');
 
-        window.addEventListener('load', async () => {
-            if (window.ethereum) {
-                try {
-                    const accounts = await window.ethereum.request({ method: 'eth_accounts' });
-                    if (accounts.length > 0) {
-                        await processLogin(accounts[0]);
-                    }
-                } catch (e) { console.warn("Silent connect failed", e); }
-            }
-        });
 
-        async function connectWallet() {
-            if (!window.ethereum) { walletBtn.textContent = '[ NO WALLET ]'; return; }
-            try {
-                walletBtn.textContent = '[ CONNECTING... ]';
-                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-                await processLogin(accounts[0]);
-            } catch (err) {
-                walletBtn.textContent = '[ CONNECT WALLET ]';
-            }
-        }
-
-        async function processLogin(address) {
+        window.processLogin = async function(address) {
             localStorage.setItem('bom_active_wallet', address);
             connectedWallet = address.toLowerCase();
             const short = connectedWallet.slice(0, 6) + '...' + connectedWallet.slice(-4);
@@ -462,6 +441,76 @@
             sendBtn.disabled = false;
             chatInput.focus();
         }
+    </script>
+        <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
+    <script type="module">
+        import { createWeb3Modal, defaultConfig } from 'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
+
+        const projectId = 'd65d88be7db5eea531c3155b49449719'; 
+        
+        const sepolia = {
+            chainId: 11155111,
+            name: 'Sepolia Testnet',
+            currency: 'ETH',
+            explorerUrl: 'https://sepolia.etherscan.io',
+            rpcUrl: 'https://rpc.sepolia.org'
+        }
+
+        const metadata = {
+            name: 'MOTHER AI',
+            description: 'BOM Protocol Neural Core',
+            url: window.location.origin, 
+            icons: [window.location.origin + '/icon.png']
+        }
+
+        const ethersConfig = defaultConfig({
+            metadata,
+            enableEIP6963: true,  
+            enableInjected: true, 
+            enableCoinbase: true,
+            auth: { email: true, showWallets: true, walletFeatures: true }
+        });
+
+        const modal = createWeb3Modal({
+            ethersConfig,
+            chains: [sepolia],
+            projectId,
+            themeMode: 'dark',
+            themeVariables: {
+                '--w3m-accent': '#ffffff', 
+                '--w3m-font-family': 'JetBrains Mono, monospace',
+                '--w3m-border-radius-master': '0px' 
+            }
+        });
+
+        window.connectWallet = () => {
+            modal.open();
+        };
+
+        modal.subscribeProvider(async (state) => {
+            if (state.isConnected && state.address) {
+                try {
+                    const walletProvider = modal.getWalletProvider();
+                    window.provider = new ethers.BrowserProvider(walletProvider);
+                    window.signer = await window.provider.getSigner();
+                    window.walletAddress = await window.signer.getAddress();
+                    
+                    // Boot up Mother AI using the global function
+                    if (window.processLogin) {
+                        await window.processLogin(window.walletAddress);
+                    }
+                } catch (err) {
+                    console.error("Setup Error:", err);
+                }
+            } else {
+                // Lock down UI if they disconnect
+                const walletBtn = document.getElementById('walletBtn');
+                if (walletBtn) walletBtn.textContent = '[ CONNECT WALLET ]';
+                document.getElementById('ownerPanel').classList.add('hidden');
+                document.getElementById('chatInput').disabled = true;
+                document.getElementById('sendBtn').disabled = true;
+            }
+        });
     </script>
 </body>
 </html>

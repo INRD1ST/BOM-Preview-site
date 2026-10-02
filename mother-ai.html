@@ -169,19 +169,28 @@
     </main>
 
     <script>
-        // ═══ INDEPENDENT THEME ENGINE (Resets on Reload) ═══════
-        let isLight = false;
+               // ═══ INDEPENDENT PERSISTENT THEME ENGINE ═══════
         const themeBtn = document.getElementById('themeToggle');
         
-        // Force pure Dark Mode on boot
-        document.body.classList.remove('light-mode');
-        if (themeBtn) themeBtn.innerText = "[ LIGHT MODE ]";
+        // Read ONLY from Mother AI's unique save file
+        let isLight = localStorage.getItem('bom_theme_mother_ai') === 'light';
+        
+        // Apply saved theme on boot
+        if (isLight) {
+            document.body.classList.add('light-mode');
+            if (themeBtn) themeBtn.innerText = "[ DARK MODE ]";
+        } else {
+            document.body.classList.remove('light-mode');
+            if (themeBtn) themeBtn.innerText = "[ LIGHT MODE ]";
+        }
         
         function toggleTheme() {
             isLight = !isLight;
             document.body.classList.toggle('light-mode');
             themeBtn.innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
-            // No localStorage, no parent window sync. 100% isolated.
+            
+            // Save state uniquely for Mother AI so it survives reloads
+            localStorage.setItem('bom_theme_mother_ai', isLight ? 'light' : 'dark');
         }
 
         // ═══ CONSTANTS & RPC ═════════════════════════════════════

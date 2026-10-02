@@ -399,6 +399,99 @@
 
     </div>
 
+    <!-- WE USE TYPE="MODULE" TO PULL WALLETCONNECT EXTERNALLY -->
+    <script type="module">
+        import { createWeb3Modal, defaultConfig } from 'https://esm.sh/@web3modal/ethers@5.0.11/html?bundle'
+
+        // 1. YOUR WALLETCONNECT CLOUD ID (Get this free at cloud.walletconnect.com)
+        const projectId = 'YOUR_PROJECT_ID_HERE'; 
+
+        // 2. DEFINE BOM TESTNET (Sepolia)
+        const sepolia = {
+            chainId: 11155111,
+            name: 'Sepolia Testnet',
+            currency: 'ETH',
+            explorerUrl: 'https://sepolia.etherscan.io',
+            rpcUrl: 'https://rpc.sepolia.org'
+        }
+
+        // 3. DAPP METADATA
+        const metadata = {
+            name: 'BOM Protocol FNS',
+            description: 'Fluid Naming System Terminal',
+            url: window.location.origin, 
+            icons: [window.location.origin + '/icon.png']
+        }
+
+        // 4. ACCOUNT ABSTRACTION & WALLET CONFIG
+        const ethersConfig = defaultConfig({
+            metadata,
+            enableEIP6963: true,  // Automatically finds browser extensions
+            enableInjected: true, // Standard MetaMask hook
+            enableCoinbase: true,
+            auth: {
+                email: true, // 🔥 THIS ENABLES WALLET-LESS EMAIL LOGIN!
+                showWallets: true,
+                walletFeatures: true
+            }
+        });
+
+        // 5. INITIALIZE THE MODAL WITH BOM OS THEME
+        const modal = createWeb3Modal({
+            ethersConfig,
+            chains: [sepolia],
+            projectId,
+            themeMode: 'dark',
+            themeVariables: {
+                '--w3m-accent': '#ffffff', // Makes the modal buttons match your white accent
+                '--w3m-font-family': 'JetBrains Mono, monospace',
+                '--w3m-border-radius-master': '0px' // Brutalist square corners
+            }
+        });
+
+        // 6. OVERRIDE YOUR HTML BUTTON TO OPEN THE MODAL
+        window.connectWallet = () => {
+            modal.open();
+        };
+
+        // 7. LISTEN FOR SUCCESSFUL CONNECTIONS
+        modal.subscribeProvider(async (state) => {
+            if (state.isConnected) {
+                try {
+                    // Grab the secure connection from WalletConnect
+                    const walletProvider = modal.getWalletProvider();
+                    
+                    // Hook it into your existing Ethers v6 global variables
+                    window.provider = new ethers.BrowserProvider(walletProvider);
+                    window.signer = await window.provider.getSigner();
+                    window.walletAddress = await window.signer.getAddress();
+                    
+                    // Update your FNS UI
+                    document.getElementById('walletStatus').innerText = `${window.walletAddress.substring(0,6)}...${window.walletAddress.substring(38)}`;
+                    document.getElementById('btnConnect').style.display = 'none';
+
+                    if (typeof logTerminal === "function") {
+                        logTerminal(`Auth Success: ${window.walletAddress}`);
+                    }
+
+                    // Boot up the contracts
+                    window.readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.provider);
+                    window.writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.signer);
+                    
+                    // Load their domains
+                    if (typeof fetchPortfolio === "function") window.fetchPortfolio();
+                    
+                } catch (err) {
+                    console.error("Setup Error:", err);
+                }
+            } else {
+                // If they disconnect, reset the UI
+                document.getElementById('walletStatus').innerText = "DISCONNECTED";
+                document.getElementById('btnConnect').style.display = 'inline-block';
+            }
+        });
+    </script>
+
     <script>
         // ═══ PERSISTENT THEME ENGINE ═════════════════════════════
         let isLight = localStorage.getItem('bom_theme') === 'light';
@@ -444,7 +537,8 @@
             if (window.location.search.includes('theme=light') || (window.parent && window.parent.location.search && window.parent.location.search.includes('theme=light'))) {
                 isLight = true;
                 document.body.classList.add('light-mode');
-                document.getElementById('themeToggle').innerText = "[ DARK MODE ]";
+                const themeBtn = document.getElementById('themeToggle');
+                if (themeBtn) themeBtn.innerText = "[ DARK MODE ]";
             }
 
             const urlParams = new URLSearchParams(window.location.search);
@@ -457,48 +551,13 @@
                 const resolveVal = urlParams.get('resolve');
                 document.getElementById('resolveName').value = resolveVal;
                 logTerminal(`> Auto-loaded unrouted namespace: '${resolveVal}'`);
-            }
-
-            setTimeout(async () => {
-                if (window.ethereum) {
-                    try {
-                        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
-                        if (accounts && accounts.length > 0) connectWallet(); 
-                    } catch (e) {
-                        console.warn("Silent connect failed", e);
-                    }
-                }
-            }, 500);
-        });
-
-        async function connectWallet() {
-            if (!window.ethereum) { logTerminal("Error: MetaMask missing."); return; }
-            try {
-                provider = new ethers.BrowserProvider(window.ethereum);
-                await provider.send("eth_requestAccounts", []);
-                signer = await provider.getSigner();
-                walletAddress = await signer.getAddress();
                 
-                readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
-                writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
-
-                document.getElementById('walletStatus').innerText = `${walletAddress.substring(0,6)}...${walletAddress.substring(38)}`;
-                document.getElementById('btnConnect').style.display = 'none';
-
-                logTerminal(`Auth Success: ${walletAddress}`);
-                logTerminal(`Connected to Registry: ${CONTRACT_ADDRESS}`);
-
-                fetchPortfolio();
-
-                const urlParams = new URLSearchParams(window.location.search);
-                if (urlParams.has('resolve')) {
-                    executeResolve();
-                }
-
-            } catch (err) {
-                logTerminal(`[!] Auth Failed: ${err.message}`);
+                // We keep the auto-resolve execution if they passed a parameter!
+                setTimeout(() => {
+                    if (typeof executeResolve === "function") executeResolve();
+                }, 500);
             }
-        }
+        });
 
         async function fetchPortfolio() {
             if (!readContract || !walletAddress) return;

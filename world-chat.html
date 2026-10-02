@@ -181,7 +181,7 @@
         }
     </style>
 </head>
-<body class="flex flex-col h-screen p-4 md:p-6 gap-4">
+<body class="flex flex-col h-[100dvh] p-2 md:p-6 gap-2 md:gap-4 overflow-hidden">
 
     <div class="omni-bg"></div>
 
@@ -349,7 +349,7 @@
             
             <div id="profileDisconnected">
                 <p class="text-xs text-[var(--accent-muted)] mb-6 leading-relaxed">Connect your Web3 wallet to authorize messaging and sync your FNS namespaces.</p>
-                <button onclick="tryConnectWallet()" class="btn-primary w-full">CONNECT METAMASK</button>
+                <button onclick="window.connectWallet()" class="btn-primary w-full">CONNECT WALLET</button>
             </div>
 
             <div id="profileConnected" class="hidden flex flex-col gap-5">
@@ -486,9 +486,9 @@
     </script>
 
     <script>
-        let isLight = false;
-        if (window.location.search.includes('theme=light') || (window.parent && window.parent.location.search && window.parent.location.search.includes('theme=light'))) {
-            isLight = true;
+                // 🔥 INDEPENDENT PERSISTENT THEME MEMORY
+        let isLight = localStorage.getItem('bom_theme_world_chat') === 'light';
+        if (isLight) {
             document.body.classList.add('light-mode');
             document.getElementById('themeToggle').innerText = "[ DARK MODE ]";
         }
@@ -497,6 +497,7 @@
             isLight = !isLight;
             document.body.classList.toggle('light-mode');
             document.getElementById('themeToggle').innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
+            localStorage.setItem('bom_theme_world_chat', isLight ? 'light' : 'dark');
         }
 
         function toggleDMStatus() {
@@ -564,7 +565,7 @@
             if (el) el.classList.add('has-unread');
         }
 
-        window.switchChannel = function(id, name) {
+                window.switchChannel = function(id, name) {
             window.currentChannelId = id;
             window.currentChannelName = name;
             document.getElementById('chatHeaderTitle').innerText = name;
@@ -580,6 +581,12 @@
             if (el) el.classList.add('active');
 
             window.renderActiveChannel();
+            
+            // 🔥 NEW: Auto-close the mobile panels so it drops the user straight into the chat!
+            const leftPanel = document.getElementById('leftPanel');
+            const rightPanel = document.getElementById('rightPanel');
+            if (leftPanel) leftPanel.classList.remove('mobile-panel-open');
+            if (rightPanel) rightPanel.classList.remove('mobile-panel-open');
         }
 
         async function createNewChannel() {
@@ -815,7 +822,7 @@
         document.getElementById('chatHeaderTitle').innerText = window.currentChannelName;
 
         // 1. Central UI Setup (Accepts the wallet address directly)
-        async function processWorldChatLogin(address) {
+        window.processWorldChatLogin = async function(address) {
             try {
                 window.walletAddress = address.toLowerCase();
 
@@ -865,29 +872,6 @@
             }
         }
 
-        // 2. Active Button Click (Saves the bridge ticket)
-        async function tryConnectWallet() {
-            const eth = window.ethereum || (window.parent && window.parent.ethereum);
-            if (!eth) { alert("MetaMask not detected."); return; }
-            try {
-                const accounts = await eth.request({ method: 'eth_requestAccounts' });
-                if (accounts && accounts.length > 0) {
-                    localStorage.setItem('bom_active_wallet', accounts[0]); // 🔥 Write the Bridge Ticket
-                    await processWorldChatLogin(accounts[0]);
-                }
-            } catch (err) {
-                console.error("[WC] Wallet connection failed:", err);
-            }
-        }
-
-        // 3. THE BRIDGE: Zero MetaMask spam. Instant unlock on page load.
-        window.addEventListener('load', () => {
-            const activeWallet = localStorage.getItem('bom_active_wallet');
-            if (activeWallet) {
-                console.log("[WC] Bridge ticket found. Instantly unlocking chat...");
-                processWorldChatLogin(activeWallet);
-            }
-        });
 
         // Mobile nav: open/close the channel list and identity panel as
         // full-screen drawers on small screens (they're desktop-only
@@ -904,6 +888,79 @@
             document.getElementById('leftPanel').classList.remove('mobile-panel-open');
             document.getElementById('rightPanel').classList.remove('mobile-panel-open');
         }
+    </script>
+
+        <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
+    <script type="module">
+        import { createWeb3Modal, defaultConfig } from 'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
+
+        const projectId = 'd65d88be7db5eea531c3155b49449719'; 
+        
+        const sepolia = {
+            chainId: 11155111,
+            name: 'Sepolia Testnet',
+            currency: 'ETH',
+            explorerUrl: 'https://sepolia.etherscan.io',
+            rpcUrl: 'https://rpc.sepolia.org'
+        }
+
+        const metadata = {
+            name: 'Earth Chat',
+            description: 'BOM Protocol Global Comm-Link',
+            url: window.location.origin, 
+            icons: [window.location.origin + '/icon.png']
+        }
+
+        const ethersConfig = defaultConfig({
+            metadata,
+            enableEIP6963: true,  
+            enableInjected: true, 
+            enableCoinbase: true,
+            auth: { email: true, showWallets: true, walletFeatures: true }
+        });
+
+        const modal = createWeb3Modal({
+            ethersConfig,
+            chains: [sepolia],
+            projectId,
+            themeMode: 'dark',
+            themeVariables: {
+                '--w3m-accent': '#ffffff', 
+                '--w3m-font-family': 'JetBrains Mono, monospace',
+                '--w3m-border-radius-master': '0px' 
+            }
+        });
+
+        window.connectWallet = () => {
+            modal.open();
+        };
+
+        modal.subscribeProvider(async (state) => {
+            if (state.isConnected && state.address) {
+                try {
+                    const walletProvider = modal.getWalletProvider();
+                    window.provider = new ethers.BrowserProvider(walletProvider);
+                    window.signer = await window.provider.getSigner();
+                    window.walletAddress = await window.signer.getAddress();
+                    
+                    // Boot up Earth Chat Firebase logic
+                    if (window.processWorldChatLogin) {
+                        await window.processWorldChatLogin(window.walletAddress);
+                    }
+                } catch (err) {
+                    console.error("Setup Error:", err);
+                }
+            } else {
+                // If they disconnect, reset UI
+                document.getElementById('profileDisconnected').classList.remove('hidden');
+                document.getElementById('profileConnected').classList.add('hidden');
+                
+                const input = document.getElementById('msgInput');
+                const btn = document.getElementById('sendBtn');
+                if (input) { input.disabled = true; input.placeholder = "Connect wallet to broadcast..."; }
+                if (btn) { btn.disabled = true; btn.classList.add('opacity-50', 'cursor-not-allowed'); }
+            }
+        });
     </script>
 </body>
 </html>

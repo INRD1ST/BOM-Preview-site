@@ -158,21 +158,35 @@
            full-screen drawers, opened from the two buttons under the
            header, instead of just disappearing with no way back to them.
            ============================================================ */
-                       @media (max-width: 768px) {
-                        body {
-                position: relative !important;
-                height: 110vh !important; /* Reduced from 120vh so it doesn't scroll as far */
-                padding-bottom: 80px !important; /* Reduced from 140px to kill the 1cm gap */
-                overflow-y: auto !important;
+                    @media (max-width: 768px) {
+            
+            /* 🔥 KILLS THE PAGE SCROLLBAR ON CHROME/SAFARI/IOS 🔥 */
+            html::-webkit-scrollbar, 
+            body::-webkit-scrollbar {
+                display: none !important;
+                width: 0 !important;
+                height: 0 !important;
+                background: transparent !important;
+            }
+
+            /* 🔥 KILLS THE PAGE SCROLLBAR ON FIREFOX/EDGE 🔥 */
+            html, body {
                 scrollbar-width: none !important; 
                 -ms-overflow-style: none !important; 
             }
-            
-            body::-webkit-scrollbar {
-                display: none !important;
+
+            body {
+                position: relative !important;
+                height: 110vh !important; 
+                padding-bottom: 80px !important; 
+                overflow-y: auto !important;
             }
             
-            /* ... Keep your modal classes ... */
+            .custom-modal {
+                padding: 16px;
+                box-sizing: border-box;
+            }
+            
             .custom-modal {
                 padding: 16px;
                 box-sizing: border-box;

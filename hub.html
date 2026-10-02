@@ -211,8 +211,9 @@
             
             .theme-btn {
                 top: auto;
-                /* CRITICAL FIX: dynamically floats above Edge/Safari bottom UI and iOS home bars */
-                bottom: max(30px, calc(env(safe-area-inset-bottom) + 30px)); 
+                /* Bulletproof stack: falls back safely, rides the dynamic viewport */
+                bottom: 8vh; 
+                bottom: 8dvh; 
                 right: 50%;
                 transform: translateX(50%);
                 background: var(--panel);
@@ -220,7 +221,6 @@
                 box-shadow: 0 4px 20px rgba(0,0,0,0.8);
                 z-index: 1000;
             }
-
             .hub-footer { 
                 display: flex !important; 
                 flex-direction: column; 

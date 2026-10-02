@@ -192,8 +192,7 @@
         }
 
 @media (max-width: 920px)  { .module-grid { grid-template-columns: repeat(2, 1fr); } }
-        
-        /* ═══ MOBILE OVERHAUL (GUTTER STRATEGY + UX FIXES) ══════════════════════ */
+    
         /* ═══ MOBILE OVERHAUL ══════════════════════════════════ */
         @media (max-width: 768px) {
             body { align-items: flex-start; padding-top: 15px; }
@@ -212,7 +211,8 @@
             
             .theme-btn {
                 top: auto;
-                bottom: 85px; 
+                /* CRITICAL FIX: dynamically floats above Edge/Safari bottom UI and iOS home bars */
+                bottom: max(30px, calc(env(safe-area-inset-bottom) + 30px)); 
                 right: 50%;
                 transform: translateX(50%);
                 background: var(--panel);

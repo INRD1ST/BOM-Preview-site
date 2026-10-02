@@ -28,20 +28,12 @@
             --panel-bg: rgba(255, 255, 255, 0.9);
         }
 
-        body {
+            body {
             background-color: var(--bg-dark);
             color: var(--accent-main);
             font-family: 'JetBrains Mono', monospace;
             margin: 0;
-            
-            /* 🔥 THE ULTIMATE VIEWPORT LOCK 🔥 */
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            padding-bottom: env(safe-area-inset-bottom, 15px); /* Forces it above the OS buttons */
-            
+            height: 100vh;
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -186,6 +178,27 @@
                 height: 100%;
                 overflow-y: auto;
             }
+                    @media (max-width: 768px) {
+            /* 1. Unlock the body so it scrolls naturally on phones */
+            body {
+                position: relative !important;
+                height: auto !important;
+                min-height: 100vh;
+                overflow-y: auto !important;
+                padding-bottom: 80px !important; /* Massive extra space at the bottom clears ALL nav buttons */
+            }
+
+            /* 2. Give the chat panel a minimum height so it stretches down the page */
+            .glass-panel.flex-1.flex.flex-col {
+                min-height: 85vh;
+            }
+
+            /* ... keep your other existing mobile rules like .custom-modal here ... */
+            .custom-modal {
+                padding: 16px;
+                box-sizing: border-box;
+            }
+            /* ... */
         }
     </style>
 </head>

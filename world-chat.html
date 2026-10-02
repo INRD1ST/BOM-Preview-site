@@ -158,25 +158,27 @@
            full-screen drawers, opened from the two buttons under the
            header, instead of just disappearing with no way back to them.
            ============================================================ */
-                @media (max-width: 768px) {
-            /* 1. Make the app exactly 85px taller than the screen so you can pull it down */
+                       @media (max-width: 768px) {
             body {
                 position: relative !important;
-                height: calc(100vh + 85px) !important; 
-                min-height: calc(100vh + 85px) !important; 
-                overflow-y: auto !important;
                 
-                /* 2. Hide scrollbar for Firefox & Edge */
+                /* 1. Make the page significantly taller (20% taller than the screen) */
+                height: 120vh !important; 
+                
+                /* 2. INJECT MASSIVE EMPTY SPACE AT THE BOTTOM */
+                /* This forces the text field to stop 140px before the bottom of the page */
+                padding-bottom: 140px !important; 
+                
+                overflow-y: auto !important;
                 scrollbar-width: none !important; 
                 -ms-overflow-style: none !important; 
             }
             
-            /* 3. Hide scrollbar for Chrome & Safari */
             body::-webkit-scrollbar {
                 display: none !important;
             }
-
-            /* Keep your existing modal rules */
+            
+            /* ... Keep your modal classes ... */
             .custom-modal {
                 padding: 16px;
                 box-sizing: border-box;

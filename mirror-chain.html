@@ -238,7 +238,7 @@
             <a href="fns.html" class="btn-secondary">[ FNS TERMINAL ]</a>
             <button id="themeToggle" onclick="toggleTheme()" class="btn-secondary">[ LIGHT MODE ]</button>
             <div id="walletStatus" class="text-xs text-[var(--accent-muted)] font-bold mono">DISCONNECTED</div>
-            <button id="btnConnect" onclick="connectWallet()" class="btn-primary py-2">CONNECT WALLET</button>
+            <button id="btnConnect" onclick="window.connectWallet()" class="btn-primary py-2">CONNECT WALLET</button>
         </div>
     </header>
 
@@ -381,13 +381,8 @@
     </div>
 
     <script>
-        // 🔥 PERSISTENT THEME MEMORY
-        let isLight = localStorage.getItem('bom_theme') === 'light';
-        
-        // Check URL parameter as backup
-        if (window.location.search.includes('theme=light') || (window.parent && window.parent.location.search && window.parent.location.search.includes('theme=light'))) {
-            isLight = true;
-        }
+                       // 🔥 INDEPENDENT PERSISTENT THEME MEMORY
+        let isLight = localStorage.getItem('bom_theme_mirror_chain') === 'light';
 
         // Apply theme on initial load
         if (isLight) {
@@ -399,7 +394,7 @@
             isLight = !isLight;
             document.body.classList.toggle('light-mode');
             document.getElementById('themeToggle').innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
-            localStorage.setItem('bom_theme', isLight ? 'light' : 'dark'); // Saves to browser memory
+            localStorage.setItem('bom_theme_mirror_chain', isLight ? 'light' : 'dark'); 
         }
 
         const CONTRACT_ADDRESS = "0x78401eb11A1d9c5a290374399309615C640B4955"; 
@@ -414,31 +409,8 @@
         let provider, signer, walletAddress, readContract, writeContract;
         window.activeChainId = null;
 
-        async function connectWallet() {
-            if (!window.ethereum) { alert("MetaMask missing."); return; }
-            try {
-                provider = new ethers.BrowserProvider(window.ethereum);
-                await provider.send("eth_requestAccounts", []);
-                signer = await provider.getSigner();
-                walletAddress = await signer.getAddress();
-                
-                readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
-                writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
-
-                document.getElementById('walletStatus').innerText = `${walletAddress.substring(0,6)}...${walletAddress.substring(38)}`;
-                document.getElementById('btnConnect').style.display = 'none';
-
-                logTerminal(`Auth Success: ${walletAddress}`);
-                logTerminal(`Connected to Master Contract: ${CONTRACT_ADDRESS}`);
-                
-                await loadChains();
-            } catch (err) {
-                console.error(err);
-                logTerminal(`[!] Connection Error: ${err.message}`);
-            }
-        }
-
-        async function loadChains() {
+        
+        window.loadChains = async function() {
             if (!readContract) return;
             const listEl = document.getElementById('chainList');
             listEl.innerHTML = '<div class="text-center text-xs text-[var(--accent-muted)] mt-4 animate-pulse mono">Scanning Ledger...</div>';
@@ -686,33 +658,87 @@
             t.scrollTop = t.scrollHeight;
         }
         
-        // 🔥 SILENT WALLET RECONNECT (WITH 500ms RACE-CONDITION DELAY)
-        window.addEventListener('DOMContentLoaded', () => {
-            setTimeout(async () => {
-                if (window.ethereum) {
-                    try {
-                        // Check if we are already connected without triggering a new popup
-                        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
-                        
-                        if (accounts && accounts.length > 0) {
-                            provider = new ethers.BrowserProvider(window.ethereum);
-                            signer = await provider.getSigner();
-                            walletAddress = await signer.getAddress();
-                            
-                            readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
-                            writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+    </script>
 
-                            document.getElementById('walletStatus').innerText = `${walletAddress.substring(0,6)}...${walletAddress.substring(38)}`;
-                            document.getElementById('btnConnect').style.display = 'none';
+        <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
+    <script type="module">
+        import { createWeb3Modal, defaultConfig } from 'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
 
-                            logTerminal(`> Session Restored. Re-connected: ${walletAddress}`);
-                            await loadChains(); 
-                        }
-                    } catch (e) { 
-                        console.warn("Auto-connect failed", e); 
+        const projectId = 'd65d88be7db5eea531c3155b49449719'; 
+        
+        const sepolia = {
+            chainId: 11155111,
+            name: 'Sepolia Testnet',
+            currency: 'ETH',
+            explorerUrl: 'https://sepolia.etherscan.io',
+            rpcUrl: 'https://rpc.sepolia.org'
+        }
+
+        const metadata = {
+            name: 'Mirror Chain',
+            description: 'BOM Protocol L3 Orchestrator',
+            url: window.location.origin, 
+            icons: [window.location.origin + '/icon.png']
+        }
+
+        const ethersConfig = defaultConfig({
+            metadata,
+            enableEIP6963: true,  
+            enableInjected: true, 
+            enableCoinbase: true,
+            auth: { email: true, showWallets: true, walletFeatures: true }
+        });
+
+        const modal = createWeb3Modal({
+            ethersConfig,
+            chains: [sepolia],
+            projectId,
+            themeMode: 'dark',
+            themeVariables: {
+                '--w3m-accent': '#ffffff', 
+                '--w3m-font-family': 'JetBrains Mono, monospace',
+                '--w3m-border-radius-master': '0px' 
+            }
+        });
+
+        window.connectWallet = () => {
+            modal.open();
+        };
+
+        modal.subscribeProvider(async (state) => {
+            if (state.isConnected && state.address) {
+                try {
+                    const walletProvider = modal.getWalletProvider();
+                    // Bind to the global variables used by the rest of the script
+                    window.provider = new ethers.BrowserProvider(walletProvider);
+                    window.signer = await window.provider.getSigner();
+                    window.walletAddress = await window.signer.getAddress();
+                    
+                    window.readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.provider);
+                    window.writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.signer);
+                    
+                    // Update UI
+                    document.getElementById('walletStatus').innerText = `${window.walletAddress.substring(0,6)}...${window.walletAddress.substring(38)}`;
+                    document.getElementById('btnConnect').style.display = 'none';
+
+                    if (typeof logTerminal === "function") {
+                        logTerminal(`Auth Success: ${window.walletAddress}`);
+                        logTerminal(`Connected to Master Contract: ${CONTRACT_ADDRESS}`);
                     }
+                    
+                    // Scan the ledger
+                    if (window.loadChains) {
+                        await window.loadChains();
+                    }
+                } catch (err) {
+                    console.error("Setup Error:", err);
                 }
-            }, 500); // 500ms delay allows MetaMask extension to wake up
+            } else {
+                // Handle Disconnect
+                document.getElementById('walletStatus').innerText = "DISCONNECTED";
+                document.getElementById('btnConnect').style.display = 'inline-block';
+                document.getElementById('chainList').innerHTML = '<div class="text-center text-xs text-[var(--accent-muted)] mt-10 mono italic">Connect wallet to scan Ledger for Virtual L3s.</div>';
+            }
         });
     </script>
 </body>

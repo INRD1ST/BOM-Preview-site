@@ -211,9 +211,8 @@
             
             .theme-btn {
                 top: auto;
-                /* Bulletproof stack: falls back safely, rides the dynamic viewport */
-                bottom: 8vh; 
-                bottom: 8dvh; 
+                /* 120px guarantees it clears Edge's double toolbars completely */
+                bottom: 120px; 
                 right: 50%;
                 transform: translateX(50%);
                 background: var(--panel);
@@ -221,6 +220,7 @@
                 box-shadow: 0 4px 20px rgba(0,0,0,0.8);
                 z-index: 1000;
             }
+            
             .hub-footer { 
                 display: flex !important; 
                 flex-direction: column; 

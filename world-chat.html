@@ -158,7 +158,25 @@
            full-screen drawers, opened from the two buttons under the
            header, instead of just disappearing with no way back to them.
            ============================================================ */
-        @media (max-width: 768px) {
+                @media (max-width: 768px) {
+            /* 1. Make the app exactly 85px taller than the screen so you can pull it down */
+            body {
+                position: relative !important;
+                height: calc(100vh + 85px) !important; 
+                min-height: calc(100vh + 85px) !important; 
+                overflow-y: auto !important;
+                
+                /* 2. Hide scrollbar for Firefox & Edge */
+                scrollbar-width: none !important; 
+                -ms-overflow-style: none !important; 
+            }
+            
+            /* 3. Hide scrollbar for Chrome & Safari */
+            body::-webkit-scrollbar {
+                display: none !important;
+            }
+
+            /* Keep your existing modal rules */
             .custom-modal {
                 padding: 16px;
                 box-sizing: border-box;
@@ -178,27 +196,6 @@
                 height: 100%;
                 overflow-y: auto;
             }
-                    @media (max-width: 768px) {
-            /* 1. Unlock the body so it scrolls naturally on phones */
-            body {
-                position: relative !important;
-                height: auto !important;
-                min-height: 100vh;
-                overflow-y: auto !important;
-                padding-bottom: 80px !important; /* Massive extra space at the bottom clears ALL nav buttons */
-            }
-
-            /* 2. Give the chat panel a minimum height so it stretches down the page */
-            .glass-panel.flex-1.flex.flex-col {
-                min-height: 85vh;
-            }
-
-            /* ... keep your other existing mobile rules like .custom-modal here ... */
-            .custom-modal {
-                padding: 16px;
-                box-sizing: border-box;
-            }
-            /* ... */
         }
     </style>
 </head>

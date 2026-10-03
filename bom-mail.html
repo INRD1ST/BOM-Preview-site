@@ -178,7 +178,7 @@
             <button id="themeToggle" onclick="toggleTheme()" class="hidden md:inline-flex btn-secondary">[ LIGHT MODE ]</button>
             
             <div id="walletStatus" class="hidden sm:block text-xs text-[var(--accent-muted)] font-bold">DISCONNECTED</div>
-            <button id="btnConnect" onclick="tryConnectWallet()" class="btn-primary py-2 px-4 text-[10px] md:text-xs">CONNECT</button>
+            <button id="btnConnect" onclick="window.connectWallet()" class="btn-primary py-2 px-4 text-[10px] md:text-xs">CONNECT</button>
         </div>
     </header>
 
@@ -396,8 +396,8 @@
             }
         }
 
-        // THEME LOGIC
-        let isLight = localStorage.getItem('bom_theme') === 'light';
+                // 🔥 INDEPENDENT THEME LOGIC
+        let isLight = localStorage.getItem('bom_theme_dmail') === 'light';
         if (isLight) {
             document.body.classList.add('light-mode');
             if (document.getElementById('themeToggle')) document.getElementById('themeToggle').innerText = "[ DARK MODE ]";
@@ -408,28 +408,12 @@
             isLight = !isLight;
             document.body.classList.toggle('light-mode');
             
-            const currentTheme = isLight ? 'light' : 'dark';
             const txt = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
-            
             if (document.getElementById('themeToggle')) document.getElementById('themeToggle').innerText = txt;
             if (document.getElementById('themeToggleMobile')) document.getElementById('themeToggleMobile').innerText = txt;
             
-            localStorage.setItem('bom_theme', currentTheme);
-            window.parent.postMessage({ type: 'SYNC_THEME', theme: currentTheme }, '*');
+            localStorage.setItem('bom_theme_dmail', isLight ? 'light' : 'dark');
         }
-
-        window.addEventListener('message', (event) => {
-            if (event.data && event.data.type === 'SYNC_THEME') {
-                isLight = (event.data.theme === 'light');
-                const txt = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
-                
-                if (isLight) document.body.classList.add('light-mode');
-                else document.body.classList.remove('light-mode');
-                
-                if (document.getElementById('themeToggle')) document.getElementById('themeToggle').innerText = txt;
-                if (document.getElementById('themeToggleMobile')) document.getElementById('themeToggleMobile').innerText = txt;
-            }
-        });
 
         // VIEW SWITCHING (WITH MOBILE AUTO-CLOSE)
         function switchView(view) {
@@ -450,25 +434,17 @@
             }
         }
 
-        // ETHERS CONNECTION
-        async function tryConnectWallet() {
-            if (!window.ethereum) { alert("MetaMask not detected."); return; }
-            try {
-                const provider = new ethers.BrowserProvider(window.ethereum);
-                await provider.send("eth_requestAccounts", []);
-                const signer = await provider.getSigner();
-                window.walletAddress = await signer.getAddress();
+               // 🔥 GLOBAL LOGIN HANDLER FOR WALLETCONNECT
+        window.processDMailLogin = async function(address) {
+            window.walletAddress = address.toLowerCase();
 
-                document.getElementById('walletStatus').innerText = `${window.walletAddress.substring(0,6)}...${window.walletAddress.substring(38)}`;
-                document.getElementById('btnConnect').style.display = 'none';
+            document.getElementById('walletStatus').innerText = `${window.walletAddress.substring(0,6)}...${window.walletAddress.substring(38)}`;
+            document.getElementById('btnConnect').style.display = 'none';
 
-                if (window.renderMailboxes) window.renderMailboxes();
-                if (window.listenToCloudAliases) window.listenToCloudAliases(window.walletAddress);
-                if (window.renderAliasesDropdown) window.renderAliasesDropdown();
-                if (window.renderConfiguredAddresses) window.renderConfiguredAddresses();
-            } catch (err) {
-                console.error(err);
-            }
+            if (window.renderMailboxes) window.renderMailboxes();
+            if (window.listenToCloudAliases) window.listenToCloudAliases(window.walletAddress);
+            if (window.renderAliasesDropdown) window.renderAliasesDropdown();
+            if (window.renderConfiguredAddresses) window.renderConfiguredAddresses();
         }
 
         window.renderAliasesDropdown = function() {
@@ -699,14 +675,68 @@
             switchView('compose');
         }
 
-        window.addEventListener('DOMContentLoaded', async () => {
-            if (window.ethereum) {
+            <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
+    <script type="module">
+        import { createWeb3Modal, defaultConfig } from 'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
+
+        const projectId = 'd65d88be7db5eea531c3155b49449719'; 
+        
+        const sepolia = {
+            chainId: 11155111,
+            name: 'Sepolia Testnet',
+            currency: 'ETH',
+            explorerUrl: 'https://sepolia.etherscan.io',
+            rpcUrl: 'https://rpc.sepolia.org'
+        }
+
+        const metadata = {
+            name: 'D-Mail',
+            description: 'BOM Protocol Asynchronous Ledger Mail',
+            url: window.location.origin, 
+            icons: [window.location.origin + '/icon.png']
+        }
+
+        const ethersConfig = defaultConfig({
+            metadata,
+            enableEIP6963: true,  
+            enableInjected: true, 
+            enableCoinbase: true,
+            auth: { email: true, showWallets: true, walletFeatures: true }
+        });
+
+        const modal = createWeb3Modal({
+            ethersConfig,
+            chains: [sepolia],
+            projectId,
+            themeMode: 'dark',
+            themeVariables: {
+                '--w3m-accent': '#ffffff', 
+                '--w3m-font-family': 'JetBrains Mono, monospace',
+                '--w3m-border-radius-master': '0px' 
+            }
+        });
+
+        window.connectWallet = () => {
+            modal.open();
+        };
+
+        modal.subscribeProvider(async (state) => {
+            if (state.isConnected && state.address) {
                 try {
-                    const accounts = await window.ethereum.request({ method: 'eth_accounts' });
-                    if (accounts && accounts.length > 0) {
-                        tryConnectWallet(); 
+                    const walletProvider = modal.getWalletProvider();
+                    window.provider = new ethers.BrowserProvider(walletProvider);
+                    window.signer = await window.provider.getSigner();
+                    window.walletAddress = await window.signer.getAddress();
+                    
+                    if (window.processDMailLogin) {
+                        await window.processDMailLogin(window.walletAddress);
                     }
-                } catch (e) { console.error("Auto-connect failed", e); }
+                } catch (err) {
+                    console.error("Setup Error:", err);
+                }
+            } else {
+                document.getElementById('walletStatus').innerText = 'DISCONNECTED';
+                document.getElementById('btnConnect').style.display = 'inline-block';
             }
         });
     </script>

@@ -986,11 +986,20 @@
         }
     </script>
 
-        <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
+            <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
     <script type="module">
         import { createWeb3Modal, defaultConfig } from 'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
 
         const projectId = 'd65d88be7db5eea531c3155b49449719'; 
+        
+        // 🔥 ADDED ETHEREUM MAINNET
+        const mainnet = {
+            chainId: 1,
+            name: 'Ethereum',
+            currency: 'ETH',
+            explorerUrl: 'https://etherscan.io',
+            rpcUrl: 'https://cloudflare-eth.com'
+        }
         
         const sepolia = {
             chainId: 11155111,
@@ -1017,7 +1026,7 @@
 
         const modal = createWeb3Modal({
             ethersConfig,
-            chains: [sepolia],
+            chains: [mainnet, sepolia], // 🔥 NOW ACCEPTS BOTH
             projectId,
             themeMode: 'dark',
             themeVariables: {
@@ -1027,16 +1036,14 @@
             }
         });
 
-               window.connectWallet = () => {
-            // 1. Instantly close the mobile menus
+        window.connectWallet = () => {
             const leftPanel = document.getElementById('leftPanel');
             const rightPanel = document.getElementById('rightPanel');
             if (leftPanel) leftPanel.classList.remove('mobile-panel-open');
             if (rightPanel) rightPanel.classList.remove('mobile-panel-open');
-            
-            // 2. Open WalletConnect safely on top of the chat
             modal.open();
         };
+
         modal.subscribeProvider(async (state) => {
             if (state.isConnected && state.address) {
                 try {
@@ -1045,7 +1052,6 @@
                     window.signer = await window.provider.getSigner();
                     window.walletAddress = await window.signer.getAddress();
                     
-                    // Boot up Earth Chat Firebase logic
                     if (window.processWorldChatLogin) {
                         await window.processWorldChatLogin(window.walletAddress);
                     }
@@ -1053,7 +1059,6 @@
                     console.error("Setup Error:", err);
                 }
             } else {
-                // If they disconnect, reset UI
                 document.getElementById('profileDisconnected').classList.remove('hidden');
                 document.getElementById('profileConnected').classList.add('hidden');
                 

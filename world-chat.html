@@ -714,7 +714,11 @@
             }
         }
 
-        if (ans === targetJoinChannelData.answer) {
+                function verifyAndJoinPrivate() {
+            const ans = document.getElementById('joinChannelAnswer').value.trim().toLowerCase();
+            if (!targetJoinChannelData) return;
+
+            if (ans === targetJoinChannelData.answer) {
                 if (!window.joinedPrivateNetworks.includes(targetJoinChannelData.channelId)) {
                     window.joinedPrivateNetworks.push(targetJoinChannelData.channelId);
                     localStorage.setItem('bom_private_networks', JSON.stringify(window.joinedPrivateNetworks));

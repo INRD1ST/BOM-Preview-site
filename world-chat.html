@@ -542,7 +542,7 @@
                     );
                     return new TextDecoder().decode(decrypted);
                 } catch(e) { return "[ 🔒 ENCRYPTED PAYLOAD - KEY REQUIRED ]"; }
-            }
+            },
 
                     // 🔥 NEW: One-way Cryptographic Hashing for passwords
             hashAnswer: async function(answer) {

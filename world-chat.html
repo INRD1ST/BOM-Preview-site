@@ -543,7 +543,15 @@
                     return new TextDecoder().decode(decrypted);
                 } catch(e) { return "[ 🔒 ENCRYPTED PAYLOAD - KEY REQUIRED ]"; }
             }
+
+                    // 🔥 NEW: One-way Cryptographic Hashing for passwords
+            hashAnswer: async function(answer) {
+                const buffer = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(answer));
+                return Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+
         };
+        
                 // 🔥 INDEPENDENT PERSISTENT THEME MEMORY
         let isLight = localStorage.getItem('bom_theme_world_chat') === 'light';
         if (isLight) {
@@ -660,13 +668,14 @@
             const channelId = "net_" + name.replace(/[^a-z0-9]/g, '_');
             const expiresAt = Date.now() + (ttlSeconds * 1000);
 
-            if (window.dispatchChannelToCloud) {
+                        if (window.dispatchChannelToCloud) {
                 await window.dispatchChannelToCloud({
                     channelId: channelId,
                     name: `# ${name.toUpperCase()}`,
                     isPrivate: isPriv,
                     question: isPriv ? q : null,
-                    answer: isPriv ? a : null,
+                    // 🔥 Hash the answer before it leaves the browser!
+                    answer: isPriv ? await window.bomCrypto.hashAnswer(a) : null, 
                     expiresAt: expiresAt,
                     creator: window.walletAddress || "anonymous"
                 });
@@ -714,16 +723,22 @@
             }
         }
 
-                function verifyAndJoinPrivate() {
+                        async function verifyAndJoinPrivate() {
             const ans = document.getElementById('joinChannelAnswer').value.trim().toLowerCase();
             if (!targetJoinChannelData) return;
 
-            if (ans === targetJoinChannelData.answer) {
+            // 🔥 Hash the user's guess and compare it to the database hash
+            const hashedGuess = await window.bomCrypto.hashAnswer(ans);
+
+            if (hashedGuess === targetJoinChannelData.answer) {
+                
+                // 1. Save to joined networks list so it shows up in your sidebar
                 if (!window.joinedPrivateNetworks.includes(targetJoinChannelData.channelId)) {
                     window.joinedPrivateNetworks.push(targetJoinChannelData.channelId);
                     localStorage.setItem('bom_private_networks', JSON.stringify(window.joinedPrivateNetworks));
                 }
-                // 🔥 Save the Encryption Key locally!
+                
+                // 2. Save the Encryption Key locally so it can decrypt messages!
                 const keys = JSON.parse(localStorage.getItem('bom_network_keys') || '{}');
                 keys[targetJoinChannelData.channelId] = ans; 
                 localStorage.setItem('bom_network_keys', JSON.stringify(keys));

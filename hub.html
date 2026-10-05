@@ -35,20 +35,24 @@
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
-        /* 🔥 FAANG FIX 1: Allow vertical growth, center dynamically */
+        /* 🔥 FAANG FIX 0: Hide scrollbars completely across all browsers */
+        ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+        * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+        html { height: 100%; }
+
+        /* 🔥 FAANG FIX 2: Allow dynamic scrolling, prevent Flex-clip */
         body {
             background: var(--bg);
             color: var(--text);
             font-family: 'JetBrains Mono', monospace;
-            min-height: 100%; /* Adapts perfectly inside the iframe */
+            min-height: 100%;
             width: 100%;
             display: flex;
             flex-direction: column;
-            overflow-y: auto; /* If screen is tiny, allow safe scrolling! */
+            overflow-y: auto; /* Allow safe vertical scroll */
             overflow-x: hidden;
             transition: background 0.5s ease, color 0.5s ease;
-            position: absolute;
-            inset: 0;
+            margin: 0; padding: 0;
         }
 
         .module-card:active { transform: scale(0.97) !important; opacity: 0.9; }
@@ -124,11 +128,18 @@
         @media (max-width: 920px)  { .module-grid { grid-template-columns: repeat(2, 1fr); } }
         
         /* ═══ MOBILE OVERHAUL ══════════════════════════════════ */
-        @media (max-width: 768px) {
-            .hub-wrapper { 
-                padding: 25px 15px; 
-                margin: auto; /* Maintain safe centering */
+       @media (max-width: 768px) {
+            /* 🔥 FAANG FIX 3: Force block layout to allow natural scrolling down to the button */
+            body { 
+                display: block !important; 
+                padding: 15px 0 40px 0; 
             }
+            
+            .hub-wrapper { 
+                padding: 0 15px; 
+                margin: 0 auto; 
+            }
+            
             .hub-panel { padding: 25px 15px; }
             
             .hub-title { font-size: 16px; letter-spacing: 1px; }

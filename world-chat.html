@@ -9,203 +9,219 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Orbitron:wght@700;900&display=swap');
-        
+
+        /* ── DESIGN TOKENS ─────────────────────────────────── */
         :root {
-            --bg-dark: #050505;
-            --header-bg: #000000;
-            --border-color: #333333;
-            --accent-main: #ffffff;
-            --accent-muted: #888888;
-            --panel-bg: rgba(10, 10, 12, 0.85);
+            --bg:          #050505;
+            --text:        #ffffff;
+            --muted:       #666666;
+            --border:      #2a2a2a;
+            --panel:       rgba(8, 8, 10, 0.65);
+            --corner:      #ffffff;
+            --btn-bg:      #ffffff;
+            --btn-fg:      #000000;
+            --green:       #00e575;
+            --card-hover:  #ffffff;
         }
 
         body.light-mode {
-            --bg-dark: #f0f0f5;
-            --header-bg: #ffffff;
-            --border-color: #cccccc;
-            --accent-main: #000000;
-            --accent-muted: #666666;
-            --panel-bg: rgba(255, 255, 255, 0.9);
+            --bg:         #f0f0f5;
+            --text:       #000000;
+            --muted:      #555555;
+            --border:     #cccccc;
+            --panel:      rgba(255, 255, 255, 0.65);
+            --corner:     #000000;
+            --btn-bg:     #000000;
+            --btn-fg:     #ffffff;
+            --card-hover: #000000;
         }
 
-            body {
-            background-color: var(--bg-dark);
-            color: var(--accent-main);
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* 🔥 GALAXY TOUCH FIX: Explicitly match world-chat.html scrollbar kill */
+        ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; background: transparent !important; }
+        html, body { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+
+        /* Base Body */
+        html { height: 100%; overflow: hidden; }
+        body {
+            background: var(--bg);
+            color: var(--text);
             font-family: 'JetBrains Mono', monospace;
-            margin: 0;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            transition: background-color 0.5s, color 0.5s;
-        }
-
-        .omni-bg {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
-            background-image: 
-                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-            background-size: 40px 40px;
-        }
-        body.light-mode .omni-bg {
-            background-image: 
-                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-        }
-
-        .orbitron { font-family: 'Orbitron', sans-serif; }
-
-        .glass-panel {
-            background: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-radius: 0px;
-            transition: background 0.5s, border-color 0.5s;
-        }
-
-        .input-dark {
-            background: var(--bg-dark);
-            border: 1px solid var(--border-color);
-            color: var(--accent-main);
-            border-radius: 0px;
-            padding: 12px;
+            height: 100%;
             width: 100%;
-            transition: 0.3s;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 13px;
-        }
-        .input-dark:focus {
-            outline: none;
-            border-color: var(--accent-main);
-            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
-        }
-
-        .btn-primary {
-            background: var(--accent-main);
-            color: var(--bg-dark);
-            font-weight: 800;
-            padding: 12px 24px;
-            border-radius: 0px;
-            transition: 0.3s;
-            cursor: pointer;
-            text-align: center;
-            letter-spacing: 1px;
-            border: 1px solid var(--accent-main);
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11px;
-            text-transform: uppercase;
-        }
-        .btn-primary:hover {
-            background: transparent;
-            color: var(--accent-main);
-            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
-            transform: translateY(-1px);
-        }
-
-        .btn-secondary {
-            background: transparent;
-            color: var(--accent-main);
-            border: 1px solid var(--border-color);
-            font-weight: 800;
-            padding: 8px 16px;
-            transition: 0.3s;
-            cursor: pointer;
-            text-align: center;
-            letter-spacing: 1px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 10px;
-            text-transform: uppercase;
-            text-decoration: none;
-            display: inline-flex;
+            display: flex;
             align-items: center;
+            justify-content: center;
+            overflow: hidden; /* Desktop is perfectly locked */
+            transition: background 0.5s ease, color 0.5s ease;
+            position: relative;
         }
-        .btn-secondary:hover {
-            background: var(--accent-main);
-            color: var(--bg-dark);
-            border-color: var(--accent-main);
+
+        .module-card:active { transform: scale(0.97) !important; opacity: 0.9; }
+        .theme-btn:active { opacity: 0.5; }
+
+        #bg-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+        /* ── THEME TOGGLE ─────────────────────────────────── */
+        .theme-btn {
+            position: fixed;
+            top: 18px; right: 20px;
+            z-index: 100;
+            background: transparent; border: 1px solid var(--border); color: var(--text);
+            font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: bold;
+            letter-spacing: 1.5px; padding: 8px 14px; cursor: pointer; text-transform: uppercase;
+            transition: background 0.2s, color 0.2s, border-color 0.3s;
+        }
+        .theme-btn:hover { background: var(--text); color: var(--bg); }
+
+        /* ── HUB WRAPPER ──────────────────────────────────── */
+        .hub-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 1360px;
+            padding: 20px 28px;
         }
 
-        .channel-item { transition: all 0.2s; border-left: 2px solid transparent; cursor: pointer; }
-        .channel-item:hover { background: rgba(255,255,255,0.05); }
-        body.light-mode .channel-item:hover { background: rgba(0,0,0,0.05); }
-        .channel-item.active { background: rgba(255,255,255,0.1); border-left-color: var(--accent-main); font-weight: bold; }
-        body.light-mode .channel-item.active { background: rgba(0,0,0,0.1); }
-
-        .unread-dot { display: none; width: 6px; height: 6px; background: var(--accent-main); border-radius: 50%; margin-left: auto; }
-        .channel-item.has-unread .unread-dot { display: block; animation: pulse 1s infinite; }
-
-        .pulse-dot {
-            width: 8px; height: 8px;
-            background: var(--accent-main);
-            border-radius: 50%;
-            display: inline-block;
-            animation: pulse 2s infinite;
+        .hub-panel {
+            background: var(--panel); border: 1px solid var(--border);
+            backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+            padding: 44px 52px 48px; position: relative;
+            transition: background 0.5s, border-color 0.4s;
         }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
 
-        .custom-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 10000; justify-content: center; align-items: center; backdrop-filter: blur(10px); }
+        .corner { position: absolute; width: 16px; height: 16px; border: 2px solid transparent; transition: border-color 0.5s; }
+        .corner-tl { top: -2px; left: -2px; border-top-color: var(--corner); border-left-color: var(--corner); }
+        .corner-tr { top: -2px; right: -2px; border-top-color: var(--corner); border-right-color: var(--corner); }
+        .corner-bl { bottom: -2px; left: -2px; border-bottom-color: var(--corner); border-left-color: var(--corner); }
+        .corner-br { bottom: -2px; right: -2px; border-bottom-color: var(--corner); border-right-color: var(--corner); }
+
+        .hub-header {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            border-bottom: 1px solid var(--border); padding-bottom: 22px; margin-bottom: 32px;
+            transition: border-color 0.4s;
+        }
+
+        @keyframes flicker {
+            0%,87%,89%,95%,100% { opacity: 1; }
+            88%                  { opacity: 0.35; }
+            94%                  { opacity: 0.7; }
+            96%                  { opacity: 0.5; }
+        }
+
+        .hub-title { font-family: 'Orbitron', sans-serif; font-size: clamp(20px, 2.8vw, 30px); font-weight: 900; letter-spacing: 4px; text-transform: uppercase; animation: flicker 9s ease-in-out infinite; }
+        .hub-subtitle { font-size: 9px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; transition: color 0.4s; }
+        .hub-meta { text-align: right; font-size: 10px; letter-spacing: 1.5px; color: var(--muted); line-height: 2; text-transform: uppercase; transition: color 0.4s; }
+
+        @keyframes heartbeat {
+            0%   { transform: scale(1);    box-shadow: 0 0 0 0 rgba(0,229,117,0); }
+            15%  { transform: scale(1.65); box-shadow: 0 0 12px 4px rgba(0,229,117,0.7); }
+            30%  { transform: scale(0.88); box-shadow: 0 0 6px 1px rgba(0,229,117,0.3); }
+            45%  { transform: scale(1.4);  box-shadow: 0 0 16px 5px rgba(0,229,117,0.55); }
+            70%  { transform: scale(1);    box-shadow: 0 0 4px 1px rgba(0,229,117,0.15); }
+            100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(0,229,117,0); }
+        }
+
+        .live-dot { display: inline-block; width: 7px; height: 7px; background: var(--green); border-radius: 50%; margin-right: 6px; vertical-align: middle; animation: heartbeat 2.6s ease-in-out infinite; }
+        .live-label { color: var(--green); }
+
+        .module-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+        @media (max-width: 920px)  { .module-grid { grid-template-columns: repeat(2, 1fr); } }
         
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: var(--border-color); }
-
-        /* ============================================================
-           MOBILE (≤768px)
-           Desktop rules above are untouched. The channel list (left)
-           and identity panel (right) are desktop-only sidebars in the
-           original markup ("hidden md:flex") - on a phone they become
-           full-screen drawers, opened from the two buttons under the
-           header, instead of just disappearing with no way back to them.
-           ============================================================ */
-                    @media (max-width: 768px) {
+        /* ═══ MOBILE OVERHAUL (SAMSUNG GALAXY MATCH) ═══════════════════════════ */
+        @media (max-width: 768px) {
             
-            /* 🔥 KILLS THE PAGE SCROLLBAR ON CHROME/SAFARI/IOS 🔥 */
+            /* 🔥 Force exact scroll mechanics from world-chat.html */
             html::-webkit-scrollbar, 
-            body::-webkit-scrollbar {
-                display: none !important;
-                width: 0 !important;
-                height: 0 !important;
-                background: transparent !important;
-            }
+            body::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; background: transparent !important; }
+            html, body { scrollbar-width: none !important; -ms-overflow-style: none !important; }
 
-            /* 🔥 KILLS THE PAGE SCROLLBAR ON FIREFOX/EDGE 🔥 */
-            html, body {
-                scrollbar-width: none !important; 
-                -ms-overflow-style: none !important; 
-            }
-
-            body {
-                position: relative !important;
-                height: 110vh !important; 
+            html { overflow-y: auto !important; height: auto !important; min-height: 100vh; }
+            
+            body { 
+                display: block !important; /* Break the flex-clip trap */
+                position: relative !important; /* Galaxy touch drag unlock */
+                height: 110vh !important; /* The magic world-chat fix */
                 padding-bottom: 80px !important; 
+                padding-top: 15px !important;
                 overflow-y: auto !important;
-            }
-            
-            .custom-modal {
-                padding: 16px;
-                box-sizing: border-box;
-            }
-            
-            .custom-modal {
-                padding: 16px;
-                box-sizing: border-box;
-            }
-            .custom-modal .glass-panel {
-                max-height: 90vh;
-                overflow-y: auto;
+                -webkit-overflow-scrolling: touch !important; 
             }
 
-            #leftPanel.mobile-panel-open,
-            #rightPanel.mobile-panel-open {
-                display: flex;
-                position: fixed;
-                inset: 0;
-                z-index: 9500;
-                width: 100%;
-                height: 100%;
-                overflow-y: auto;
+            .hub-wrapper { padding: 0 10px; margin-bottom: 0px; }
+            .hub-panel { padding: 20px 15px; }
+            
+            .module-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .module-card { padding: 16px 10px !important; min-height: 135px !important; height: auto; }
+            .card-num { font-size: 14px !important; margin-bottom: 4px !important; }
+            .card-title { font-size: 12px !important; letter-spacing: 1px !important; margin-bottom: 4px !important; }
+            .card-desc { font-size: 9px !important; line-height: 1.4 !important; }
+            
+            .hub-title { font-size: 16px; letter-spacing: 1px; }
+            .hub-header { flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 15px; margin-bottom: 15px; }
+            .hub-meta { text-align: left; }
+            
+            .theme-btn {
+                position: static !important;
+                display: block;
+                margin: 20px auto 10px auto; 
+                width: fit-content;
+                background: var(--panel);
+                backdrop-filter: blur(10px);
+                box-shadow: 0 4px 20px rgba(0,0,0,0.8);
             }
+            
+            .hub-footer { 
+                display: flex !important; flex-direction: column; gap: 8px; font-size: 7px; text-align: center;
+                margin-top: 15px; padding-top: 12px;
+            }
+            #bg-canvas { display: none !important; }
+        }
+
+        /* ── MODULE CARD ──────────────────────────────────── */
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0)    scale(1); }
+        }
+
+        .module-card {
+            background: var(--bg); border: 1px solid var(--border);
+            padding: 26px 20px 24px; cursor: pointer; min-height: 175px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            position: relative; overflow: hidden; opacity: 0;
+            transition: border-color 0.35s cubic-bezier(0.19, 1, 0.22, 1), background 0.35s cubic-bezier(0.19, 1, 0.22, 1), transform 0.35s cubic-bezier(0.19, 1, 0.22, 1), box-shadow 0.35s cubic-bezier(0.19, 1, 0.22, 1), color 0.35s;
+        }
+
+        .module-card:nth-child(1) { animation: cardIn 0.55s cubic-bezier(0.19,1,0.22,1) forwards 0.08s; }
+        .module-card:nth-child(2) { animation: cardIn 0.55s cubic-bezier(0.19,1,0.22,1) forwards 0.18s; }
+        .module-card:nth-child(3) { animation: cardIn 0.55s cubic-bezier(0.19,1,0.22,1) forwards 0.28s; }
+        .module-card:nth-child(4) { animation: cardIn 0.55s cubic-bezier(0.19,1,0.22,1) forwards 0.38s; }
+        .module-card:nth-child(5) { animation: cardIn 0.55s cubic-bezier(0.19,1,0.22,1) forwards 0.48s; }
+
+        .module-card::before {
+            content: ''; position: absolute; top: 0; left: -120%; width: 80%; height: 100%;
+            background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.09) 50%, transparent 70%);
+            transition: left 0.55s cubic-bezier(0.19, 1, 0.22, 1); pointer-events: none;
+        }
+        .module-card:hover::before { left: 130%; }
+
+        .module-card:hover {
+            background: var(--card-hover); border-color: var(--card-hover);
+            transform: translateY(-4px) scale(1.015);
+            box-shadow: 0 12px 36px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.08);
+        }
+
+        .module-card:hover .card-num, .module-card:hover .card-title, .module-card:hover .card-desc { color: var(--bg) !important; }
+        body.light-mode .module-card:hover .card-num, body.light-mode .module-card:hover .card-title, body.light-mode .module-card:hover .card-desc { color: var(--btn-fg) !important; }
+
+        .card-num { font-size: 16px; font-weight: bold; color: #666; margin-bottom: 8px; font-family: 'JetBrains Mono', monospace; transition: color 0.3s; }
+        .card-title { font-size: 18px; font-weight: bold; letter-spacing: 2px; margin-bottom: 6px; text-transform: uppercase; }
+        .card-desc { font-size: 12px; color: #888; line-height: 1.6; font-family: 'JetBrains Mono', monospace; text-transform: uppercase; transition: color 0.3s; }
+
+        .hub-footer {
+            display: flex; justify-content: space-between; align-items: center; margin-top: 26px; padding-top: 18px;
+            border-top: 1px solid var(--border); font-size: 9px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; transition: color 0.4s, border-color 0.4s;
         }
     </style>
 </head>

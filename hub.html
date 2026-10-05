@@ -35,24 +35,24 @@
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
-        /* 🔥 FAANG FIX 0: Hide scrollbars completely across all browsers */
-        ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
-        * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
-        html { height: 100%; }
+        /* 🔥 GALAXY TOUCH FIX: Explicitly match world-chat.html scrollbar kill */
+        ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; background: transparent !important; }
+        html, body { scrollbar-width: none !important; -ms-overflow-style: none !important; }
 
-        /* 🔥 FAANG FIX 2: Allow dynamic scrolling, prevent Flex-clip */
+        /* Base Body */
+        html { height: 100%; overflow: hidden; }
         body {
             background: var(--bg);
             color: var(--text);
             font-family: 'JetBrains Mono', monospace;
-            min-height: 100%;
+            height: 100%;
             width: 100%;
             display: flex;
-            flex-direction: column;
-            overflow-y: auto; /* Allow safe vertical scroll */
-            overflow-x: hidden;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden; /* Desktop is perfectly locked */
             transition: background 0.5s ease, color 0.5s ease;
-            margin: 0; padding: 0;
+            position: relative;
         }
 
         .module-card:active { transform: scale(0.97) !important; opacity: 0.9; }
@@ -60,7 +60,7 @@
 
         #bg-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 
-        /* ── THEME TOGGLE (DESKTOP DEFAULT) ──────────────── */
+        /* ── THEME TOGGLE ─────────────────────────────────── */
         .theme-btn {
             position: fixed;
             top: 18px; right: 20px;
@@ -72,14 +72,13 @@
         }
         .theme-btn:hover { background: var(--text); color: var(--bg); }
 
-        /* 🔥 FAANG FIX 2: Safe margin: auto centering */
+        /* ── HUB WRAPPER ──────────────────────────────────── */
         .hub-wrapper {
             position: relative;
             z-index: 10;
             width: 100%;
             max-width: 1360px;
             padding: 20px 28px;
-            margin: auto; /* Magic centering rule! Prevents clipping */
         }
 
         .hub-panel {
@@ -127,46 +126,47 @@
         .module-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
         @media (max-width: 920px)  { .module-grid { grid-template-columns: repeat(2, 1fr); } }
         
-        /* ═══ MOBILE OVERHAUL ══════════════════════════════════ */
-       @media (max-width: 768px) {
-            /* 🔥 FAANG FIX 3: Force block layout to allow natural scrolling down to the button */
+        /* ═══ MOBILE OVERHAUL (SAMSUNG GALAXY MATCH) ═══════════════════════════ */
+        @media (max-width: 768px) {
+            
+            /* 🔥 Force exact scroll mechanics from world-chat.html */
+            html::-webkit-scrollbar, 
+            body::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; background: transparent !important; }
+            html, body { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+
+            html { overflow-y: auto !important; height: auto !important; min-height: 100vh; }
+            
             body { 
-                display: block !important; 
-                padding: 15px 0 40px 0; 
+                display: block !important; /* Break the flex-clip trap */
+                position: relative !important; /* Galaxy touch drag unlock */
+                height: 110vh !important; /* The magic world-chat fix */
+                padding-bottom: 80px !important; 
+                padding-top: 15px !important;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch !important; 
             }
+
+            .hub-wrapper { padding: 0 10px; margin-bottom: 0px; }
+            .hub-panel { padding: 20px 15px; }
             
-            .hub-wrapper { 
-                padding: 0 15px; 
-                margin: 0 auto; 
-            }
-            
-            .hub-panel { padding: 25px 15px; }
+            .module-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .module-card { padding: 16px 10px !important; min-height: 135px !important; height: auto; }
+            .card-num { font-size: 14px !important; margin-bottom: 4px !important; }
+            .card-title { font-size: 12px !important; letter-spacing: 1px !important; margin-bottom: 4px !important; }
+            .card-desc { font-size: 9px !important; line-height: 1.4 !important; }
             
             .hub-title { font-size: 16px; letter-spacing: 1px; }
             .hub-header { flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 15px; margin-bottom: 15px; }
             .hub-meta { text-align: left; }
             
-            .module-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-            
-            /* 🔥 FAANG FIX 3: Intrinsic flex heights, no harsh pixel lock */
-            .module-card { 
-                padding: 16px 12px !important; 
-                min-height: 120px !important; 
-                height: auto !important;
-            }
-            .card-num { font-size: 14px !important; margin-bottom: 4px !important; }
-            .card-title { font-size: 12px !important; letter-spacing: 1px !important; margin-bottom: 4px !important; }
-            .card-desc { font-size: 9px !important; line-height: 1.4 !important; }
-            
-            /* 🔥 FAANG FIX 4: Stack the button safely below the panel */
             .theme-btn {
-                position: static !important; 
+                position: static !important;
                 display: block;
                 margin: 20px auto 10px auto; 
                 width: fit-content;
                 background: var(--panel);
                 backdrop-filter: blur(10px);
-                box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+                box-shadow: 0 4px 20px rgba(0,0,0,0.8);
             }
             
             .hub-footer { 

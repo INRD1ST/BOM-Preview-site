@@ -515,41 +515,41 @@
 
     <script>
 
-        // 🚀 BOM OS NATIVE MILITARY-GRADE CRYPTO ENGINE 🚀
+        // 🚀 BOM OS NATIVE MILITARY-GRADE CRYPTO ENGINE (SALTED) 🚀
         window.bomCrypto = {
-            deriveKey: async function(passphrase) {
+            deriveKey: async function(passphrase, channelId = "global") {
                 const encoder = new TextEncoder();
                 const keyMaterial = await window.crypto.subtle.importKey(
                     "raw", encoder.encode(passphrase), { name: "PBKDF2" }, false, ["deriveBits", "deriveKey"]
                 );
                 return window.crypto.subtle.deriveKey(
-                    { name: "PBKDF2", salt: encoder.encode("bom_os_salt"), iterations: 100000, hash: "SHA-256" },
+                    // 🔥 We now inject the channelId into the salt!
+                    { name: "PBKDF2", salt: encoder.encode("bom_os_salt_" + channelId), iterations: 100000, hash: "SHA-256" },
                     keyMaterial, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
                 );
             },
-            encrypt: async function(text, passphrase) {
-                const key = await this.deriveKey(passphrase);
+            encrypt: async function(text, passphrase, channelId) {
+                const key = await this.deriveKey(passphrase, channelId);
                 const iv = window.crypto.getRandomValues(new Uint8Array(12));
                 const cipherBuffer = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(text));
                 return btoa(JSON.stringify({ iv: Array.from(iv), cipher: Array.from(new Uint8Array(cipherBuffer)) }));
             },
-            decrypt: async function(encryptedBase64, passphrase) {
+            decrypt: async function(encryptedBase64, passphrase, channelId) {
                 try {
                     const data = JSON.parse(atob(encryptedBase64));
-                    const key = await this.deriveKey(passphrase);
+                    const key = await this.deriveKey(passphrase, channelId);
                     const decrypted = await window.crypto.subtle.decrypt(
                         { name: "AES-GCM", iv: new Uint8Array(data.iv) }, key, new Uint8Array(data.cipher)
                     );
                     return new TextDecoder().decode(decrypted);
                 } catch(e) { return "[ 🔒 ENCRYPTED PAYLOAD - KEY REQUIRED ]"; }
             },
-
-                    // 🔥 NEW: One-way Cryptographic Hashing for passwords
-            hashAnswer: async function(answer) {
-                const buffer = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(answer));
+            hashAnswer: async function(answer, channelId) {
+                // 🔥 We salt the password hash with the channelId before hashing!
+                const saltedAnswer = channelId + "_" + answer; 
+                const buffer = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(saltedAnswer));
                 return Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, '0')).join('');
             }
-
         };
         
                 // 🔥 INDEPENDENT PERSISTENT THEME MEMORY
@@ -675,7 +675,7 @@
                     isPrivate: isPriv,
                     question: isPriv ? q : null,
                     // 🔥 Hash the answer before it leaves the browser!
-                    answer: isPriv ? await window.bomCrypto.hashAnswer(a) : null, 
+                    answer: isPriv ? await window.bomCrypto.hashAnswer(a, channelId) : null, 
                     expiresAt: expiresAt,
                     creator: window.walletAddress || "anonymous"
                 });
@@ -728,7 +728,7 @@
             if (!targetJoinChannelData) return;
 
             // 🔥 Hash the user's guess and compare it to the database hash
-            const hashedGuess = await window.bomCrypto.hashAnswer(ans);
+            const hashedGuess = await window.bomCrypto.hashAnswer(ans, targetJoinChannelData.channelId);
 
             if (hashedGuess === targetJoinChannelData.answer) {
                 
@@ -869,7 +869,7 @@
                 let displayText = msg.text;
                 if (msg.isEncrypted) {
                     if (channelKey) {
-                        displayText = await window.bomCrypto.decrypt(msg.text, channelKey);
+                        displayText = await window.bomCrypto.decrypt(msg.text, channelKey, window.currentChannelId);
                     } else {
                         // If they don't have the key, show them the locked state!
                         displayText = "[ 🔒 ENCRYPTED PAYLOAD - KEY REQUIRED ]";
@@ -912,7 +912,7 @@
             
             if (channelKey) {
                 // Intercept and encrypt before it leaves the browser!
-                finalPayload = await window.bomCrypto.encrypt(text, channelKey);
+                finalPayload = await window.bomCrypto.encrypt(text, channelKey, window.currentChannelId);
                 isEncrypted = true;
             }
 

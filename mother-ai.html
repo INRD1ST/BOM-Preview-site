@@ -201,6 +201,8 @@
         const CONTRACT_ABI = [
             'function resolveFNS(string targetString) view returns (address owner, string spatialURI)',
             'function owner() view returns (address)'
+            'function totalSupply() view returns (uint256)', // <-- ADDED FOR TELEMETRY
+            'function totalNames() view returns (uint256)'   // <-- ADDED FOR TELEMETRY
         ];
 
         // L3 Factory Contract (Pure On-Chain Source of Truth)
@@ -292,16 +294,27 @@
                 activeNode = online[0];
                 mainStatus.innerHTML = `<span class="text-green-500">●</span> ROUTED: ${activeNode.label}`;
                 
-                // 1. Telemetry from Overmind Swarm (All block-indexed names from Genesis)
-                const minted = activeNode.data?.totalMinted ?? activeNode.data?.indexedNames ?? 0;
+                // 1. Swarm Telemetry (Only for off-chain routed data)
                 const routed = activeNode.data?.totalRouted ?? 0;
-                
-                document.getElementById('statMinted').textContent = minted;
                 document.getElementById('statRouted').textContent = routed;
 
-                // 2. Pure On-Chain L3 Telemetry directly from Sepolia Smart Contract
+                // 2. Pure On-Chain Telemetry (L1 Identity + L3 Mirrors)
                 try {
                     const rpcProvider = new ethers.JsonRpcProvider(RPC_URL);
+                    
+                    // ── ANTIGRAVITY: L1 FNS Registry ──
+                    const fnsContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, rpcProvider);
+                    let count = 0;
+                    try { count = await fnsContract.totalSupply(); } 
+                    catch { count = await fnsContract.totalNames(); }
+                    
+                    const mintedEl = document.getElementById('statMinted');
+                    if (mintedEl) {
+                        mintedEl.textContent = `${count} (ON-CHAIN)`;
+                        mintedEl.className = "text-[#00e575]"; // Turns bright green
+                    }
+
+                    // ── L3 Mirror Chains ──
                     const l3Contract = new ethers.Contract(L3_CONTRACT_ADDRESS, L3_ABI, rpcProvider);
                     const chains = await l3Contract.getAllChains();
                     const mirrorEl = document.getElementById('statMirror');
@@ -310,7 +323,7 @@
                         mirrorEl.className = "text-[#00e575]";
                     }
                 } catch (e) {
-                    console.warn("Could not fetch on-chain L3 count from Sepolia:", e);
+                    console.warn("Blockchain telemetry read failed:", e);
                 }
             } else {
                 activeNode = null;
@@ -320,7 +333,6 @@
                 document.getElementById('statMirror').textContent = "OFFLINE";
             }
         }
-
         // Start Live Radar (Pings every 10 seconds)
         liveSwarmRadar();
         setInterval(liveSwarmRadar, 10000); 

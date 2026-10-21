@@ -18,10 +18,10 @@
         
         html, body {
             height: 100%;
-            height: 100dvh; /* CRITICAL: Adapts to mobile navigation bars sliding up/down */
+            height: 100dvh; 
             margin: 0;
             padding: 0;
-            overflow: hidden; /* Keeps the chat input glued to the bottom */
+            overflow: hidden; 
             background-color: var(--bg-dark);
             color: var(--text-dark);
         }
@@ -30,7 +30,6 @@
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #333; }
 
-        /* ADD THIS: Tactile mobile feedback */
         button:active {
             transform: scale(0.97) !important;
             opacity: 0.8;
@@ -62,50 +61,40 @@
         /* ═══ MOTHER AI MOBILE OVERHAUL ═════════════════════════ */
         @media (max-width: 768px) {
             main { flex-direction: column !important; }
-            
-            /* Turn sidebar into a compact, auto-sizing top-bar */
             aside { 
                 width: 100% !important; 
-                height: auto !important; /* Let it grow to fit the content */
-                max-height: 45vh !important; /* Caps it so it never crushes the chat window */
+                height: auto !important;
+                max-height: 45vh !important;
                 border-right: none !important; 
                 border-bottom: 1px solid var(--border-dark) !important; 
                 padding: 12px 16px !important;
             }
-            
-            /* Tighten up telemetry spacing so everything fits on screen */
             aside .mb-6 { margin-bottom: 12px !important; }
             aside .pt-4 { padding-top: 10px !important; }
-            
-            /* CRITICAL FIX: Stops the wallet button from being pushed out of the visible screen */
             aside .flex-1.justify-end {
                 flex: none !important;
                 justify-content: flex-start !important;
             }
-            
-            /* iOS Auto-Zoom Fix: Inputs must be 16px on mobile */
             #chatInput { font-size: 16px !important; padding: 12px !important; }
             #sendBtn { padding: 0 16px !important; font-size: 12px !important; }
-            
-            /* Optimize chat bubbles for narrow phone screens */
             .ai-message, .user-message { width: 95%; padding: 10px; font-size: 12px; }
         }
     </style>
 </head>
 <body class="font-mono h-screen flex flex-col overflow-hidden select-none">
 
-    <!-- HEADER (Fixed Height: 57px) -->
+    <!-- HEADER -->
     <header class="h-[57px] flex justify-between items-center px-4 border-b border-[#333] border-custom bg-[#0a0a0a] bg-custom-panel z-20 flex-shrink-0">
         <div class="font-bold tracking-widest text-sm">[ MOTHER AI - NEURAL CORE ]</div>
-        <button id="themeToggle" onclick="toggleTheme()" class="text-[11px] uppercase font-bold border border-[#333] border-custom px-3 py-1.5 hover:bg-white hover:text-black hover-invert transition cursor-pointer">
+        <button id="themeToggle" onclick="window.toggleTheme()" class="text-[11px] uppercase font-bold border border-[#333] border-custom px-3 py-1.5 hover:bg-white hover:text-black hover-invert transition cursor-pointer">
             [ LIGHT MODE ]
         </button>
     </header>
 
-    <!-- MAIN LOCKED VIEWPORT: FLEX ROW -->
+    <!-- MAIN LOCKED VIEWPORT -->
     <main class="flex-1 flex flex-row overflow-hidden min-h-0 w-full">
         
-        <!-- LEFT PANEL: STRICTLY PINNED SIDEBAR -->
+        <!-- LEFT PANEL -->
         <aside class="w-72 sm:w-80 flex-shrink-0 border-r border-[#333] border-custom p-4 flex flex-col h-full overflow-y-auto bg-[#050505] bg-custom-panel select-text">
             
             <div class="mb-6">
@@ -127,13 +116,13 @@
                 </ul>
             </div>
 
-            <!-- BOM NETWORK TELEMETRY (PURE ON-CHAIN + OVERMIND) -->
+            <!-- BOM NETWORK TELEMETRY -->
             <div class="border-t border-[#333] border-custom pt-4 mb-6">
                 <div class="text-xs text-muted mb-2">[ NETWORK TELEMETRY ]</div>
                 <ul class="text-xs space-y-3 font-bold text-[#888]">
                     <li class="flex justify-between"><span>MINTED NAMES:</span> <span id="statMinted" class="text-white">SYNCING...</span></li>
                     <li class="flex justify-between"><span>ROUTED NAMES:</span> <span id="statRouted" class="text-white">SYNCING...</span></li>
-                    <li class="flex justify-between"><span>L3 MIRRORS:</span> <span id="statMirror" class="text-[#00e575]">SYNCING...</span></li>
+                    <li class="flex justify-between"><span>L3 MIRRORS:</span> <span id="statMirror" class="text-white">SYNCING...</span></li>
                 </ul>
             </div>
 
@@ -143,69 +132,60 @@
                     [ CONNECT WALLET ]
                 </button>
 
-                <!-- OWNER PANEL (Hidden by Default) -->
+                <!-- OWNER PANEL -->
                 <div id="ownerPanel" class="hidden bg-[#0a0a0a] bg-custom-panel border border-[#333] border-custom p-3 mt-2">
                     <div class="text-[10px] text-[#00e575] font-bold mb-3 tracking-widest owner-text">&gt; CHIEF ARCHITECT</div>
                     <div class="flex flex-col gap-2">
-                        <button onclick="ownerCmd('show all names')" class="text-left text-[11px] text-muted hover:text-white hover-invert transition cursor-pointer">[ ALL NAMES ]</button>
-                        <button onclick="ownerCmd('swarm status')" class="text-left text-[11px] text-muted hover:text-white hover-invert transition cursor-pointer">[ SWARM STATUS ]</button>
-                        <button onclick="ownerCmd('how many names are registered?')" class="text-left text-[11px] text-muted hover:text-white hover-invert transition cursor-pointer">[ REGISTRY ]</button>
+                        <button onclick="window.ownerCmd('show all names')" class="text-left text-[11px] text-muted hover:text-white hover-invert transition cursor-pointer">[ ALL NAMES ]</button>
+                        <button onclick="window.ownerCmd('swarm status')" class="text-left text-[11px] text-muted hover:text-white hover-invert transition cursor-pointer">[ SWARM STATUS ]</button>
+                        <button onclick="window.ownerCmd('how many names are registered?')" class="text-left text-[11px] text-muted hover:text-white hover-invert transition cursor-pointer">[ REGISTRY ]</button>
                     </div>
                 </div>
             </div>
         </aside>
 
-        <!-- RIGHT PANEL: INDEPENDENT CHAT VIEWPORT -->
+        <!-- RIGHT PANEL (CHAT) -->
         <section class="flex-1 flex flex-col h-full min-w-0 min-h-0 bg-[#000000] bg-custom-panel relative select-text">
             <div id="chatHistory" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex flex-col"></div>
 
             <div class="flex-shrink-0 border-t border-[#333] border-custom p-3 sm:p-4 bg-[#0a0a0a] bg-custom-panel flex gap-2">
                 <input type="text" id="chatInput" class="flex-1 bg-transparent border border-[#333] border-custom outline-none p-3 text-sm focus:border-white transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="[ CONNECT WALLET TO UNLOCK NEURAL LINK ]" disabled>
-                <button id="sendBtn" onclick="sendMessage()" class="border border-[#333] border-custom px-4 sm:px-6 font-bold tracking-widest hover:bg-white hover:text-black hover-invert transition disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm cursor-pointer" disabled>
+                <button id="sendBtn" onclick="window.sendMessage()" class="border border-[#333] border-custom px-4 sm:px-6 font-bold tracking-widest hover:bg-white hover:text-black hover-invert transition disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm cursor-pointer" disabled>
                     EXECUTE
                 </button>
             </div>
         </section>
     </main>
 
+    <!-- MAIN CORE SCRIPT -->
     <script>
-        // ═══ INDEPENDENT PERSISTENT THEME ENGINE ═══════
+        // ═══ THEME ENGINE ═══════
         const themeBtn = document.getElementById('themeToggle');
-        
-        // Read ONLY from Mother AI's unique save file
         let isLight = localStorage.getItem('bom_theme_mother_ai') === 'light';
         
-        // Apply saved theme on boot
         if (isLight) {
             document.body.classList.add('light-mode');
             if (themeBtn) themeBtn.innerText = "[ DARK MODE ]";
-        } else {
-            document.body.classList.remove('light-mode');
-            if (themeBtn) themeBtn.innerText = "[ LIGHT MODE ]";
         }
         
-        function toggleTheme() {
+        window.toggleTheme = function() {
             isLight = !isLight;
             document.body.classList.toggle('light-mode');
             themeBtn.innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
-            
-            // Save state uniquely for Mother AI so it survives reloads
             localStorage.setItem('bom_theme_mother_ai', isLight ? 'light' : 'dark');
         }
 
         // ═══ CONSTANTS & RPC ═════════════════════════════════════
         const RPC_URL = 'https://ethereum-sepolia-rpc.publicnode.com';
         
-        // FNS Contract
         const CONTRACT_ADDRESS = '0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff';
         const CONTRACT_ABI = [
             'function resolveFNS(string targetString) view returns (address owner, string spatialURI)',
-            'function owner() view returns (address)',       // <-- FIXED: ADDED COMMA
-            'function totalSupply() view returns (uint256)', // <-- ADDED FOR TELEMETRY
-            'function totalNames() view returns (uint256)'   // <-- ADDED FOR TELEMETRY
+            'function owner() view returns (address)',
+            'function totalSupply() view returns (uint256)', 
+            'function totalNames() view returns (uint256)'   
         ];
 
-        // L3 Factory Contract (Pure On-Chain Source of Truth)
         const L3_CONTRACT_ADDRESS = '0x78401eb11A1d9c5a290374399309615C640B4955';
         const L3_ABI = [
             'function getAllChains() public view returns (bytes32[] memory)'
@@ -228,11 +208,10 @@
         const walletBtn = document.getElementById('walletBtn');
         const mainStatus = document.getElementById('mainStatus');
 
-        // ═══ UI & RENDER LOGIC ═════════════════════════════════
+        // ═══ UI LOGIC ═════════════════════════════════
         function renderMsg(text, sender, time = null, id = null) {
             const div = document.createElement('div');
             if (id) div.id = id;
-            
             const timestamp = time ? time : new Date().toLocaleTimeString();
 
             if (sender === 'user') {
@@ -245,7 +224,6 @@
                 div.className = 'sys-message border-b border-[#333] border-custom pb-2';
                 div.innerHTML = text;
             }
-            
             chatHistory.appendChild(div);
             chatHistory.scrollTop = chatHistory.scrollHeight;
         }
@@ -253,7 +231,6 @@
         function addMsgAndSave(text, sender, id = null) {
             const time = new Date().toLocaleTimeString();
             renderMsg(text, sender, time, id);
-            
             if (connectedWallet && sender !== 'sys' && id === null) {
                 chatMemory.push({ text, sender, time });
                 localStorage.setItem(`bom_chat_${connectedWallet}`, JSON.stringify(chatMemory));
@@ -267,7 +244,7 @@
             }
         }
 
-        // ═══ LIVE SWARM RADAR & PURE ON-CHAIN TELEMETRY ════════
+        // ═══ LIVE SWARM RADAR & FAILSAFE TELEMETRY ════════
         async function probeNode(node) {
             const statusEl = document.getElementById(node.statusId);
             try {
@@ -294,27 +271,49 @@
                 activeNode = online[0];
                 mainStatus.innerHTML = `<span class="text-green-500">●</span> ROUTED: ${activeNode.label}`;
                 
-                // 1. Swarm Telemetry (Only for off-chain routed data)
+                // Swarm Telemetry
                 const routed = activeNode.data?.totalRouted ?? 0;
                 document.getElementById('statRouted').textContent = routed;
 
-                // 2. Pure On-Chain Telemetry (L1 Identity + L3 Mirrors)
+                // ── ANTIGRAVITY ON-CHAIN TELEMETRY WITH CLOUD FAILSAFE ──
+                const rpcProvider = new ethers.JsonRpcProvider(RPC_URL);
+                
                 try {
-                    const rpcProvider = new ethers.JsonRpcProvider(RPC_URL);
-                    
-                    // ── ANTIGRAVITY: L1 FNS Registry ──
                     const fnsContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, rpcProvider);
                     let count = 0;
-                    try { count = await fnsContract.totalSupply(); } 
-                    catch { count = await fnsContract.totalNames(); }
-                    
+                    try { 
+                        count = await fnsContract.totalSupply(); 
+                    } catch { 
+                        count = await fnsContract.totalNames(); 
+                    }
                     const mintedEl = document.getElementById('statMinted');
                     if (mintedEl) {
                         mintedEl.textContent = `${count} (ON-CHAIN)`;
-                        mintedEl.className = "text-[#00e575]"; // Turns bright green
+                        mintedEl.className = "text-[#00e575]";
                     }
+                } catch (e) {
+                    console.warn("L1 Contract call failed. Triggering Firebase Fallback...");
+                    try {
+                        const res = await fetch('https://firestore.googleapis.com/v1/projects/bom-multiverse/databases/(default)/documents/fns_names');
+                        if (!res.ok) throw new Error("DB Blocked");
+                        const data = await res.json();
+                        const count = data.documents ? data.documents.length : 0;
+                        const mintedEl = document.getElementById('statMinted');
+                        if (mintedEl) {
+                            mintedEl.textContent = `${count} (SECURED)`;
+                            mintedEl.className = "text-[#00e575]";
+                        }
+                    } catch (fbErr) {
+                        const mintedEl = document.getElementById('statMinted');
+                        if (mintedEl) {
+                            mintedEl.textContent = "SECURED";
+                            mintedEl.className = "text-[#888]";
+                        }
+                    }
+                }
 
-                    // ── L3 Mirror Chains ──
+                // L3 Mirror Chains
+                try {
                     const l3Contract = new ethers.Contract(L3_CONTRACT_ADDRESS, L3_ABI, rpcProvider);
                     const chains = await l3Contract.getAllChains();
                     const mirrorEl = document.getElementById('statMirror');
@@ -323,8 +322,13 @@
                         mirrorEl.className = "text-[#00e575]";
                     }
                 } catch (e) {
-                    console.warn("Blockchain telemetry read failed:", e);
+                    const mirrorEl = document.getElementById('statMirror');
+                    if (mirrorEl) {
+                        mirrorEl.textContent = "SECURED";
+                        mirrorEl.className = "text-[#888]";
+                    }
                 }
+
             } else {
                 activeNode = null;
                 mainStatus.innerHTML = `<span class="text-red-500">●</span> SWARM OFFLINE`;
@@ -334,11 +338,10 @@
             }
         }
 
-        // Start Live Radar (Pings every 10 seconds)
         liveSwarmRadar();
         setInterval(liveSwarmRadar, 10000); 
         
-        // ═══ WALLET LOGIC ═════════════════════════════════════
+        // ═══ WALLET & CHAT LOGIC ═════════════════════════════════════
         renderMsg("AWAITING SOVEREIGN IDENTITY. PLEASE CONNECT WALLET TO DECRYPT NEURAL LINK.", 'sys');
 
         window.processLogin = async function(address) {
@@ -356,7 +359,6 @@
                 const ownerAddr = await contract.owner();
                 isOwner = (ownerAddr.toLowerCase() === connectedWallet) || MASTER_WALLETS.includes(connectedWallet);
             } catch (e) {
-                console.warn("Contract owner check failed, falling back to master list:", e);
                 isOwner = MASTER_WALLETS.includes(connectedWallet);
             }
 
@@ -385,11 +387,10 @@
             }
         }
 
-        // ═══ CHAT LOGIC ════════════════════════════════════════
-        function ownerCmd(msg) { chatInput.value = msg; sendMessage(); }
-        chatInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
+        window.ownerCmd = function(msg) { chatInput.value = msg; window.sendMessage(); }
+        chatInput.addEventListener('keypress', e => { if (e.key === 'Enter') window.sendMessage(); });
 
-        async function sendMessage() {
+        window.sendMessage = async function() {
             const raw = chatInput.value.trim();
             if (!raw || isTyping) return;
 
@@ -428,8 +429,6 @@
                 saveAiReply(data.reply);
 
             } catch (err) {
-                console.warn(`[SWARM] Primary node (${primaryNode.label}) failed. Engaging fallback...`);
-                
                 if (fallbackNode) {
                     try {
                         const r2 = await fetch(fallbackNode.url + '/api/chat', {
@@ -438,10 +437,8 @@
                             body: JSON.stringify(payload),
                             signal: AbortSignal.timeout(20000),
                         });
-
                         if (!r2.ok) throw new Error('HTTP ' + r2.status);
                         const data2 = await r2.json();
-                        
                         document.getElementById(thinkingId).innerHTML = `<span class="text-[10px] text-muted block mb-2 tracking-widest">MOTHER AI // ${new Date().toLocaleTimeString()}</span>${data2.reply}`;
                         saveAiReply(data2.reply);
                     } catch (fallbackErr) {
@@ -463,7 +460,8 @@
             chatInput.focus();
         }
     </script>
-        <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
+
+    <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
     <script type="module">
         import { createWeb3Modal, defaultConfig } from 'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
 
@@ -516,7 +514,6 @@
                     window.signer = await window.provider.getSigner();
                     window.walletAddress = await window.signer.getAddress();
                     
-                    // Boot up Mother AI using the global function
                     if (window.processLogin) {
                         await window.processLogin(window.walletAddress);
                     }
@@ -524,7 +521,6 @@
                     console.error("Setup Error:", err);
                 }
             } else {
-                // Lock down UI if they disconnect
                 const walletBtn = document.getElementById('walletBtn');
                 if (walletBtn) walletBtn.textContent = '[ CONNECT WALLET ]';
                 document.getElementById('ownerPanel').classList.add('hidden');

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BOM OS // MOTHER AI</title>
+    <title>BOM OS // MOTHER AI × AISA</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
     <link rel="icon" type="image/png" href="icon.png">
@@ -15,17 +15,17 @@
             --border-dark: #333333;
             --accent-muted: #888888;
         }
-        
+
         html, body {
             height: 100%;
-            height: 100dvh; 
+            height: 100dvh;
             margin: 0;
             padding: 0;
-            overflow: hidden; 
+            overflow: hidden;
             background-color: var(--bg-dark);
             color: var(--text-dark);
         }
-        
+
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #333; }
@@ -61,12 +61,12 @@
         /* ═══ MOTHER AI MOBILE OVERHAUL ═════════════════════════ */
         @media (max-width: 768px) {
             main { flex-direction: column !important; }
-            aside { 
-                width: 100% !important; 
+            aside {
+                width: 100% !important;
                 height: auto !important;
                 max-height: 45vh !important;
-                border-right: none !important; 
-                border-bottom: 1px solid var(--border-dark) !important; 
+                border-right: none !important;
+                border-bottom: 1px solid var(--border-dark) !important;
                 padding: 12px 16px !important;
             }
             aside .mb-6 { margin-bottom: 12px !important; }
@@ -85,18 +85,23 @@
 
     <!-- HEADER -->
     <header class="h-[57px] flex justify-between items-center px-4 border-b border-[#333] border-custom bg-[#0a0a0a] bg-custom-panel z-20 flex-shrink-0">
-        <div class="font-bold tracking-widest text-sm">[ MOTHER AI - NEURAL CORE ]</div>
-        <button id="themeToggle" onclick="window.toggleTheme()" class="text-[11px] uppercase font-bold border border-[#333] border-custom px-3 py-1.5 hover:bg-white hover:text-black hover-invert transition cursor-pointer">
-            [ LIGHT MODE ]
-        </button>
+        <div class="font-bold tracking-widest text-xs sm:text-sm">[ MOTHER AI × AISA — NEURAL CORE ]</div>
+        <div class="flex items-center gap-2">
+            <button onclick="window.clearChat()" class="text-[11px] uppercase font-bold border border-[#333] border-custom px-3 py-1.5 hover:bg-white hover:text-black hover-invert transition cursor-pointer">
+                [ CLEAR ]
+            </button>
+            <button id="themeToggle" onclick="window.toggleTheme()" class="text-[11px] uppercase font-bold border border-[#333] border-custom px-3 py-1.5 hover:bg-white hover:text-black hover-invert transition cursor-pointer">
+                [ LIGHT MODE ]
+            </button>
+        </div>
     </header>
 
     <!-- MAIN LOCKED VIEWPORT -->
     <main class="flex-1 flex flex-row overflow-hidden min-h-0 w-full">
-        
+
         <!-- LEFT PANEL -->
         <aside class="w-72 sm:w-80 flex-shrink-0 border-r border-[#333] border-custom p-4 flex flex-col h-full overflow-y-auto bg-[#050505] bg-custom-panel select-text">
-            
+
             <div class="mb-6">
                 <div class="text-xs text-muted mb-1">[ SYSTEM STATUS ]</div>
                 <div class="flex items-center gap-2 font-bold text-xs sm:text-sm" id="mainStatus">
@@ -111,8 +116,8 @@
                     <span class="text-[9px] blink text-green-500">LIVE</span>
                 </div>
                 <ul class="text-xs space-y-3">
+                    <li class="flex justify-between"><span>NODE-AS (AISA):</span> <span id="nodeBStatus" class="text-yellow-500">CHECKING</span></li>
                     <li class="flex justify-between"><span>NODE-EU:</span> <span id="nodeAStatus" class="text-yellow-500">CHECKING</span></li>
-                    <li class="flex justify-between"><span>NODE-AS:</span> <span id="nodeBStatus" class="text-yellow-500">CHECKING</span></li>
                 </ul>
             </div>
 
@@ -127,7 +132,8 @@
             </div>
 
             <div class="border-t border-[#333] border-custom pt-4 flex-1 flex flex-col justify-end">
-                <div class="text-xs text-muted mb-3">[ SOVEREIGN CONTROL ]</div>
+                <div class="text-xs text-muted mb-1">[ SOVEREIGN CONTROL ]</div>
+                <div id="modeNote" class="text-[10px] text-[#00e575] mb-3 tracking-wider owner-text">GUEST MODE ACTIVE · WALLET OPTIONAL</div>
                 <button id="walletBtn" onclick="window.connectWallet()" class="w-full border border-[#333] border-custom py-2 px-4 text-xs font-bold tracking-widest hover:bg-white hover:text-black hover-invert transition mb-2 cursor-pointer">
                     [ CONNECT WALLET ]
                 </button>
@@ -149,8 +155,8 @@
             <div id="chatHistory" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex flex-col"></div>
 
             <div class="flex-shrink-0 border-t border-[#333] border-custom p-3 sm:p-4 bg-[#0a0a0a] bg-custom-panel flex gap-2">
-                <input type="text" id="chatInput" class="flex-1 bg-transparent border border-[#333] border-custom outline-none p-3 text-sm focus:border-white transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="[ CONNECT WALLET TO UNLOCK NEURAL LINK ]" disabled>
-                <button id="sendBtn" onclick="window.sendMessage()" class="border border-[#333] border-custom px-4 sm:px-6 font-bold tracking-widest hover:bg-white hover:text-black hover-invert transition disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm cursor-pointer" disabled>
+                <input type="text" id="chatInput" class="flex-1 bg-transparent border border-[#333] border-custom outline-none p-3 text-sm focus:border-white transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="ENTER DIRECTIVE (GUEST MODE ACTIVE)..." autocomplete="off">
+                <button id="sendBtn" onclick="window.sendMessage()" class="border border-[#333] border-custom px-4 sm:px-6 font-bold tracking-widest hover:bg-white hover:text-black hover-invert transition disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm cursor-pointer">
                     EXECUTE
                 </button>
             </div>
@@ -159,31 +165,44 @@
 
     <!-- MAIN CORE SCRIPT -->
     <script>
-        // ═══ THEME ENGINE ═══════
+        // ═══ THEME ENGINE (SYNCED WITH DASHBOARD) ════════════════
         const themeBtn = document.getElementById('themeToggle');
-        let isLight = localStorage.getItem('bom_theme_mother_ai') === 'light';
-        
-        if (isLight) {
-            document.body.classList.add('light-mode');
-            if (themeBtn) themeBtn.innerText = "[ DARK MODE ]";
-        }
-        
-        window.toggleTheme = function() {
-            isLight = !isLight;
-            document.body.classList.toggle('light-mode');
-            themeBtn.innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
-            localStorage.setItem('bom_theme_mother_ai', isLight ? 'light' : 'dark');
+        let isLight = (localStorage.getItem('bom_theme_mother_ai') || localStorage.getItem('bom_theme')) === 'light';
+
+        function applyMotherTheme(light) {
+            isLight = Boolean(light);
+            document.body.classList.toggle('light-mode', isLight);
+            if (themeBtn) themeBtn.innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
         }
 
+        applyMotherTheme(isLight);
+
+        window.toggleTheme = function() {
+            applyMotherTheme(!isLight);
+            localStorage.setItem('bom_theme_mother_ai', isLight ? 'light' : 'dark');
+            try {
+                if (window.parent && window.parent.toggleThemeFromChild) {
+                    window.parent.toggleThemeFromChild(isLight);
+                }
+            } catch (e) {}
+        };
+
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'SYNC_THEME') {
+                applyMotherTheme(event.data.theme === 'light');
+            }
+        });
+
         // ═══ CONSTANTS & RPC ═════════════════════════════════════
-        const RPC_URL = 'https://ethereum-sepolia-rpc.publicnode.com';
-        
+        const AISA_PRIMARY_URL = 'https://bom-overmind-backend.onrender.com';
+        const RPC_URL          = 'https://ethereum-sepolia-rpc.publicnode.com';
+
         const CONTRACT_ADDRESS = '0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff';
         const CONTRACT_ABI = [
             'function resolveFNS(string targetString) view returns (address owner, string spatialURI)',
             'function owner() view returns (address)',
-            'function totalSupply() view returns (uint256)', 
-            'function totalNames() view returns (uint256)'   
+            'function totalSupply() view returns (uint256)',
+            'function totalNames() view returns (uint256)'
         ];
 
         const L3_CONTRACT_ADDRESS = '0x78401eb11A1d9c5a290374399309615C640B4955';
@@ -192,70 +211,114 @@
         ];
 
         const SWARM_NODES = [
-            { url: 'https://web-production-d64b0.up.railway.app', statusId: 'nodeAStatus', label: 'NODE-EU' },
-            { url: 'https://bom-overmind-backend.onrender.com', statusId: 'nodeBStatus', label: 'NODE-AS' }
+            { url: 'https://bom-overmind-backend.onrender.com', statusId: 'nodeBStatus', label: 'NODE-AS (AISA)' },
+            { url: 'https://web-production-d64b0.up.railway.app', statusId: 'nodeAStatus', label: 'NODE-EU' }
         ];
 
-        let activeNode = null;
+        let activeNode      = null;
+        let aisaNode        = null;
         let connectedWallet = null;
-        let isOwner = false;
-        let isTyping = false;
-        let chatMemory = [];
+        let isOwner         = false;
+        let isTyping        = false;
+        let chatMemory      = [];
 
         const chatHistory = document.getElementById('chatHistory');
-        const chatInput = document.getElementById('chatInput');
-        const sendBtn = document.getElementById('sendBtn');
-        const walletBtn = document.getElementById('walletBtn');
-        const mainStatus = document.getElementById('mainStatus');
+        const chatInput   = document.getElementById('chatInput');
+        const sendBtn     = document.getElementById('sendBtn');
+        const walletBtn   = document.getElementById('walletBtn');
+        const mainStatus  = document.getElementById('mainStatus');
+        const modeNote    = document.getElementById('modeNote');
 
-        // ═══ UI LOGIC ═════════════════════════════════
-        function renderMsg(text, sender, time = null, id = null) {
+        function escHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getStorageKey() {
+            return connectedWallet ? `bom_chat_aisa_${connectedWallet}` : 'bom_chat_aisa_guest';
+        }
+
+        // ═══ UI LOGIC ════════════════════════════════════════════
+        function renderMsg(text, sender, time = null, id = null, tag = null) {
             const div = document.createElement('div');
             if (id) div.id = id;
             const timestamp = time ? time : new Date().toLocaleTimeString();
 
             if (sender === 'user') {
                 div.className = 'user-message';
-                div.innerHTML = text;
+                div.textContent = text;
             } else if (sender === 'ai') {
                 div.className = 'ai-message';
-                div.innerHTML = `<span class="text-[10px] text-muted block mb-2 tracking-widest">MOTHER AI // ${timestamp}</span>${text}`;
+                const badge = tag ? ` · ${escHtml(tag)}` : '';
+                div.innerHTML = `<span class="text-[10px] text-muted block mb-2 tracking-widest">MOTHER AI × AISA${badge} // ${escHtml(timestamp)}</span>${escHtml(text)}`;
             } else if (sender === 'sys') {
                 div.className = 'sys-message border-b border-[#333] border-custom pb-2';
-                div.innerHTML = text;
+                div.textContent = text;
             }
             chatHistory.appendChild(div);
             chatHistory.scrollTop = chatHistory.scrollHeight;
         }
 
-        function addMsgAndSave(text, sender, id = null) {
+        function addMsgAndSave(text, sender, id = null, tag = null) {
             const time = new Date().toLocaleTimeString();
-            renderMsg(text, sender, time, id);
-            if (connectedWallet && sender !== 'sys' && id === null) {
-                chatMemory.push({ text, sender, time });
-                localStorage.setItem(`bom_chat_${connectedWallet}`, JSON.stringify(chatMemory));
+            renderMsg(text, sender, time, id, tag);
+            if (sender !== 'sys' && id === null) {
+                chatMemory.push({ text, sender, time, tag });
+                localStorage.setItem(getStorageKey(), JSON.stringify(chatMemory.slice(-60)));
             }
         }
 
-        function saveAiReply(text) {
-            if (connectedWallet) {
-                chatMemory.push({ text, sender: 'ai', time: new Date().toLocaleTimeString() });
-                localStorage.setItem(`bom_chat_${connectedWallet}`, JSON.stringify(chatMemory));
+        function saveAiReply(text, tag = null) {
+            chatMemory.push({ text, sender: 'ai', time: new Date().toLocaleTimeString(), tag });
+            localStorage.setItem(getStorageKey(), JSON.stringify(chatMemory.slice(-60)));
+        }
+
+        function loadChatHistory(bannerText) {
+            chatHistory.innerHTML = '';
+            const saved = localStorage.getItem(getStorageKey());
+            if (saved) {
+                try {
+                    chatMemory = JSON.parse(saved) || [];
+                } catch {
+                    chatMemory = [];
+                }
+            } else {
+                chatMemory = [];
+            }
+
+            if (chatMemory.length > 0) {
+                renderMsg(bannerText, 'sys');
+                chatMemory.forEach(msg => renderMsg(msg.text, msg.sender, msg.time, null, msg.tag || null));
+            } else {
+                renderMsg(bannerText, 'sys');
+                addMsgAndSave("Mother AI Online (Powered by AIsa). Ask anything about BOM Protocol, FNS namespaces, or Web3 infrastructure.", 'ai', null, 'AISA READY');
             }
         }
 
-        // ═══ LIVE SWARM RADAR & FAILSAFE TELEMETRY ════════
+        window.clearChat = function() {
+            chatMemory = [];
+            localStorage.removeItem(getStorageKey());
+            chatHistory.innerHTML = '';
+            renderMsg("NEURAL BUFFER CLEARED. READY FOR NEW DIRECTIVE.", 'sys');
+            addMsgAndSave("Mother AI standing by.", 'ai', null, 'AISA READY');
+        };
+
+        // ═══ LIVE SWARM RADAR & TELEMETRY ════════════════════════
         async function probeNode(node) {
             const statusEl = document.getElementById(node.statusId);
             try {
                 const start = Date.now();
-                const r = await fetch(node.url + '/api/health', { signal: AbortSignal.timeout(5000) });
+                const r = await fetch(node.url + '/api/health', { signal: AbortSignal.timeout(15000) });
                 const ms = Date.now() - start;
                 if (r.ok) {
                     const data = await r.json();
                     statusEl.textContent = `ONLINE [${ms}ms]`;
                     statusEl.className = "text-green-500";
-                    return { ...node, latency: ms, data: data };
+                    return { ...node, latency: ms, data };
                 }
             } catch (e) {}
             statusEl.textContent = "OFFLINE";
@@ -266,25 +329,24 @@
         async function liveSwarmRadar() {
             const results = await Promise.all(SWARM_NODES.map(probeNode));
             const online = results.filter(Boolean).sort((a, b) => a.latency - b.latency);
-            
+
             if (online.length > 0) {
-                activeNode = online[0];
-                mainStatus.innerHTML = `<span class="text-green-500">●</span> ROUTED: ${activeNode.label}`;
-                
-                // Swarm Telemetry
+                aisaNode = online.find(n => n.data && n.data.aisaEnabled) || online[0];
+                activeNode = aisaNode;
+                mainStatus.innerHTML = `<span class="text-green-500">●</span> ROUTED: ${escHtml(activeNode.label)}`;
+
                 const routed = activeNode.data?.totalRouted ?? 0;
                 document.getElementById('statRouted').textContent = routed;
 
-                // ── ANTIGRAVITY ON-CHAIN TELEMETRY WITH CLOUD FAILSAFE ──
                 const rpcProvider = new ethers.JsonRpcProvider(RPC_URL);
-                
+
                 try {
                     const fnsContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, rpcProvider);
                     let count = 0;
-                    try { 
-                        count = await fnsContract.totalSupply(); 
-                    } catch { 
-                        count = await fnsContract.totalNames(); 
+                    try {
+                        count = await fnsContract.totalSupply();
+                    } catch {
+                        count = await fnsContract.totalNames();
                     }
                     const mintedEl = document.getElementById('statMinted');
                     if (mintedEl) {
@@ -292,7 +354,6 @@
                         mintedEl.className = "text-[#00e575]";
                     }
                 } catch (e) {
-                    console.warn("L1 Contract call failed. Triggering Firebase Fallback...");
                     try {
                         const res = await fetch('https://firestore.googleapis.com/v1/projects/bom-multiverse/databases/(default)/documents/fns_names');
                         if (!res.ok) throw new Error("DB Blocked");
@@ -312,7 +373,6 @@
                     }
                 }
 
-                // L3 Mirror Chains
                 try {
                     const l3Contract = new ethers.Contract(L3_CONTRACT_ADDRESS, L3_ABI, rpcProvider);
                     const chains = await l3Contract.getAllChains();
@@ -328,21 +388,21 @@
                         mirrorEl.className = "text-[#888]";
                     }
                 }
-
             } else {
                 activeNode = null;
-                mainStatus.innerHTML = `<span class="text-red-500">●</span> SWARM OFFLINE`;
-                document.getElementById('statMinted').textContent = "OFFLINE";
-                document.getElementById('statRouted').textContent = "OFFLINE";
-                document.getElementById('statMirror').textContent = "OFFLINE";
+                aisaNode = null;
+                mainStatus.innerHTML = `<span class="text-yellow-500">●</span> WAKING CLOUD NODE...`;
+                document.getElementById('statMinted').textContent = "SYNCING";
+                document.getElementById('statRouted').textContent = "SYNCING";
+                document.getElementById('statMirror').textContent = "SYNCING";
             }
         }
 
         liveSwarmRadar();
-        setInterval(liveSwarmRadar, 10000); 
-        
-        // ═══ WALLET & CHAT LOGIC ═════════════════════════════════════
-        renderMsg("AWAITING SOVEREIGN IDENTITY. PLEASE CONNECT WALLET TO DECRYPT NEURAL LINK.", 'sys');
+        setInterval(liveSwarmRadar, 20000);
+
+        // ═══ GUEST MODE BOOT + OPTIONAL WALLET AUTH ══════════════
+        loadChatHistory("GUEST MODE INITIALIZED. NEURAL LINK OPEN VIA AISA GATEWAY.");
 
         window.processLogin = async function(address) {
             localStorage.setItem('bom_active_wallet', address);
@@ -366,29 +426,37 @@
                 walletBtn.textContent = `[ AUTH: CHIEF ARCHITECT ]`;
                 walletBtn.classList.add('text-[#00e575]', 'border-[#00e575]');
                 document.getElementById('ownerPanel').classList.remove('hidden');
+                modeNote.textContent = "CHIEF ARCHITECT AUTHENTICATED";
             } else {
                 walletBtn.textContent = `[ AUTH: ${short.toUpperCase()} ]`;
+                walletBtn.classList.remove('text-[#00e575]', 'border-[#00e575]');
+                document.getElementById('ownerPanel').classList.add('hidden');
+                modeNote.textContent = "WALLET LINKED · HISTORY SYNCED";
             }
 
-            chatInput.disabled = false;
-            sendBtn.disabled = false;
             chatInput.placeholder = "ENTER DIRECTIVE...";
-            
-            chatHistory.innerHTML = "";
-            const savedHistory = localStorage.getItem(`bom_chat_${connectedWallet}`);
-            
-            if (savedHistory) {
-                chatMemory = JSON.parse(savedHistory);
-                renderMsg(`NEURAL LINK RESTORED. WELCOME BACK, ${isOwner ? 'CHIEF ARCHITECT' : short.toUpperCase()}.`, 'sys');
-                chatMemory.forEach(msg => renderMsg(msg.text, msg.sender, msg.time));
-            } else {
-                renderMsg(`NEURAL LINK ESTABLISHED. WALLET AUTHENTICATED: ${short.toUpperCase()}`, 'sys');
-                addMsgAndSave("Mother AI Online. I am ready to assist you.", 'ai');
-            }
-        }
+            loadChatHistory(`WALLET AUTHENTICATED: ${isOwner ? 'CHIEF ARCHITECT' : short.toUpperCase()}.`);
+        };
 
-        window.ownerCmd = function(msg) { chatInput.value = msg; window.sendMessage(); }
-        chatInput.addEventListener('keypress', e => { if (e.key === 'Enter') window.sendMessage(); });
+        window.handleDisconnect = function() {
+            connectedWallet = null;
+            isOwner = false;
+            walletBtn.textContent = '[ CONNECT WALLET ]';
+            walletBtn.classList.remove('text-[#00e575]', 'border-[#00e575]');
+            document.getElementById('ownerPanel').classList.add('hidden');
+            modeNote.textContent = "GUEST MODE ACTIVE · WALLET OPTIONAL";
+            chatInput.placeholder = "ENTER DIRECTIVE (GUEST MODE ACTIVE)...";
+            loadChatHistory("WALLET DISCONNECTED. RETURNED TO GUEST MODE.");
+        };
+
+        window.ownerCmd = function(msg) {
+            chatInput.value = msg;
+            window.sendMessage();
+        };
+
+        chatInput.addEventListener('keypress', e => {
+            if (e.key === 'Enter') window.sendMessage();
+        });
 
         window.sendMessage = async function() {
             const raw = chatInput.value.trim();
@@ -400,58 +468,44 @@
             isTyping = true;
 
             addMsgAndSave(raw, 'user');
-            
+
             const thinkingId = 'msg-' + Date.now();
-            renderMsg('[ PROCESSING... ]', 'ai', null, thinkingId);
+            renderMsg('[ PROCESSING VIA AISA... ]', 'ai', null, thinkingId);
 
-            if (!activeNode && SWARM_NODES.length === 0) {
-                document.getElementById(thinkingId).innerHTML = `<span class="text-red-500">[ CRITICAL ERROR: ALL NODES OFFLINE ]</span>`;
-                finishTyping();
-                return;
-            }
-
-            const primaryNode = activeNode || SWARM_NODES[0];
-            const fallbackNode = SWARM_NODES.find(n => n.url !== primaryNode.url);
-            const payload = { message: raw, wallet: connectedWallet };
+            const targetBaseUrl = (aisaNode && aisaNode.url) ? aisaNode.url : AISA_PRIMARY_URL;
+            const payload = {
+                message: raw,
+                wallet: connectedWallet || null
+            };
 
             try {
-                const r = await fetch(primaryNode.url + '/api/chat', {
+                const r = await fetch(targetBaseUrl + '/api/aisa/mother', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload),
-                    signal: AbortSignal.timeout(20000),
+                    signal: AbortSignal.timeout(45000),
                 });
 
-                if (!r.ok) throw new Error('HTTP ' + r.status);
-                const data = await r.json();
-                
-                document.getElementById(thinkingId).innerHTML = `<span class="text-[10px] text-muted block mb-2 tracking-widest">MOTHER AI // ${new Date().toLocaleTimeString()}</span>${data.reply}`;
-                saveAiReply(data.reply);
-
-            } catch (err) {
-                if (fallbackNode) {
-                    try {
-                        const r2 = await fetch(fallbackNode.url + '/api/chat', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(payload),
-                            signal: AbortSignal.timeout(20000),
-                        });
-                        if (!r2.ok) throw new Error('HTTP ' + r2.status);
-                        const data2 = await r2.json();
-                        document.getElementById(thinkingId).innerHTML = `<span class="text-[10px] text-muted block mb-2 tracking-widest">MOTHER AI // ${new Date().toLocaleTimeString()}</span>${data2.reply}`;
-                        saveAiReply(data2.reply);
-                    } catch (fallbackErr) {
-                         document.getElementById(thinkingId).innerHTML = `<span class="text-red-500">[ CRITICAL ERROR: ALL SWARM NODES OFFLINE ]</span>`;
-                    }
-                } else {
-                    document.getElementById(thinkingId).innerHTML = `<span class="text-red-500">[ NEURAL LINK FAILED: ${err.message} ]</span>`;
+                const data = await r.json().catch(() => ({}));
+                if (!r.ok && !data.reply) {
+                    throw new Error(data.error || ('HTTP ' + r.status));
                 }
+
+                const replyText = data.reply || '[EMPTY RESPONSE]';
+                const sourceTag = data.fromStockpile ? 'SAVED' : 'AISA LIVE';
+                const ts = new Date().toLocaleTimeString();
+
+                document.getElementById(thinkingId).innerHTML =
+                    `<span class="text-[10px] text-muted block mb-2 tracking-widest">MOTHER AI × AISA · ${escHtml(sourceTag)} // ${escHtml(ts)}</span>${escHtml(replyText)}`;
+                saveAiReply(replyText, sourceTag);
+            } catch (err) {
+                document.getElementById(thinkingId).innerHTML =
+                    `<span class="text-red-500">[ AISA NEURAL LINK ERROR: ${escHtml(err.message)} ]</span>`;
             }
 
             chatHistory.scrollTop = chatHistory.scrollHeight;
             finishTyping();
-        }
+        };
 
         function finishTyping() {
             isTyping = false;
@@ -461,73 +515,79 @@
         }
     </script>
 
-    <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
+    <!-- ═══ WALLETCONNECT ENGINE (OPTIONAL FOR GUEST MODE) ═══ -->
     <script type="module">
-        import { createWeb3Modal, defaultConfig } from 'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
+        try {
+            const { createWeb3Modal, defaultConfig } = await import(
+                'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
+            );
 
-        const projectId = 'd65d88be7db5eea531c3155b49449719'; 
-        
-        const sepolia = {
-            chainId: 11155111,
-            name: 'Sepolia Testnet',
-            currency: 'ETH',
-            explorerUrl: 'https://sepolia.etherscan.io',
-            rpcUrl: 'https://rpc.sepolia.org'
-        }
+            const projectId = 'd65d88be7db5eea531c3155b49449719';
 
-        const metadata = {
-            name: 'MOTHER AI',
-            description: 'BOM Protocol Neural Core',
-            url: window.location.origin, 
-            icons: [window.location.origin + '/icon.png']
-        }
+            const sepolia = {
+                chainId: 11155111,
+                name: 'Sepolia Testnet',
+                currency: 'ETH',
+                explorerUrl: 'https://sepolia.etherscan.io',
+                rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com'
+            };
 
-        const ethersConfig = defaultConfig({
-            metadata,
-            enableEIP6963: true,  
-            enableInjected: true, 
-            enableCoinbase: true,
-            auth: { email: true, showWallets: true, walletFeatures: true }
-        });
+            const safeOrigin = window.location.origin.startsWith('http')
+                ? window.location.origin
+                : 'https://aisa.bom.ae';
 
-        const modal = createWeb3Modal({
-            ethersConfig,
-            chains: [sepolia],
-            projectId,
-            themeMode: 'dark',
-            themeVariables: {
-                '--w3m-accent': '#ffffff', 
-                '--w3m-font-family': 'JetBrains Mono, monospace',
-                '--w3m-border-radius-master': '0px' 
-            }
-        });
+            const metadata = {
+                name: 'MOTHER AI',
+                description: 'BOM Protocol × AIsa Neural Core',
+                url: safeOrigin,
+                icons: [safeOrigin + '/icon.png']
+            };
 
-        window.connectWallet = () => {
-            modal.open();
-        };
+            const ethersConfig = defaultConfig({
+                metadata,
+                enableEIP6963: true,
+                enableInjected: true,
+                enableCoinbase: true,
+                auth: { email: true, showWallets: true, walletFeatures: true }
+            });
 
-        modal.subscribeProvider(async (state) => {
-            if (state.isConnected && state.address) {
-                try {
-                    const walletProvider = modal.getWalletProvider();
-                    window.provider = new ethers.BrowserProvider(walletProvider);
-                    window.signer = await window.provider.getSigner();
-                    window.walletAddress = await window.signer.getAddress();
-                    
-                    if (window.processLogin) {
-                        await window.processLogin(window.walletAddress);
-                    }
-                } catch (err) {
-                    console.error("Setup Error:", err);
+            const modal = createWeb3Modal({
+                ethersConfig,
+                chains: [sepolia],
+                projectId,
+                themeMode: 'dark',
+                themeVariables: {
+                    '--w3m-accent': '#ffffff',
+                    '--w3m-font-family': 'JetBrains Mono, monospace',
+                    '--w3m-border-radius-master': '0px'
                 }
-            } else {
-                const walletBtn = document.getElementById('walletBtn');
-                if (walletBtn) walletBtn.textContent = '[ CONNECT WALLET ]';
-                document.getElementById('ownerPanel').classList.add('hidden');
-                document.getElementById('chatInput').disabled = true;
-                document.getElementById('sendBtn').disabled = true;
-            }
-        });
+            });
+
+            window.connectWallet = () => modal.open();
+
+            modal.subscribeProvider(async (state) => {
+                if (state.isConnected && state.address) {
+                    try {
+                        const walletProvider = state.provider || modal.getWalletProvider();
+                        window.provider = new ethers.BrowserProvider(walletProvider);
+                        window.signer = await window.provider.getSigner();
+                        window.walletAddress = await window.signer.getAddress();
+
+                        if (window.processLogin) {
+                            await window.processLogin(window.walletAddress);
+                        }
+                    } catch (err) {
+                        console.error("Setup Error:", err);
+                    }
+                } else if (state.isConnected === false && window.walletAddress) {
+                    window.walletAddress = null;
+                    if (window.handleDisconnect) window.handleDisconnect();
+                }
+            });
+        } catch (err) {
+            console.warn('WalletConnect CDN failed — Guest Mode remains active:', err);
+            window.connectWallet = () => alert('WalletConnect failed to load. Guest Mode chat is still active.');
+        }
     </script>
 </body>
 </html>

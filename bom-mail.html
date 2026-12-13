@@ -122,6 +122,10 @@
             color: var(--bg-dark);
             border-color: var(--accent-main);
         }
+        .btn-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
 
         .unread-dot { width: 8px; height: 8px; background: var(--accent-main); border-radius: 50%; display: inline-block; }
         
@@ -270,8 +274,11 @@
                         <input type="text" id="mailSubject" class="input-dark text-xs min-h-[48px]" placeholder="Transmission subject..." autocomplete="off">
                     </div>
                     <div>
-                        <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-2 block">Payload / Message:</label>
-                        <textarea id="mailBody" class="input-dark text-xs h-40 md:h-64 resize-none p-4" placeholder="Encrypted message content..."></textarea>
+                        <div class="flex items-center justify-between mb-2 gap-2">
+                            <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase block">Payload / Message:</label>
+                            <button id="btnAisaDraft" type="button" onclick="draftWithAisa()" class="btn-secondary py-1 px-2.5 text-[9px]">[ AISA DRAFT ]</button>
+                        </div>
+                        <textarea id="mailBody" class="input-dark text-xs h-40 md:h-64 resize-none p-4" placeholder="Write your message or rough notes, then click [ AISA DRAFT ] to polish..."></textarea>
                     </div>
                     <div class="flex flex-col md:flex-row gap-4 pt-2">
                         <button onclick="switchView('inbox')" class="btn-secondary w-full md:w-auto px-6 min-h-[48px]">CANCEL</button>
@@ -289,8 +296,9 @@
                 <div class="text-sm md:text-base font-bold mb-3 break-words" id="readerSubject">Subject...</div>
                 <div class="text-xs text-[var(--accent-muted)] mb-6 font-mono break-all" id="readerSender">From: 0x...</div>
                 <div class="glass-panel p-4 md:p-6 text-xs md:text-sm leading-relaxed whitespace-pre-wrap bg-black/40 flex-1 overflow-y-auto" style="min-height:120px;" id="readerBody">Body...</div>
-                <div class="flex gap-3 pt-6 shrink-0">
-                    <button onclick="replyToCurrentMail()" class="btn-secondary text-[10px] w-full md:w-auto min-h-[48px]">[ ↩ REPLY ]</button>
+                <div class="flex flex-col sm:flex-row gap-3 pt-6 shrink-0">
+                    <button onclick="replyToCurrentMail()" class="btn-secondary text-[10px] w-full sm:w-auto min-h-[48px]">[ ↩ REPLY ]</button>
+                    <button id="btnAisaReply" onclick="smartReplyWithAisa()" class="btn-secondary text-[10px] w-full sm:w-auto min-h-[48px]">[ AISA SMART REPLY ]</button>
                 </div>
             </div>
 
@@ -302,7 +310,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, limit, serverTimestamp, where, doc, getDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, limit, serverTimestamp, where, doc, getDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         
         const EXTERNAL_FIREBASE_CONFIG = {
             apiKey: "AIzaSyANcAahMjTrMdQcNb_Ti14tkfSpBQrqszk",
@@ -313,29 +321,71 @@
             appId: "1:639511024539:web:f5152da1b5c6333538c73e"
         };
 
+        const SEPOLIA_RPC      = "https://ethereum-sepolia-rpc.publicnode.com";
+        const FNS_CONTRACT     = "0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff";
+        const FNS_ABI          = ["function resolveFNS(string targetString) public view returns (address owner, string spatialURI)"];
+
+        async function resolveFnsOnChainOwner(fnsName) {
+            try {
+                const rpc = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+                const c = new ethers.Contract(FNS_CONTRACT, FNS_ABI, rpc);
+                const [owner] = await c.resolveFNS(fnsName);
+                if (owner && owner !== ethers.ZeroAddress) return owner.toLowerCase();
+            } catch {}
+            return null;
+        }
+
         window.dbRef = null;
         window.walletAddress = null;
         window.allCloudMail = [];
         window.userAliases = [];
+
+        let inboxMails = [];
+        let sentMails  = [];
+        let unsubInbox = null;
+        let unsubSent  = null;
+        let unsubAlias = null;
+        let authReadyPromise = null;
+
+        function mergeAndRenderMailboxes() {
+            const byId = new Map();
+            [...inboxMails, ...sentMails].forEach(m => byId.set(m.id, m));
+            window.allCloudMail = Array.from(byId.values()).sort((a, b) => {
+                const ta = a.timestamp && a.timestamp.seconds ? a.timestamp.seconds : 0;
+                const tb = b.timestamp && b.timestamp.seconds ? b.timestamp.seconds : 0;
+                return tb - ta;
+            });
+            if (window.renderMailboxes) window.renderMailboxes();
+        }
 
         try {
             const app = initializeApp(EXTERNAL_FIREBASE_CONFIG);
             const auth = getAuth(app);
             const db = getFirestore(app);
             window.dbRef = db;
+            authReadyPromise = signInAnonymously(auth).catch(err => console.error(err));
             
             window.dispatchMailToCloud = async function(mailData) {
+                await authReadyPromise;
                 const mailRef = collection(db, "bom_dmail_messages");
                 await addDoc(mailRef, { ...mailData, timestamp: serverTimestamp() });
             };
 
             window.saveAliasToFirestore = async function(wallet, fnsName, fullAlias) {
+                await authReadyPromise;
                 const cleanFnsName = fnsName.toLowerCase();
+                let verifiedOwner = null;
+
                 const fnsDocRef = doc(db, 'fns_names', cleanFnsName);
                 const fnsDoc = await getDoc(fnsDocRef);
+                if (fnsDoc.exists()) {
+                    verifiedOwner = (fnsDoc.data().owner || '').toLowerCase();
+                } else {
+                    verifiedOwner = await resolveFnsOnChainOwner(cleanFnsName);
+                }
                 
-                if (!fnsDoc.exists()) throw new Error(`The FNS name '${cleanFnsName}' does not exist on the network.`);
-                if ((fnsDoc.data().owner || '').toLowerCase() !== wallet.toLowerCase()) throw new Error(`Access Denied! Your wallet does not own the FNS name '${cleanFnsName}'.`);
+                if (!verifiedOwner) throw new Error(`The FNS name '${cleanFnsName}' does not exist on the network.`);
+                if (verifiedOwner !== wallet.toLowerCase()) throw new Error(`Access Denied! Your wallet does not own the FNS name '${cleanFnsName}'.`);
 
                 const aliasesRef2 = collection(db, 'bom_user_aliases');
                 const duplicateCheck = await getDocs(query(aliasesRef2, where("alias", "==", fullAlias)));
@@ -344,17 +394,51 @@
                 await addDoc(aliasesRef2, { wallet: wallet.toLowerCase(), alias: fullAlias, fnsName: cleanFnsName });
             };
 
-            window.listenToCloudAliases = function(wallet) {
+            window.listenToCloudAliases = async function(wallet) {
+                await authReadyPromise;
+                if (unsubAlias) { unsubAlias(); unsubAlias = null; }
                 const aliasesRef = collection(db, "bom_user_aliases");
-                onSnapshot(query(aliasesRef, where("wallet", "==", wallet.toLowerCase())), (snapshot) => {
+                unsubAlias = onSnapshot(query(aliasesRef, where("wallet", "==", wallet.toLowerCase())), (snapshot) => {
                     window.userAliases = [];
-                    snapshot.forEach(doc => window.userAliases.push(doc.data().alias));
-                    if(window.renderAliasesDropdown) window.renderAliasesDropdown();
-                    if(window.renderConfiguredAddresses) window.renderConfiguredAddresses();
+                    snapshot.forEach(d => window.userAliases.push(d.data().alias));
+                    if (window.renderAliasesDropdown) window.renderAliasesDropdown();
+                    if (window.renderConfiguredAddresses) window.renderConfiguredAddresses();
                 });
             };
 
+            window.listenToWalletMail = async function(wallet) {
+                await authReadyPromise;
+                if (unsubInbox) { unsubInbox(); unsubInbox = null; }
+                if (unsubSent)  { unsubSent();  unsubSent  = null; }
+
+                const myWallet = wallet.toLowerCase();
+                const mailRef = collection(db, "bom_dmail_messages");
+
+                unsubInbox = onSnapshot(query(mailRef, where("recipient", "==", myWallet), limit(100)), (snapshot) => {
+                    inboxMails = [];
+                    snapshot.forEach(d => inboxMails.push({ id: d.id, ...d.data() }));
+                    mergeAndRenderMailboxes();
+                });
+
+                unsubSent = onSnapshot(query(mailRef, where("sender", "==", myWallet), limit(100)), (snapshot) => {
+                    sentMails = [];
+                    snapshot.forEach(d => sentMails.push({ id: d.id, ...d.data() }));
+                    mergeAndRenderMailboxes();
+                });
+            };
+
+            window.stopWalletMailListeners = function() {
+                if (unsubInbox) { unsubInbox(); unsubInbox = null; }
+                if (unsubSent)  { unsubSent();  unsubSent  = null; }
+                if (unsubAlias) { unsubAlias(); unsubAlias = null; }
+                inboxMails = [];
+                sentMails  = [];
+                window.allCloudMail = [];
+                window.userAliases  = [];
+            };
+
             window.resolveRecipientToWallet = async function(input) {
+                await authReadyPromise;
                 const cleanInput = input.trim().toLowerCase();
                 if (cleanInput.startsWith('0x') && cleanInput.length === 42) return cleanInput;
                 if (cleanInput.includes('@')) {
@@ -362,20 +446,15 @@
                     if (!snap.empty) return snap.docs[0].data().wallet;
                     throw new Error(`Alias '${cleanInput}' not found.`);
                 }
-                const fnsName = cleanInput.replace('.w3', '');
+                const fnsName = cleanInput.replace(/\.w3$/, '');
                 const fnsDoc = await getDoc(doc(db, 'fns_names', fnsName));
-                if (fnsDoc.exists()) return (fnsDoc.data().owner || '').toLowerCase();
+                if (fnsDoc.exists() && fnsDoc.data().owner) {
+                    return (fnsDoc.data().owner || '').toLowerCase();
+                }
+                const chainOwner = await resolveFnsOnChainOwner(fnsName);
+                if (chainOwner) return chainOwner;
                 throw new Error(`FNS Name '${fnsName}' not found.`);
             };
-
-            signInAnonymously(auth).then(() => {
-                const mailRef = collection(db, "bom_dmail_messages");
-                onSnapshot(query(mailRef, orderBy("timestamp", "desc"), limit(100)), (snapshot) => {
-                    window.allCloudMail = [];
-                    snapshot.forEach(doc => window.allCloudMail.push({ id: doc.id, ...doc.data() }));
-                    if (window.renderMailboxes) window.renderMailboxes();
-                });
-            });
         } catch (e) {
             console.error(e);
         }
@@ -383,6 +462,17 @@
 
     <!-- UI INTERACTION LOGIC -->
     <script>
+        const OVERMIND_API = "https://bom-overmind-backend.onrender.com";
+
+        function escHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         // MOBILE SIDEBAR TOGGLE LOGIC
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
@@ -396,75 +486,89 @@
             }
         }
 
-                // 🔥 INDEPENDENT THEME LOGIC
-        let isLight = localStorage.getItem('bom_theme_dmail') === 'light';
-        if (isLight) {
-            document.body.classList.add('light-mode');
-            if (document.getElementById('themeToggle')) document.getElementById('themeToggle').innerText = "[ DARK MODE ]";
-            if (document.getElementById('themeToggleMobile')) document.getElementById('themeToggleMobile').innerText = "[ DARK MODE ]";
-        }
+        // 🔥 THEME LOGIC (SYNCED WITH DASHBOARD)
+        let isLight = (localStorage.getItem('bom_theme_dmail') || localStorage.getItem('bom_theme')) === 'light';
 
-        function toggleTheme() {
-            isLight = !isLight;
-            document.body.classList.toggle('light-mode');
-            
+        function applyDmailTheme(light) {
+            isLight = Boolean(light);
+            document.body.classList.toggle('light-mode', isLight);
             const txt = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
             if (document.getElementById('themeToggle')) document.getElementById('themeToggle').innerText = txt;
             if (document.getElementById('themeToggleMobile')) document.getElementById('themeToggleMobile').innerText = txt;
-            
-            localStorage.setItem('bom_theme_dmail', isLight ? 'light' : 'dark');
         }
+
+        applyDmailTheme(isLight);
+
+        function toggleTheme() {
+            applyDmailTheme(!isLight);
+            localStorage.setItem('bom_theme_dmail', isLight ? 'light' : 'dark');
+            try {
+                if (window.parent && window.parent.toggleThemeFromChild) {
+                    window.parent.toggleThemeFromChild(isLight);
+                }
+            } catch (e) {}
+        }
+
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'SYNC_THEME') {
+                applyDmailTheme(event.data.theme === 'light');
+            }
+        });
 
         // VIEW SWITCHING (WITH MOBILE AUTO-CLOSE)
         function switchView(view) {
             ['Inbox', 'Sent', 'Compose', 'Reader'].forEach(v => {
                 document.getElementById('view' + v).classList.add('hidden');
                 const nav = document.getElementById('nav' + v);
-                if(nav) nav.classList.remove('active');
+                if (nav) nav.classList.remove('active');
             });
             
             document.getElementById('view' + view.charAt(0).toUpperCase() + view.slice(1)).classList.remove('hidden');
             const activeNav = document.getElementById('nav' + view.charAt(0).toUpperCase() + view.slice(1));
-            if(activeNav) activeNav.classList.add('active');
+            if (activeNav) activeNav.classList.add('active');
 
-            // Automatically hide sidebar on mobile after selecting an option
             if (window.innerWidth < 768) {
                 document.getElementById('sidebar').classList.add('-translate-x-full');
                 document.getElementById('sidebarOverlay').classList.add('hidden');
             }
         }
 
-               // 🔥 GLOBAL LOGIN HANDLER FOR WALLETCONNECT
+        // 🔥 GLOBAL LOGIN HANDLER FOR WALLETCONNECT
         window.processDMailLogin = async function(address) {
             window.walletAddress = address.toLowerCase();
 
             document.getElementById('walletStatus').innerText = `${window.walletAddress.substring(0,6)}...${window.walletAddress.substring(38)}`;
             document.getElementById('btnConnect').style.display = 'none';
 
-            if (window.renderMailboxes) window.renderMailboxes();
+            if (window.listenToWalletMail) window.listenToWalletMail(window.walletAddress);
             if (window.listenToCloudAliases) window.listenToCloudAliases(window.walletAddress);
             if (window.renderAliasesDropdown) window.renderAliasesDropdown();
             if (window.renderConfiguredAddresses) window.renderConfiguredAddresses();
-        }
+        };
 
         window.renderAliasesDropdown = function() {
             const select = document.getElementById('mailIdentity');
-            if(!select) return;
+            if (!select) return;
             const shortHex = window.walletAddress ? window.walletAddress.substring(window.walletAddress.length - 4).toUpperCase() : 'NODE';
             const defaultHandle = `Node_${shortHex}`;
 
-            select.innerHTML = `<option value="raw">${defaultHandle} (Base Wallet)</option>`;
+            select.innerHTML = '';
+            const baseOpt = document.createElement('option');
+            baseOpt.value = 'raw';
+            baseOpt.textContent = `${defaultHandle} (Base Wallet)`;
+            select.appendChild(baseOpt);
+
             if (window.userAliases) {
                 window.userAliases.forEach(a => {
                     const opt = document.createElement('option');
                     opt.value = a; 
-                    opt.innerText = `${a} (✓ FNS)`;
+                    opt.textContent = `${a} (✓ FNS)`;
                     select.appendChild(opt);
                 });
             }
             const sidebarId = document.getElementById('sidebarIdentity');
-            if(sidebarId) sidebarId.innerText = defaultHandle;
-        }
+            if (sidebarId) sidebarId.innerText = defaultHandle;
+        };
 
         window.renderMailboxes = function() {
             if (!window.walletAddress) return;
@@ -491,10 +595,11 @@
                     div.onclick = () => openMail(mail, 'inbox');
                     
                     const dotHtml = !isRead ? `<span class="unread-dot shrink-0 ml-2"></span>` : '';
+                    const senderLabel = mail.senderDisplay || (mail.sender ? mail.sender.substring(0, 6) + '...' : 'Unknown');
                     div.innerHTML = `
                         <div class="truncate mr-2">
-                            <div class="font-bold mb-1 truncate">${mail.subject || 'No Subject'}</div>
-                            <div class="text-[10px] text-[var(--accent-muted)] truncate">From: ${mail.senderDisplay || mail.sender.substring(0,6)}...</div>
+                            <div class="font-bold mb-1 truncate">${escHtml(mail.subject || 'No Subject')}</div>
+                            <div class="text-[10px] text-[var(--accent-muted)] truncate">From: ${escHtml(senderLabel)}</div>
                         </div>
                         ${dotHtml} 
                     `;
@@ -508,8 +613,8 @@
                     div.onclick = () => openMail(mail, 'sent');
                     div.innerHTML = `
                         <div class="truncate">
-                            <div class="font-bold mb-1 truncate">${mail.subject || 'No Subject'}</div>
-                            <div class="text-[10px] text-[var(--accent-muted)] truncate">To: ${mail.intendedRecipient || mail.recipient}</div>
+                            <div class="font-bold mb-1 truncate">${escHtml(mail.subject || 'No Subject')}</div>
+                            <div class="text-[10px] text-[var(--accent-muted)] truncate">To: ${escHtml(mail.intendedRecipient || mail.recipient)}</div>
                         </div>
                     `;
                     sentList.appendChild(div);
@@ -519,7 +624,7 @@
             document.getElementById('inboxCount').innerText = inboxCount;
             if (inboxCount === 0) inboxList.innerHTML = '<div class="text-[var(--accent-muted)] italic p-2">Inbox is empty.</div>';
             if (sentCount === 0) sentList.innerHTML = '<div class="text-[var(--accent-muted)] italic p-2">No sent messages.</div>';
-        }
+        };
 
         function openMail(mail, source = 'inbox') {
             window.currentOpenMail = mail;
@@ -549,6 +654,95 @@
             }
 
             switchView('reader');
+        }
+
+        // ── AISA DRAFT & SMART REPLY ───────────────────────────────
+        async function draftWithAisa() {
+            const btn = document.getElementById('btnAisaDraft');
+            const subject = document.getElementById('mailSubject').value.trim();
+            const body = document.getElementById('mailBody').value.trim();
+            const recipient = document.getElementById('mailRecipient').value.trim();
+
+            if (!subject && !body) {
+                alert("Enter a subject or rough notes first so AIsa knows what to draft.");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '[ DRAFTING... ]';
+
+            try {
+                const res = await fetch(OVERMIND_API + '/api/aisa/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        temperature: 0.35,
+                        max_tokens: 260,
+                        messages: [
+                            {
+                                role: 'system',
+                                content: 'You are Mother AI inside BOM OS D-Mail (powered by AIsa). Write a clear, concise, professional message body based strictly on the user notes and subject. Output only the message body text without extra commentary or subject headers.'
+                            },
+                            {
+                                role: 'user',
+                                content: `Recipient: ${recipient || 'Not specified'}\nSubject: ${subject || 'Not specified'}\nNotes/Draft:\n${body || '(Expand from subject)'}`
+                            }
+                        ]
+                    }),
+                    signal: AbortSignal.timeout(25000)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+                const draft = data.reply || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+                if (draft) document.getElementById('mailBody').value = draft.trim();
+            } catch (err) {
+                alert('AIsa Draft Error: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '[ AISA DRAFT ]';
+            }
+        }
+
+        async function smartReplyWithAisa() {
+            const mail = window.currentOpenMail;
+            if (!mail) return;
+            const btn = document.getElementById('btnAisaReply');
+
+            btn.disabled = true;
+            btn.textContent = '[ DRAFTING REPLY... ]';
+
+            try {
+                const res = await fetch(OVERMIND_API + '/api/aisa/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        temperature: 0.3,
+                        max_tokens: 220,
+                        messages: [
+                            {
+                                role: 'system',
+                                content: 'You are Mother AI inside BOM OS D-Mail (powered by AIsa). Write a concise, professional reply to the received message. Output only the reply body text.'
+                            },
+                            {
+                                role: 'user',
+                                content: `From: ${mail.senderDisplay || mail.sender}\nSubject: ${mail.subject || 'No Subject'}\nMessage:\n${mail.body || ''}`
+                            }
+                        ]
+                    }),
+                    signal: AbortSignal.timeout(25000)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+                const replyDraft = data.reply || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+
+                replyToCurrentMail();
+                document.getElementById('mailBody').value = replyDraft.trim();
+            } catch (err) {
+                alert('AIsa Smart Reply Error: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '[ AISA SMART REPLY ]';
+            }
         }
 
         async function sendMail() {
@@ -674,73 +868,96 @@
             document.getElementById('mailBody').value = '';
             switchView('compose');
         }
+    </script>
 
-        </script>
-
-            <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
+    <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
     <script type="module">
-        import { createWeb3Modal, defaultConfig } from 'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
+        try {
+            const { createWeb3Modal, defaultConfig } = await import(
+                'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
+            );
 
-        const projectId = 'd65d88be7db5eea531c3155b49449719'; 
-        
-        const sepolia = {
-            chainId: 11155111,
-            name: 'Sepolia Testnet',
-            currency: 'ETH',
-            explorerUrl: 'https://sepolia.etherscan.io',
-            rpcUrl: 'https://rpc.sepolia.org'
-        }
+            const projectId = 'd65d88be7db5eea531c3155b49449719'; 
+            
+            const sepolia = {
+                chainId: 11155111,
+                name: 'Sepolia Testnet',
+                currency: 'ETH',
+                explorerUrl: 'https://sepolia.etherscan.io',
+                rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com'
+            };
 
-        const metadata = {
-            name: 'D-Mail',
-            description: 'BOM Protocol Asynchronous Ledger Mail',
-            url: window.location.origin, 
-            icons: [window.location.origin + '/icon.png']
-        }
+            const safeOrigin = window.location.origin.startsWith('http')
+                ? window.location.origin
+                : 'https://aisa.bom.ae';
 
-        const ethersConfig = defaultConfig({
-            metadata,
-            enableEIP6963: true,  
-            enableInjected: true, 
-            enableCoinbase: true,
-            auth: { email: true, showWallets: true, walletFeatures: true }
-        });
+            const metadata = {
+                name: 'D-Mail',
+                description: 'BOM Protocol Asynchronous Ledger Mail',
+                url: safeOrigin, 
+                icons: [safeOrigin + '/icon.png']
+            };
 
-        const modal = createWeb3Modal({
-            ethersConfig,
-            chains: [sepolia],
-            projectId,
-            themeMode: 'dark',
-            themeVariables: {
-                '--w3m-accent': '#ffffff', 
-                '--w3m-font-family': 'JetBrains Mono, monospace',
-                '--w3m-border-radius-master': '0px' 
-            }
-        });
+            const ethersConfig = defaultConfig({
+                metadata,
+                enableEIP6963: true,  
+                enableInjected: true, 
+                enableCoinbase: true,
+                auth: { email: true, showWallets: true, walletFeatures: true }
+            });
 
-        window.connectWallet = () => {
-            modal.open();
-        };
-
-        modal.subscribeProvider(async (state) => {
-            if (state.isConnected && state.address) {
-                try {
-                    const walletProvider = modal.getWalletProvider();
-                    window.provider = new ethers.BrowserProvider(walletProvider);
-                    window.signer = await window.provider.getSigner();
-                    window.walletAddress = await window.signer.getAddress();
-                    
-                    if (window.processDMailLogin) {
-                        await window.processDMailLogin(window.walletAddress);
-                    }
-                } catch (err) {
-                    console.error("Setup Error:", err);
+            const modal = createWeb3Modal({
+                ethersConfig,
+                chains: [sepolia],
+                projectId,
+                themeMode: 'dark',
+                themeVariables: {
+                    '--w3m-accent': '#ffffff', 
+                    '--w3m-font-family': 'JetBrains Mono, monospace',
+                    '--w3m-border-radius-master': '0px' 
                 }
-            } else {
-                document.getElementById('walletStatus').innerText = 'DISCONNECTED';
-                document.getElementById('btnConnect').style.display = 'inline-block';
-            }
-        });
+            });
+
+            window.connectWallet = () => {
+                modal.open();
+            };
+
+            modal.subscribeProvider(async (state) => {
+                if (state.isConnected && state.address) {
+                    try {
+                        const walletProvider = state.provider || modal.getWalletProvider();
+                        window.provider = new ethers.BrowserProvider(walletProvider);
+                        window.signer = await window.provider.getSigner();
+                        window.walletAddress = await window.signer.getAddress();
+                        
+                        if (window.processDMailLogin) {
+                            await window.processDMailLogin(window.walletAddress);
+                        }
+                    } catch (err) {
+                        console.error("Setup Error:", err);
+                    }
+                } else {
+                    window.walletAddress = null;
+                    if (window.stopWalletMailListeners) window.stopWalletMailListeners();
+                    document.getElementById('walletStatus').innerText = 'DISCONNECTED';
+                    document.getElementById('btnConnect').style.display = 'inline-block';
+                    document.getElementById('sidebarIdentity').innerText = 'Disconnected';
+                    document.getElementById('inboxCount').innerText = '0';
+                    document.getElementById('inboxList').innerHTML = '<div class="text-[var(--accent-muted)] italic p-2">Connect wallet to load ledger mail...</div>';
+                    document.getElementById('sentList').innerHTML = '<div class="text-[var(--accent-muted)] italic p-2">No outgoing transmissions recorded.</div>';
+                }
+            });
+        } catch (err) {
+            console.warn('WalletConnect CDN failed, direct wallet fallback active:', err);
+            window.connectWallet = async () => {
+                if (!window.ethereum) return alert('No wallet detected.');
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+                window.provider = new ethers.BrowserProvider(window.ethereum);
+                window.signer = await window.provider.getSigner();
+                window.walletAddress = await window.signer.getAddress();
+                if (window.processDMailLogin) await window.processDMailLogin(window.walletAddress);
+            };
+        }
     </script>
 </body>
 </html>

@@ -346,6 +346,7 @@
                 </div>
 
                 <!-- Web2 Search Results Section -->
+                <div id="mintedWeb3Slot" class="hidden"></div>
                 <div id="web2Section">
                     <div class="flex items-center justify-between mb-3">
                         <h2 class="text-xs font-extrabold uppercase tracking-widest" style="color:var(--muted);">
@@ -371,7 +372,7 @@
 
             <!-- RIGHT COLUMN: WEB3 FNS KNOWLEDGE & MINTING PANEL -->
             <aside id="web3Column" class="lg:col-span-4 space-y-4">
-                <div class="card p-5">
+                <div id="fnsCard" class="card p-5">
                     <div class="flex items-center justify-between pb-3 mb-4 border-b" style="border-color:var(--border);">
                         <span class="text-[11px] font-extrabold uppercase tracking-widest" style="font-family:'Orbitron',sans-serif;">
                             WEB3 · FNS PROTOCOL
@@ -575,6 +576,31 @@
         }
 
         // ── TAB SWITCHING ──────────────────────────────────────────
+        function placeFnsCard(tab) {
+            const web2Col    = document.getElementById('web2Column');
+            const web3Col    = document.getElementById('web3Column');
+            const mintedSlot = document.getElementById('mintedWeb3Slot');
+            const fnsCard    = document.getElementById('fnsCard');
+            const isMinted   = Boolean(currentFnsState && currentFnsState.isMinted);
+
+            if (!fnsCard || !mintedSlot || !web3Col || !web2Col) return;
+
+            if (isMinted && tab === 'all') {
+                if (fnsCard.parentElement !== mintedSlot) mintedSlot.appendChild(fnsCard);
+                mintedSlot.classList.remove('hidden');
+                web3Col.classList.add('hidden');
+                web2Col.classList.remove('lg:col-span-8');
+                web2Col.classList.add('lg:col-span-12');
+            } else {
+                if (fnsCard.parentElement !== web3Col) web3Col.prepend(fnsCard);
+                mintedSlot.classList.add('hidden');
+                if (tab === 'all') {
+                    web3Col.classList.remove('hidden');
+                    web2Col.classList.remove('lg:col-span-12');
+                    web2Col.classList.add('lg:col-span-8');
+                }
+            }
+        }
         function switchTab(tab) {
             activeTab = tab;
             document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -610,6 +636,7 @@
                 web3Col.classList.add('hidden');
                 deepDiveSec.classList.remove('hidden');
             }
+            placeFnsCard(tab);
         }
 
         // ── 1. ON-CHAIN FNS CHECK (6s TIMEOUT + SAFE FALLBACK) ─────
@@ -1078,6 +1105,7 @@
             const fnsState = await checkFnsContract(trimmed);
             currentFnsState = fnsState;
             renderFnsPanel(fnsState);
+            placeFnsCard(activeTab);
 
             const evaluateFns = !fnsState.isMinted && fnsState.isDomainCandidate;
 

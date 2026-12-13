@@ -286,7 +286,7 @@
                 </div>
                 
                 <div id="chainList" class="flex flex-col gap-2">
-                    <div class="text-center text-xs text-[var(--accent-muted)] mt-10 mono italic">Connect wallet to scan Ledger for Virtual L3s.</div>
+                    <div class="text-center text-xs text-[var(--accent-muted)] mt-10 mono italic">Scanning Sepolia Ledger for Virtual L3s...</div>
                 </div>
             </div>
         </div>
@@ -309,7 +309,7 @@
                     </div>
                     <div class="text-left md:text-right">
                         <div class="text-[9px] text-[var(--accent-muted)] uppercase tracking-widest font-bold mb-1">Ledger Verification</div>
-                        <a href="https://sepolia.etherscan.io/address/0x78401eb11A1d9c5a290374399309615C640B4955" target="_blank" class="text-[10px] mono text-[var(--accent-main)] underline hover:opacity-70">View Contract ↗</a>
+                        <a href="https://sepolia.etherscan.io/address/0x78401eb11A1d9c5a290374399309615C640B4955" target="_blank" rel="noopener noreferrer" class="text-[10px] mono text-[var(--accent-main)] underline hover:opacity-70">View Contract ↗</a>
                     </div>
                 </div>
 
@@ -351,13 +351,13 @@
                         </div>
                     </div>
 
-                    <!-- 🔥 MOTHER AI SMART DOCUMENTS PREVIEW -->
+                    <!-- 🔥 MOTHER AI × AISA SMART DOCUMENTS PREVIEW -->
                     <div class="glass-panel p-4 md:p-6 relative">
                         <div class="flex flex-wrap justify-between items-center gap-3 mb-2">
-                            <h3 class="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-main)]">[ 05 ] Mother AI: Business Docs</h3>
+                            <h3 class="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-main)]">[ 05 ] Mother AI × AIsa: Business Docs</h3>
                             <button onclick="generateBusinessDoc()" class="btn-secondary text-[9px] hover:bg-white hover:text-black">GENERATE SMART RECEIPT</button>
                         </div>
-                        <p class="text-[10px] text-[var(--accent-muted)] mb-4">Translates unreadable on-chain logic into official, printable enterprise documents.</p>
+                        <p class="text-[10px] text-[var(--accent-muted)] mb-4">Translates on-chain L3 state via AIsa into official, printable enterprise documents.</p>
                         
                         <!-- The Printable Doc Output Box -->
                         <div id="docPreview" class="hidden mt-4 p-4 md:p-8 bg-white text-black font-sans text-xs border-t-4 border-black relative transition-all shadow-[0_0_20px_rgba(255,255,255,0.2)]">
@@ -369,8 +369,8 @@
                     <div class="glass-panel p-4 md:p-6 flex flex-col flex-1">
                         <h3 class="text-[10px] text-[var(--accent-muted)] font-bold uppercase tracking-widest mb-3">[ 06 ] Network Terminal Logs</h3>
                         <div class="terminal-output mono" id="terminal">
-                            <div>> BOM OS V1.0 initialized.</div>
-                            <div>> Awaiting cryptographic operations...</div>
+                            <div>&gt; BOM OS V1.0 initialized.</div>
+                            <div>&gt; Sepolia Read-Only RPC active. Awaiting cryptographic operations...</div>
                         </div>
                     </div>
 
@@ -381,23 +381,38 @@
     </div>
 
     <script>
-                       // 🔥 INDEPENDENT PERSISTENT THEME MEMORY
-        let isLight = localStorage.getItem('bom_theme_mirror_chain') === 'light';
+        // 🔥 PERSISTENT THEME MEMORY (SYNCED WITH DASHBOARD)
+        let isLight = (localStorage.getItem('bom_theme_mirror_chain') || localStorage.getItem('bom_theme')) === 'light';
 
-        // Apply theme on initial load
-        if (isLight) {
-            document.body.classList.add('light-mode');
-            document.getElementById('themeToggle').innerText = "[ DARK MODE ]";
+        function applyMirrorTheme(light) {
+            isLight = Boolean(light);
+            document.body.classList.toggle('light-mode', isLight);
+            const btn = document.getElementById('themeToggle');
+            if (btn) btn.innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
         }
+
+        applyMirrorTheme(isLight);
 
         function toggleTheme() {
-            isLight = !isLight;
-            document.body.classList.toggle('light-mode');
-            document.getElementById('themeToggle').innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
-            localStorage.setItem('bom_theme_mirror_chain', isLight ? 'light' : 'dark'); 
+            applyMirrorTheme(!isLight);
+            localStorage.setItem('bom_theme_mirror_chain', isLight ? 'light' : 'dark');
+            try {
+                if (window.parent && window.parent.toggleThemeFromChild) {
+                    window.parent.toggleThemeFromChild(isLight);
+                }
+            } catch (e) {}
         }
 
-        const CONTRACT_ADDRESS = "0x78401eb11A1d9c5a290374399309615C640B4955"; 
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'SYNC_THEME') {
+                applyMirrorTheme(event.data.theme === 'light');
+            }
+        });
+
+        // ── CONSTANTS & SHARED STATE (NO SHADOWING LET) ──────────
+        const OVERMIND_API     = "https://bom-overmind-backend.onrender.com";
+        const SEPOLIA_RPC      = "https://ethereum-sepolia-rpc.publicnode.com";
+        const CONTRACT_ADDRESS = "0x78401eb11A1d9c5a290374399309615C640B4955";
         const CONTRACT_ABI = [
             "function spawnSubnet(string memory _name) public returns (bytes32)",
             "function anchorState(bytes32 _chainId, string memory _payload) public",
@@ -406,17 +421,30 @@
             "function getChainState(bytes32 _chainId) public view returns (tuple(uint256 blockHeight, string payload, address submitter, uint256 timestamp)[])"
         ];
 
-        let provider, signer, walletAddress, readContract, writeContract;
-        window.activeChainId = null;
+        window.publicProvider = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+        window.provider       = null;
+        window.signer         = null;
+        window.walletAddress  = null;
+        window.readContract   = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
+        window.writeContract  = null;
+        window.activeChainId  = null;
 
-        
+        function escHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         window.loadChains = async function() {
-            if (!readContract) return;
+            if (!window.readContract) return;
             const listEl = document.getElementById('chainList');
             listEl.innerHTML = '<div class="text-center text-xs text-[var(--accent-muted)] mt-4 animate-pulse mono">Scanning Ledger...</div>';
 
             try {
-                const chainIds = await readContract.getAllChains();
+                const chainIds = await window.readContract.getAllChains();
                 listEl.innerHTML = '';
 
                 if (chainIds.length === 0) {
@@ -425,17 +453,17 @@
                 }
 
                 for (let id of chainIds) {
-                    const details = await readContract.getChainDetails(id);
-                    
+                    const details = await window.readContract.getChainDetails(id);
+
                     const div = document.createElement('div');
-                    div.className = 'chain-item';
+                    div.className = 'chain-item' + (window.activeChainId === id ? ' active' : '');
                     div.id = `sidebar_${id}`;
                     div.onclick = () => selectChain(id, details);
-                    
+
                     div.innerHTML = `
-                        <div class="text-xs text-[var(--accent-main)] font-bold mb-1"># ${details.name}</div>
-                        <div class="text-[9px] text-[var(--accent-muted)] mono truncate">ID: ${id}</div>
-                        <div class="text-[9px] text-[var(--accent-main)] mono mt-1">Blocks: ${details.blockCount}</div>
+                        <div class="text-xs text-[var(--accent-main)] font-bold mb-1"># ${escHtml(details.name)}</div>
+                        <div class="text-[9px] text-[var(--accent-muted)] mono truncate">ID: ${escHtml(id)}</div>
+                        <div class="text-[9px] text-[var(--accent-main)] mono mt-1">Blocks: ${escHtml(details.blockCount)}</div>
                     `;
                     listEl.appendChild(div);
                 }
@@ -444,14 +472,15 @@
                 console.error(err);
                 listEl.innerHTML = '<div class="text-xs text-red-500 text-center mt-4 mono">Failed to read from Sepolia.</div>';
             }
-        }
+        };
 
         function selectChain(id, details) {
             window.activeChainId = id;
-            
+
             document.querySelectorAll('.chain-item').forEach(el => el.classList.remove('active'));
-            document.getElementById(`sidebar_${id}`).classList.add('active');
-            
+            const activeEl = document.getElementById(`sidebar_${id}`);
+            if (activeEl) activeEl.classList.add('active');
+
             document.getElementById('inspectorDefault').style.display = 'none';
             document.getElementById('inspectorActive').style.display = 'flex';
 
@@ -460,49 +489,46 @@
             document.getElementById('insChainId').innerText = id;
 
             logTerminal(`Selected Subnet: ${details.name}`);
-            
-            // Hide preview if changing chains
             document.getElementById('docPreview').classList.add('hidden');
         }
 
-        // 🔥 UPGRADED HEAVY DEPLOYMENT SEQUENCE
+        // 🔥 HEAVY DEPLOYMENT SEQUENCE
         async function executeDeployment() {
-            const nameInput = document.getElementById('newChainName');
+            const nameInput  = document.getElementById('newChainName');
             const tokenInput = document.getElementById('chainToken');
-            const indInput = document.getElementById('chainIndustry');
-            const privInput = document.getElementById('chainPrivacy');
+            const indInput   = document.getElementById('chainIndustry');
+            const privInput  = document.getElementById('chainPrivacy');
 
-            const name = nameInput.value.trim();
-            const token = tokenInput.value.trim() || 'SYS';
+            const name     = nameInput.value.trim();
+            const token    = tokenInput.value.trim() || 'SYS';
             const industry = indInput.value;
-            const privacy = privInput.value;
-            
+            const privacy  = privInput.value;
+
             const btn = document.getElementById('btnDeploy');
 
-            if (!name || !writeContract) return logTerminal("Connect wallet and specify a Chain Name.");
+            if (!name || !window.writeContract) return logTerminal("Connect wallet and specify a Chain Name.");
 
             btn.disabled = true;
             btn.innerText = "SPAWNING L3...";
-            
-            // Theatrics for weight
+
             logTerminal(`> Initiating deployment protocol for [${name}]...`);
             logTerminal(`> Compiling ${industry} smart contract templates...`);
             logTerminal(`> Establishing Data Availability nodes (${privacy})...`);
             logTerminal(`> Configuring Native Gas Token: ${token}...`);
 
             try {
-                const tx = await writeContract.spawnSubnet(name, { gasLimit: 300000 });
-                logTerminal(`> TX Sent: ${tx.hash.substring(0,12)}... Mining...`);
-                
+                const tx = await window.writeContract.spawnSubnet(name, { gasLimit: 300000 });
+                logTerminal(`> TX Sent: ${tx.hash.substring(0, 12)}... Mining...`);
+
                 await tx.wait();
                 logTerminal(`> SUCCESS: L3 Mirror Chain "${name}" securely anchored to Motherchain.`);
-                
+
                 nameInput.value = '';
                 tokenInput.value = '';
-                await loadChains(); 
+                await window.loadChains();
             } catch (err) {
                 console.error(err);
-                logTerminal(`> ERROR: Deployment failed.`);
+                logTerminal(`> ERROR: Deployment failed (${err.reason || err.shortMessage || err.message || 'rejected'}).`);
             }
 
             btn.disabled = false;
@@ -510,13 +536,13 @@
         }
 
         async function injectPayload() {
-            if (!writeContract || !window.activeChainId) return logTerminal("Select a subnet first.");
+            if (!window.writeContract || !window.activeChainId) return logTerminal("Connect wallet and select a subnet first.");
 
-            const type = document.getElementById('txType').value;
-            const target = document.getElementById('txTarget').value || "SYS_ROOT";
-            const rawData = document.getElementById('txPayload').value || "{}";
+            const type        = document.getElementById('txType').value;
+            const target      = document.getElementById('txTarget').value || "SYS_ROOT";
+            const rawData     = document.getElementById('txPayload').value || "{}";
             const isEncrypted = document.getElementById('encryptionToggle').checked;
-            const btn = document.getElementById('btnInject');
+            const btn         = document.getElementById('btnInject');
 
             btn.disabled = true;
             btn.innerText = "PROCESSING...";
@@ -526,10 +552,10 @@
             if (isEncrypted) {
                 logTerminal(`> Initiating RSA-2048 local encryption...`);
                 logTerminal(`> Wrapping payload for Sovereign IPFS Vault...`);
-                
+
                 const fakeHash = "Qm" + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
                 finalString = `IPFS_CID:${fakeHash}`;
-                
+
                 setTimeout(async () => {
                     logTerminal(`> Payload encrypted. CID generated: ${fakeHash}`);
                     await executeBlockchainTX(finalString, btn);
@@ -543,87 +569,137 @@
 
         async function executeBlockchainTX(finalString, btn) {
             try {
-                const tx = await writeContract.anchorState(window.activeChainId, finalString, { gasLimit: 250000 });
-                logTerminal(`> TX Sent: ${tx.hash.stringify ? tx.hash : tx.hash.substring(0,12)}... Mining...`);
+                const tx = await window.writeContract.anchorState(window.activeChainId, finalString, { gasLimit: 250000 });
+                logTerminal(`> TX Sent: ${tx.hash.substring(0, 12)}... Mining...`);
 
                 await tx.wait();
 
                 document.getElementById('txPayload').value = '';
                 document.getElementById('txTarget').value = '';
-                
+
                 logTerminal(`> SUCCESS: State securely anchored to Sepolia.`);
-                await loadChains(); 
+                await window.loadChains();
             } catch (err) {
                 console.error(err);
-                logTerminal(`> ERROR: State injection failed.`);
+                logTerminal(`> ERROR: State injection failed (${err.reason || err.shortMessage || err.message || 'rejected'}).`);
             }
 
             btn.disabled = false;
             btn.innerText = "INJECT STATE";
         }
 
-       // 🔥 UPGRADED DYNAMIC SMART DOCUMENT GENERATOR
-        async function generateBusinessDoc() {
-            if (!window.activeChainId || !readContract) return logTerminal("Select a subnet first.");
-            
-            const name = document.getElementById('insName').innerText.replace('# ', '') || 'Enterprise';
-            const ownerRaw = document.getElementById('insOwner').innerText.replace('Owner: ', '');
-            const docBox = document.getElementById('docPreview');
-            
-            docBox.classList.remove('hidden');
-            docBox.innerHTML = '<div class="animate-pulse p-4 font-bold text-center">Fetching cryptographic state from Ledger...</div>';
-            
+        // 🔥 MOTHER AI × AISA SMART DOCUMENT GENERATOR
+        async function fetchAisaAuditSummary(subnetName, ownerAddr, docType, latestPayload, blockCount) {
             try {
-                // Fetch actual state history from Sepolia
-                const stateHistory = await readContract.getChainState(window.activeChainId);
-                
-                let latestPayload = "No state injected yet.";
-                let txTime = new Date().toLocaleDateString();
-                let docType = "INITIALIZATION RECORD";
+                const res = await fetch(OVERMIND_API + '/api/aisa/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        temperature: 0.2,
+                        max_tokens: 180,
+                        messages: [
+                            {
+                                role: 'system',
+                                content: 'You are Mother AI inside BOM Protocol Mirror Chain (powered by AIsa). Write a concise 2-3 sentence formal enterprise audit summary explaining the on-chain L3 state record for a printable receipt. Use strictly the facts provided; never invent amounts, dates, or parties.'
+                            },
+                            {
+                                role: 'user',
+                                content: JSON.stringify({
+                                    subnet: subnetName,
+                                    owner: ownerAddr,
+                                    record_type: docType,
+                                    total_anchored_blocks: blockCount,
+                                    latest_payload: latestPayload
+                                })
+                            }
+                        ]
+                    }),
+                    signal: AbortSignal.timeout(25000)
+                });
+                if (!res.ok) return null;
+                const data = await res.json();
+                return data.reply || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || null;
+            } catch {
+                return null;
+            }
+        }
+
+        async function generateBusinessDoc() {
+            if (!window.activeChainId || !window.readContract) return logTerminal("Select a subnet first.");
+
+            const name     = document.getElementById('insName').innerText.replace('# ', '') || 'Enterprise';
+            const ownerRaw = document.getElementById('insOwner').innerText.replace('Owner: ', '');
+            const docBox   = document.getElementById('docPreview');
+
+            docBox.classList.remove('hidden');
+            docBox.innerHTML = '<div class="animate-pulse p-4 font-bold text-center">Fetching Sepolia state &amp; generating Mother AI × AIsa audit summary...</div>';
+
+            try {
+                const stateHistory = await window.readContract.getChainState(window.activeChainId);
+
+                let latestPayload    = "No state injected yet.";
+                let txTime           = new Date().toLocaleDateString();
+                let docType          = "INITIALIZATION RECORD";
                 let formattedPayload = "";
+                const blockCount     = stateHistory ? stateHistory.length : 0;
 
                 if (stateHistory && stateHistory.length > 0) {
-                    // Grab the most recently injected state
                     const lastState = stateHistory[stateHistory.length - 1];
                     latestPayload = lastState.payload;
-                    txTime = new Date(Number(lastState.timestamp) * 1000).toLocaleString();
-                    docType = "ON-CHAIN STATE RECEIPT";
+                    txTime        = new Date(Number(lastState.timestamp) * 1000).toLocaleString();
+                    docType       = "ON-CHAIN STATE RECEIPT";
                 }
 
-                // Make the JSON data look like a beautiful table row
                 try {
                     const parsed = JSON.parse(latestPayload);
-                    for (const [key, value] of Object.entries(parsed)) {
-                        formattedPayload += `
-                        <tr>
-                            <td style="padding: 8px 0; border-bottom: 1px solid #eee; text-transform: uppercase;"><strong>${key}</strong></td>
-                            <td style="text-align: right; padding: 8px 0; border-bottom: 1px solid #eee; font-family: monospace;">${value}</td>
-                        </tr>`;
+                    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                        for (const [key, value] of Object.entries(parsed)) {
+                            const displayVal = typeof value === 'object' ? JSON.stringify(value) : String(value);
+                            formattedPayload += `
+                            <tr>
+                                <td style="padding: 8px 0; border-bottom: 1px solid #eee; text-transform: uppercase;"><strong>${escHtml(key)}</strong></td>
+                                <td style="text-align: right; padding: 8px 0; border-bottom: 1px solid #eee; font-family: monospace; word-break: break-all;">${escHtml(displayVal)}</td>
+                            </tr>`;
+                        }
+                    } else {
+                        throw new Error('Primitive');
                     }
-                } catch(e) {
-                    // If they encrypted it (IPFS_CID), just show the string
+                } catch (e) {
                     formattedPayload = `
                     <tr>
-                        <td style="padding: 12px 0;" colspan="2" style="font-family: monospace;">${latestPayload}</td>
+                        <td style="padding: 12px 0; font-family: monospace; word-break: break-all;" colspan="2">${escHtml(latestPayload)}</td>
                     </tr>`;
                 }
 
-                const pseudoHash = '0x' + Math.random().toString(16).substr(2, 40);
-                
-                // Inject the actual blockchain data into the document
+                // Real cryptographic anchor digest via Keccak-256
+                const stateAnchorHash = ethers.keccak256(
+                    ethers.toUtf8Bytes(`${window.activeChainId}|${latestPayload}|${txTime}`)
+                );
+
+                logTerminal(`> Requesting AIsa executive audit summary for ${name}...`);
+                const aiSummary = await fetchAisaAuditSummary(name, ownerRaw, docType, latestPayload, blockCount);
+
+                const aiSummaryBlock = aiSummary ? `
+                    <div style="background:#f8f9fa; border-left:3px solid #000; padding:12px 14px; margin-bottom:20px;">
+                        <div style="font-size:9px; font-weight:800; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px;">MOTHER AI × AISA EXECUTIVE AUDIT SUMMARY</div>
+                        <div style="font-size:11px; line-height:1.6; color:#222;">${escHtml(aiSummary)}</div>
+                    </div>` : '';
+
                 docBox.innerHTML = `
                     <button onclick="document.getElementById('docPreview').classList.add('hidden')" style="position:absolute; top:15px; right:20px; background:none; border:none; font-size:16px; font-weight:bold; cursor:pointer;">X</button>
                     
                     <div style="display:flex; justify-content:space-between; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom:15px;">
-                        <h1 style="font-size: 18px; font-weight: 900; margin:0; letter-spacing:1px;">${name.toUpperCase()}</h1>
+                        <h1 style="font-size: 18px; font-weight: 900; margin:0; letter-spacing:1px;">${escHtml(name.toUpperCase())}</h1>
                         <div style="text-align:right;">
-                            <strong style="font-size: 14px;">${docType}</strong><br>
-                            <span style="color:#666;">Date: ${txTime}</span>
+                            <strong style="font-size: 14px;">${escHtml(docType)}</strong><br>
+                            <span style="color:#666;">Date: ${escHtml(txTime)}</span>
                         </div>
                     </div>
                     
-                    <p style="margin-bottom: 5px;"><strong>Customer Wallet:</strong> <span style="font-family:monospace; font-size:11px;">${ownerRaw}</span></p>
-                    <p style="margin-bottom: 25px;"><strong>State Anchor Hash:</strong> <span style="font-family:monospace; font-size:11px;">${pseudoHash}</span></p>
+                    <p style="margin-bottom: 5px;"><strong>Owner Wallet:</strong> <span style="font-family:monospace; font-size:11px; word-break:break-all;">${escHtml(ownerRaw)}</span></p>
+                    <p style="margin-bottom: 20px;"><strong>Keccak-256 State Digest:</strong> <span style="font-family:monospace; font-size:11px; word-break:break-all;">${escHtml(stateAnchorHash)}</span></p>
+
+                    ${aiSummaryBlock}
 
                     <table style="width: 100%; text-align: left; border-collapse: collapse; margin-bottom: 25px;">
                         <tr style="border-bottom: 1px solid #ccc;">
@@ -634,14 +710,16 @@
                     </table>
 
                     <div style="text-align:center; color:#666; font-size:9px; border-top: 1px dashed #ccc; padding-top: 15px; margin-bottom: 15px;">
-                        VERIFIED CRYPTOGRAPHICALLY BY BOM PROTOCOL MOTHER AI<br>
-                        <em>This document is a legally valid on-chain representation.</em>
+                        VERIFIED CRYPTOGRAPHICALLY BY BOM PROTOCOL MOTHER AI × AISA<br>
+                        <em>On-chain Sepolia state record (${blockCount} anchored block${blockCount === 1 ? '' : 's'}).</em>
                     </div>
                     
                     <button onclick="window.print()" style="width:100%; background:#000; color:#fff; border:none; padding:12px; cursor:pointer; font-weight:bold; font-family:'JetBrains Mono', monospace; text-transform:uppercase; letter-spacing:1px; transition:0.2s;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='#000'">🖨️ PRINT RECORD</button>
                 `;
-                
-                logTerminal(`> Mother AI generated dynamic receipt for ${name}.`);
+
+                logTerminal(aiSummary
+                    ? `> Mother AI × AIsa generated audited smart receipt for ${name}.`
+                    : `> Generated on-chain smart receipt for ${name}.`);
                 docBox.scrollIntoView({ behavior: 'smooth', block: 'end' });
 
             } catch (err) {
@@ -654,92 +732,121 @@
         function logTerminal(msg) {
             const t = document.getElementById('terminal');
             const time = new Date().toLocaleTimeString('en-US', { hour12: false });
-            t.innerHTML += `<div><span class="text-[var(--accent-muted)]">[${time}]</span> ${msg}</div>`;
+            const line = document.createElement('div');
+            const ts = document.createElement('span');
+            ts.className = 'text-[var(--accent-muted)]';
+            ts.textContent = `[${time}] `;
+            line.appendChild(ts);
+            line.appendChild(document.createTextNode(String(msg)));
+            t.appendChild(line);
             t.scrollTop = t.scrollHeight;
         }
-        
+
+        // Load public L3 subnets immediately without requiring wallet connection
+        window.addEventListener('DOMContentLoaded', () => {
+            window.loadChains();
+        });
     </script>
 
-        <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
+    <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
     <script type="module">
-        import { createWeb3Modal, defaultConfig } from 'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
+        try {
+            const { createWeb3Modal, defaultConfig } = await import(
+                'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
+            );
 
-        const projectId = 'd65d88be7db5eea531c3155b49449719'; 
-        
-        const sepolia = {
-            chainId: 11155111,
-            name: 'Sepolia Testnet',
-            currency: 'ETH',
-            explorerUrl: 'https://sepolia.etherscan.io',
-            rpcUrl: 'https://rpc.sepolia.org'
-        }
+            const projectId = 'd65d88be7db5eea531c3155b49449719';
 
-        const metadata = {
-            name: 'Mirror Chain',
-            description: 'BOM Protocol L3 Orchestrator',
-            url: window.location.origin, 
-            icons: [window.location.origin + '/icon.png']
-        }
+            const sepolia = {
+                chainId: 11155111,
+                name: 'Sepolia Testnet',
+                currency: 'ETH',
+                explorerUrl: 'https://sepolia.etherscan.io',
+                rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com'
+            };
 
-        const ethersConfig = defaultConfig({
-            metadata,
-            enableEIP6963: true,  
-            enableInjected: true, 
-            enableCoinbase: true,
-            auth: { email: true, showWallets: true, walletFeatures: true }
-        });
+            const safeOrigin = window.location.origin.startsWith('http')
+                ? window.location.origin
+                : 'https://aisa.bom.ae';
 
-        const modal = createWeb3Modal({
-            ethersConfig,
-            chains: [sepolia],
-            projectId,
-            themeMode: 'dark',
-            themeVariables: {
-                '--w3m-accent': '#ffffff', 
-                '--w3m-font-family': 'JetBrains Mono, monospace',
-                '--w3m-border-radius-master': '0px' 
-            }
-        });
+            const metadata = {
+                name: 'Mirror Chain',
+                description: 'BOM Protocol L3 Orchestrator',
+                url: safeOrigin,
+                icons: [safeOrigin + '/icon.png']
+            };
 
-        window.connectWallet = () => {
-            modal.open();
-        };
+            const ethersConfig = defaultConfig({
+                metadata,
+                enableEIP6963: true,
+                enableInjected: true,
+                enableCoinbase: true,
+                auth: { email: true, showWallets: true, walletFeatures: true }
+            });
 
-        modal.subscribeProvider(async (state) => {
-            if (state.isConnected && state.address) {
-                try {
-                    const walletProvider = modal.getWalletProvider();
-                    // Bind to the global variables used by the rest of the script
-                    window.provider = new ethers.BrowserProvider(walletProvider);
-                    window.signer = await window.provider.getSigner();
-                    window.walletAddress = await window.signer.getAddress();
-                    
-                    window.readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.provider);
-                    window.writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.signer);
-                    
-                    // Update UI
-                    document.getElementById('walletStatus').innerText = `${window.walletAddress.substring(0,6)}...${window.walletAddress.substring(38)}`;
-                    document.getElementById('btnConnect').style.display = 'none';
-
-                    if (typeof logTerminal === "function") {
-                        logTerminal(`Auth Success: ${window.walletAddress}`);
-                        logTerminal(`Connected to Master Contract: ${CONTRACT_ADDRESS}`);
-                    }
-                    
-                    // Scan the ledger
-                    if (window.loadChains) {
-                        await window.loadChains();
-                    }
-                } catch (err) {
-                    console.error("Setup Error:", err);
+            const modal = createWeb3Modal({
+                ethersConfig,
+                chains: [sepolia],
+                projectId,
+                themeMode: 'dark',
+                themeVariables: {
+                    '--w3m-accent': '#ffffff',
+                    '--w3m-font-family': 'JetBrains Mono, monospace',
+                    '--w3m-border-radius-master': '0px'
                 }
-            } else {
-                // Handle Disconnect
-                document.getElementById('walletStatus').innerText = "DISCONNECTED";
-                document.getElementById('btnConnect').style.display = 'inline-block';
-                document.getElementById('chainList').innerHTML = '<div class="text-center text-xs text-[var(--accent-muted)] mt-10 mono italic">Connect wallet to scan Ledger for Virtual L3s.</div>';
-            }
-        });
+            });
+
+            window.connectWallet = () => {
+                modal.open();
+            };
+
+            modal.subscribeProvider(async (state) => {
+                if (state.isConnected && state.address) {
+                    try {
+                        const walletProvider = state.provider || modal.getWalletProvider();
+                        window.provider = new ethers.BrowserProvider(walletProvider);
+                        window.signer = await window.provider.getSigner();
+                        window.walletAddress = await window.signer.getAddress();
+
+                        window.readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
+                        window.writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.signer);
+
+                        document.getElementById('walletStatus').innerText = `${window.walletAddress.substring(0,6)}...${window.walletAddress.substring(38)}`;
+                        document.getElementById('btnConnect').style.display = 'none';
+
+                        if (typeof logTerminal === "function") {
+                            logTerminal(`Auth Success: ${window.walletAddress}`);
+                            logTerminal(`Connected to Master Contract: ${CONTRACT_ADDRESS}`);
+                        }
+
+                        if (window.loadChains) {
+                            await window.loadChains();
+                        }
+                    } catch (err) {
+                        console.error("Setup Error:", err);
+                    }
+                } else {
+                    window.walletAddress = null;
+                    window.writeContract = null;
+                    window.readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
+
+                    document.getElementById('walletStatus').innerText = "DISCONNECTED";
+                    document.getElementById('btnConnect').style.display = 'inline-block';
+                }
+            });
+        } catch (err) {
+            console.warn('WalletConnect CDN failed:', err);
+            window.connectWallet = async () => {
+                if (!window.ethereum) return alert('No wallet detected.');
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+                window.provider = new ethers.BrowserProvider(window.ethereum);
+                window.signer = await window.provider.getSigner();
+                window.walletAddress = await window.signer.getAddress();
+                window.writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.signer);
+                document.getElementById('walletStatus').innerText = `${window.walletAddress.substring(0,6)}...${window.walletAddress.substring(38)}`;
+                document.getElementById('btnConnect').style.display = 'none';
+            };
+        }
     </script>
 </body>
 </html>

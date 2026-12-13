@@ -275,7 +275,8 @@
             }
 
             body {
-                padding-top: 90px; /* 52px header + 38px closed curtain handle */
+                display: block !important;
+                padding-top: 134px !important; /* 52px header + 38px neon handle + 44px tab bar */
             }
 
             /* 1-Row Slim Header */
@@ -394,24 +395,31 @@
                 border-radius: 2px;
             }
 
-            /* Mobile 3-Tab Strip */
+            /* Mobile 3-Tab Strip (Locked directly beneath neon handle) */
             #mobileTabBar {
-                display: grid;
-                grid-template-columns: repeat(3, 1fr);
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
                 background: var(--panel-bg);
                 border-bottom: 1px solid var(--border-color);
-                position: sticky;
+                position: fixed !important;
                 top: 90px;
-                z-index: 25;
+                left: 0;
+                right: 0;
+                width: 100%;
+                height: 44px;
+                z-index: 40;
                 backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
             }
 
             .m-tab-btn {
-                padding: 12px 6px;
+                min-width: 0;
+                padding: 0 6px;
+                height: 100%;
                 font-family: 'JetBrains Mono', monospace;
                 font-size: 10px;
                 font-weight: 800;
-                letter-spacing: 0.8px;
+                letter-spacing: 0.6px;
                 text-transform: uppercase;
                 background: transparent;
                 color: var(--accent-muted);
@@ -420,6 +428,8 @@
                 cursor: pointer;
                 transition: all 0.15s;
                 white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
             .m-tab-btn.active {
                 color: var(--accent-green);
@@ -453,7 +463,7 @@
                 max-height: none !important;
             }
 
-            #btnMint, #btnUpdate { width: 100% !important; justify-content: center; }
+            #btnMint, #btnUpdate, #btnTransfer { width: 100% !important; justify-content: center; }
 
             .input-dark { padding: 11px 12px !important; font-size: 13px !important; }
             .input-dark::placeholder { font-size: 10px !important; }
@@ -528,9 +538,9 @@
 
     <!-- MOBILE 3-TAB BAR (Hidden on Desktop) -->
     <nav id="mobileTabBar" aria-label="FNS Mobile Workspace Tabs">
-        <button class="m-tab-btn active" data-tab="mint" onclick="switchMobileTab('mint')">[01] MINT</button>
-        <button class="m-tab-btn" data-tab="resolve" onclick="switchMobileTab('resolve')">[02] RESOLVE</button>
-        <button class="m-tab-btn" data-tab="portfolio" onclick="switchMobileTab('portfolio')" id="tabPortfolioBtn">[03] PORTFOLIO</button>
+        <button class="m-tab-btn active" data-tab="mint" onclick="switchMobileTab('mint')">MINT</button>
+        <button class="m-tab-btn" data-tab="resolve" onclick="switchMobileTab('resolve')">RESOLVE</button>
+        <button class="m-tab-btn" data-tab="portfolio" onclick="switchMobileTab('portfolio')" id="tabPortfolioBtn">PORTFOLIO</button>
     </nav>
 
     <!-- MAIN WORKSPACE -->
@@ -588,6 +598,14 @@
                             <input type="text" id="updateURI" class="input-dark flex-1 min-w-0" enterkeyhint="done" placeholder="New https:// or ipfs:// URI...">
                             <button onclick="executeUpdate()" class="btn-primary shrink-0" id="btnUpdate">UPDATE</button>
                         </div>
+                    </div>
+                    <div class="pt-4 border-t border-[var(--border-color)] mt-4">
+                        <label class="text-[10px] text-amber-400 font-bold uppercase mb-2 block">Transfer Namespace Ownership</label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="text" id="transferTo" class="input-dark flex-1 min-w-0" enterkeyhint="done" placeholder="Recipient 0x wallet address..." autocomplete="off">
+                            <button onclick="executeTransfer()" class="btn-primary shrink-0" id="btnTransfer">TRANSFER</button>
+                        </div>
+                        <div class="text-[9px] text-[var(--accent-muted)] mt-1.5">Only the current on-chain owner can transfer this namespace. Action is irreversible.</div>
                     </div>
                 </div>
             </div>
@@ -793,6 +811,7 @@
         const CONTRACT_ABI = [
             "function registerFNS(string targetString, string spatialURI) public",
             "function updateSpatialURI(string targetString, string newSpatialURI) public",
+            "function transferFNS(string targetString, address newOwner) public",
             "function resolveFNS(string targetString) public view returns (address owner, string spatialURI, bool isVerified)",
             "function getUserDomains(address user) public view returns (string[] memory)"
         ];
@@ -1025,7 +1044,7 @@
                 const domains = await window.readContract.getUserDomains(window.walletAddress);
                 listEl.innerHTML = '';
 
-                if (tabBtn) tabBtn.textContent = `[03] PORTFOLIO (${domains.length})`;
+                if (tabBtn) tabBtn.textContent = `PORTFOLIO (${domains.length})`;
 
                 if (domains.length === 0) {
                     listEl.innerHTML = '<div class="text-xs text-[var(--accent-muted)] mono">No namespaces registered yet.</div>';
@@ -1188,6 +1207,42 @@
             } finally {
                 setTxPulse(false);
                 btn.disabled = false; btn.innerText = "UPDATE";
+            }
+        }
+
+        async function executeTransfer() {
+            if (!window.writeContract || !window.walletAddress) return logTerminal("Connect wallet first.");
+            const name         = document.getElementById('resolveName').value.trim().toLowerCase();
+            const newOwner     = document.getElementById('transferTo').value.trim();
+            const currentOwner = (document.getElementById('resOwner').innerText || '').trim().toLowerCase();
+            const btn          = document.getElementById('btnTransfer');
+
+            if (!name) return logTerminal("ERROR: Resolve a namespace first.");
+            if (!ethers.isAddress(newOwner)) return logTerminal("ERROR: Enter a valid 0x recipient address.");
+            if (newOwner.toLowerCase() === window.walletAddress.toLowerCase()) {
+                return logTerminal("ERROR: Recipient cannot be your own connected wallet.");
+            }
+            if (currentOwner && currentOwner !== window.walletAddress.toLowerCase()) {
+                return logTerminal("ERROR: Connected wallet does not own this namespace.");
+            }
+            if (!confirm(`Transfer "${name.toUpperCase()}" permanently to ${newOwner}?`)) return;
+
+            btn.disabled = true; btn.innerText = "TRANSFERRING...";
+            setTxPulse(true);
+            logTerminal(`Transferring '${name}' to ${newOwner.slice(0, 6)}...${newOwner.slice(-4)}...`);
+
+            try {
+                const tx = await window.writeContract.transferFNS(name, newOwner);
+                logTerminal(`TX Sent: ${tx.hash.substring(0, 12)}... Mining...`);
+                await tx.wait();
+                logTerminal(`SUCCESS: '${name}' transferred to ${newOwner.slice(0, 6)}...${newOwner.slice(-4)}.`);
+                document.getElementById('transferTo').value = '';
+                await Promise.all([executeResolve(), fetchPortfolio(), refreshWalletBalance(), refreshBlockNumber()]);
+            } catch (err) {
+                logTerminal(`ERROR: ${err.reason || err.shortMessage || err.message || "Transfer failed (check contract ABI)."}`);
+            } finally {
+                setTxPulse(false);
+                btn.disabled = false; btn.innerText = "TRANSFER";
             }
         }
 

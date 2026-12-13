@@ -43,7 +43,7 @@
             color: var(--text);
             font-family: 'JetBrains Mono', monospace;
             min-height: 100vh;
-            padding-bottom: 96px; /* Clearance for Dashboard's bottom expandable AIsa bar */
+            padding-bottom: 96px;
             transition: background 0.3s, color 0.3s;
         }
 
@@ -178,11 +178,11 @@
     </style>
 </head>
 <body>
-    <!-- Compact Top Bar (No duplicate search input when inside Dashboard) -->
+    <!-- Compact Top Bar -->
     <div style="background:var(--surface); border-bottom:1px solid var(--border);" class="sticky top-0 z-20">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-3 pb-0">
 
-            <!-- Standalone-Only Fallback Search Bar (hidden inside Dashboard iframe) -->
+            <!-- Standalone-Only Fallback Search Bar (hidden when inside Dashboard iframe) -->
             <div id="standaloneSearchWrap" class="hidden mb-3">
                 <div class="flex items-center" style="background:var(--bg); border:1px solid var(--border); height:40px;">
                     <span class="px-3 text-[10px] font-bold tracking-widest border-r" style="color:var(--green); border-color:var(--border);">
@@ -237,6 +237,11 @@
         </div>
     </div>
 
+    <!-- Runtime Diagnostic Banner (Hidden unless an unexpected JS error occurs) -->
+    <div id="crashBanner" class="hidden max-w-7xl mx-auto px-4 sm:px-6 pt-4">
+        <div class="p-3 text-xs" style="background:var(--surface); border:1px solid #ef4444; color:#ef4444;" id="crashBannerText"></div>
+    </div>
+
     <!-- Main Two-Column Hybrid Grid -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5">
         <div id="resultsGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -264,7 +269,7 @@
 
                     <!-- Compact Photo Strip Preview in ALL tab -->
                     <div id="allPhotosPreview" class="hidden mt-4 pt-3 border-t" style="border-color:var(--border);">
-                        <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center justify-between mb-2 gap-2 flex-wrap">
                             <span class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--muted);">RELATED VISUALS</span>
                             <button onclick="switchTab('ai')" class="text-[10px] font-bold uppercase underline bg-transparent border-none cursor-pointer" style="color:var(--green);">
                                 [ OPEN FULL MOTHER AI + PHOTOS → ]
@@ -291,13 +296,11 @@
                             <span id="deepDiveSourceTag" class="text-[10px] uppercase tracking-widest" style="color:var(--muted);"></span>
                         </div>
 
-                        <!-- On-Chain Web3 Callout inside Mother AI tab if Minted -->
                         <div id="deepDiveFnsBanner" class="hidden p-3.5 mb-4 text-xs space-y-1.5" style="background:var(--bg); border:1px solid var(--green);"></div>
 
                         <div id="motherDeepDiveBody" class="text-xs sm:text-[13px] leading-7 space-y-4"></div>
                     </div>
 
-                    <!-- Full Visual Gallery -->
                     <div id="deepDivePhotosCard" class="card p-5 hidden">
                         <div class="flex items-center justify-between pb-3 mb-4 border-b" style="border-color:var(--border);">
                             <span class="text-[11px] font-extrabold uppercase tracking-widest" style="color:var(--text);">
@@ -308,7 +311,6 @@
                         <div id="deepDivePhotosGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
                     </div>
 
-                    <!-- Cited Sources inside Mother AI tab -->
                     <div id="deepDiveSourcesCard" class="card p-5 hidden">
                         <div class="text-[11px] font-extrabold uppercase tracking-widest pb-3 mb-3 border-b" style="border-color:var(--border); color:var(--muted);">
                             [ CITED WEB2 SOURCES ]
@@ -360,7 +362,6 @@
                     </div>
                 </div>
 
-                <!-- AIsa Valuation Card (Shown for unminted FNS domains) -->
                 <div id="valuationCard" class="card p-5 hidden">
                     <div class="flex items-center justify-between pb-3 mb-3 border-b" style="border-color:var(--border);">
                         <span class="badge" style="color:var(--cyan);">AISA VALUE APPRAISAL</span>
@@ -377,7 +378,7 @@
     </main>
 
     <!-- In-App Photo Lightbox -->
-    <div id="photoLightbox" class="lightbox" onclick="closeLightbox(event)">
+    <div id="photoLightbox" class="lightbox" onclick="closeLightbox()">
         <div class="max-w-4xl w-full card p-3 sm:p-4 relative" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between gap-2 pb-2 mb-3 border-b" style="border-color:var(--border);">
                 <span class="text-[10px] font-bold uppercase tracking-widest truncate" style="color:var(--muted);" id="lightboxCaption">IMAGE PREVIEW</span>
@@ -393,28 +394,75 @@
     </div>
 
     <script>
+        // ── GLOBAL ERROR VISIBILITY ────────────────────────────────
+        function showRuntimeError(msg) {
+            const b = document.getElementById('crashBanner');
+            const t = document.getElementById('crashBannerText');
+            if (b && t) {
+                t.textContent = '[SEARCH RUNTIME ERROR] ' + msg;
+                b.classList.remove('hidden');
+            }
+        }
+        window.addEventListener('error', (e) => {
+            if (e && e.message) showRuntimeError(e.message);
+        });
+        window.addEventListener('unhandledrejection', (e) => {
+            const msg = e && e.reason ? (e.reason.message || String(e.reason)) : 'Unknown promise error';
+            showRuntimeError(msg);
+        });
+
         // ── CONSTANTS ──────────────────────────────────────────────
         const OVERMIND_API     = "[https://bom-overmind-backend.onrender.com](https://bom-overmind-backend.onrender.com)";
         const CONTRACT_ADDRESS = "0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff";
-        const CONTRACT_ABI = [
+        const CONTRACT_ABI_2   = [
             "function resolveFNS(string targetString) view returns (address owner, string spatialURI)"
+        ];
+        const CONTRACT_ABI_3   = [
+            "function resolveFNS(string targetString) view returns (address owner, string spatialURI, bool isVerified)"
         ];
         const RPC_URL = "[https://ethereum-sepolia-rpc.publicnode.com](https://ethereum-sepolia-rpc.publicnode.com)";
 
-        let currentQuery = "";
+        let currentQuery    = "";
         let currentFnsState = null;
-        let currentSearchPayload = null;
-        let activeTab = "all";
+        let activeTab       = "all";
 
-        // ── INDEPENDENT PERSISTENT THEME (NEVER RESETS ON RELOAD) ──
-        let isSearchLight = localStorage.getItem('bom_theme_search') === 'light';
+        // ── SAFE STORAGE & FRAME HELPERS ───────────────────────────
+        function safeGetStorage(key) {
+            try { return localStorage.getItem(key); } catch { return null; }
+        }
+        function safeSetStorage(key, val) {
+            try { localStorage.setItem(key, val); } catch {}
+        }
+
+        let isInDashboard = false;
+        try { isInDashboard = (window.self !== window.top); } catch { isInDashboard = true; }
+
+        async function fetchWithTimeout(url, options, ms) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), ms);
+            try {
+                return await fetch(url, { ...(options || {}), signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        function withTimeout(promise, ms, label) {
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => setTimeout(() => reject(new Error(label || 'Timeout')), ms))
+            ]);
+        }
+
+        // ── INDEPENDENT PERSISTENT THEME ───────────────────────────
+        let isSearchLight = safeGetStorage('bom_theme_search') === 'light';
 
         function applySearchTheme(light) {
             isSearchLight = Boolean(light);
             document.body.classList.toggle('light-mode', isSearchLight);
             const btn = document.getElementById('searchThemeBtn');
             if (btn) btn.textContent = isSearchLight ? '[ DARK MODE ]' : '[ LIGHT MODE ]';
-            localStorage.setItem('bom_theme_search', isSearchLight ? 'light' : 'dark');
+            safeSetStorage('bom_theme_search', isSearchLight ? 'light' : 'dark');
         }
 
         function toggleSearchTheme() {
@@ -423,8 +471,6 @@
 
         applySearchTheme(isSearchLight);
 
-        // Show fallback search bar ONLY if opened standalone (not inside dashboard.html)
-        const isInDashboard = (window.self !== window.top);
         if (!isInDashboard) {
             document.getElementById('standaloneSearchWrap').classList.remove('hidden');
             document.getElementById('standaloneSearchBtn').addEventListener('click', () => {
@@ -440,7 +486,7 @@
 
         // ── HELPERS ────────────────────────────────────────────────
         function escapeHtml(str) {
-            return String(str || '')
+            return String(str === null || str === undefined ? '' : str)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -458,20 +504,24 @@
         }
 
         function navigateParent(url) {
-            if (isInDashboard && typeof window.parent.launchApp === 'function') {
-                window.parent.launchApp(url);
-            } else {
-                window.location.href = url;
-            }
+            try {
+                if (isInDashboard && window.parent && typeof window.parent.launchApp === 'function') {
+                    window.parent.launchApp(url);
+                    return;
+                }
+            } catch {}
+            window.location.href = url;
         }
 
         function openVaultInParent(cid) {
-            const gateway = '[https://ipfs.io/ipfs/](https://ipfs.io/ipfs/)' + cid.replace('ipfs://', '');
-            if (isInDashboard && typeof window.parent.showVault === 'function') {
-                window.parent.showVault(cid, gateway);
-            } else {
-                window.open(gateway, '_blank', 'noopener,noreferrer');
-            }
+            const gateway = '[https://ipfs.io/ipfs/](https://ipfs.io/ipfs/)' + String(cid || '').replace('ipfs://', '');
+            try {
+                if (isInDashboard && window.parent && typeof window.parent.showVault === 'function') {
+                    window.parent.showVault(cid, gateway);
+                    return;
+                }
+            } catch {}
+            window.open(gateway, '_blank', 'noopener,noreferrer');
         }
 
         function openLightbox(url, caption) {
@@ -488,6 +538,16 @@
             document.getElementById('lightboxImg').src = '';
         }
 
+        function handlePhotoError(imgEl, wrapperId) {
+            const tile = imgEl.parentElement;
+            const grid = tile ? tile.parentElement : null;
+            if (tile) tile.remove();
+            if (grid && grid.children.length === 0 && wrapperId) {
+                const wrap = document.getElementById(wrapperId);
+                if (wrap) wrap.classList.add('hidden');
+            }
+        }
+
         // ── TAB SWITCHING ──────────────────────────────────────────
         function switchTab(tab) {
             activeTab = tab;
@@ -495,11 +555,11 @@
                 btn.classList.toggle('active', btn.dataset.tab === tab);
             });
 
-            const web2Col      = document.getElementById('web2Column');
-            const web3Col      = document.getElementById('web3Column');
-            const aiCard       = document.getElementById('motherAiCard');
-            const deepDiveSec  = document.getElementById('motherDeepDiveSection');
-            const web2Sec      = document.getElementById('web2Section');
+            const web2Col     = document.getElementById('web2Column');
+            const web3Col     = document.getElementById('web3Column');
+            const aiCard      = document.getElementById('motherAiCard');
+            const deepDiveSec = document.getElementById('motherDeepDiveSection');
+            const web2Sec     = document.getElementById('web2Section');
 
             web2Col.classList.remove('hidden', 'lg:col-span-12', 'lg:col-span-8');
             web3Col.classList.remove('hidden', 'lg:col-span-12', 'lg:col-span-4');
@@ -526,24 +586,49 @@
             }
         }
 
-        // ── 1. ON-CHAIN FNS CHECK ──────────────────────────────────
+        // ── 1. ON-CHAIN FNS CHECK (6s TIMEOUT + SAFE FALLBACK) ─────
         async function checkFnsContract(query) {
             const normalized = query.trim().toLowerCase();
             const hasSpaces = /\s/.test(normalized);
             const isDomainCandidate = !hasSpaces && normalized.length > 0;
-            const hash = ethers.keccak256(ethers.toUtf8Bytes(normalized));
+            let hash = 'N/A';
+
+            if (typeof ethers === 'undefined') {
+                return {
+                    query: normalized,
+                    display: normalized.toUpperCase(),
+                    isMinted: false,
+                    owner: '0x0000000000000000000000000000000000000000',
+                    spatialURI: '',
+                    hash,
+                    isDomainCandidate,
+                    error: 'Ethers.js library did not load.'
+                };
+            }
 
             try {
+                hash = ethers.keccak256(ethers.toUtf8Bytes(normalized));
                 const provider = new ethers.JsonRpcProvider(RPC_URL);
-                const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
-                const [owner, spatialURI] = await contract.resolveFNS(normalized);
-                const isMinted = owner !== ethers.ZeroAddress;
 
+                let owner, spatialURI;
+                try {
+                    const c3 = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI_3, provider);
+                    const res3 = await withTimeout(c3.resolveFNS(normalized), 6000, 'Sepolia RPC timeout');
+                    owner = res3[0];
+                    spatialURI = res3[1];
+                } catch (e3) {
+                    const c2 = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI_2, provider);
+                    const res2 = await withTimeout(c2.resolveFNS(normalized), 6000, 'Sepolia RPC timeout');
+                    owner = res2[0];
+                    spatialURI = res2[1];
+                }
+
+                const isMinted = owner && owner !== ethers.ZeroAddress;
                 return {
                     query: normalized,
                     display: normalized.toUpperCase(),
                     isMinted,
-                    owner,
+                    owner: owner || ethers.ZeroAddress,
                     spatialURI: (spatialURI || '').trim(),
                     hash,
                     isDomainCandidate,
@@ -558,7 +643,7 @@
                     spatialURI: '',
                     hash,
                     isDomainCandidate,
-                    error: err.message
+                    error: err && err.message ? err.message : 'Sepolia RPC unreachable'
                 };
             }
         }
@@ -578,7 +663,9 @@
                 return;
             }
 
-            const shortHash = state.hash.slice(0, 14) + '...' + state.hash.slice(-10);
+            const shortHash = state.hash.length > 24
+                ? state.hash.slice(0, 14) + '...' + state.hash.slice(-10)
+                : state.hash;
 
             // CASE A: MINTED & ROUTED
             if (state.isMinted && state.spatialURI) {
@@ -669,7 +756,7 @@
                 return;
             }
 
-            // CASE D: UNMINTED MULTI-WORD QUERY (e.g. bitcoin price -> BITCOIN.PRICE)
+            // CASE D: UNMINTED MULTI-WORD QUERY
             valCard.classList.add('hidden');
             const dottedSuggestion = state.query
                 .replace(/[^a-z0-9\s]/gi, '')
@@ -700,7 +787,7 @@
             `;
         }
 
-        // ── 2. RENDER WEB2 RESULTS (EXACT DOMAIN #1 + FAVICON) ─────
+        // ── 2. RENDER WEB2 RESULTS ─────────────────────────────────
         function renderWeb2Results(results) {
             const list = document.getElementById('web2ResultsList');
             const countEl = document.getElementById('web2Count');
@@ -716,7 +803,7 @@
                 let host = url;
                 try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
                 const title = item.title || host;
-                const snippet = item.content || item.snippet || '';
+                const snippet = String(item.content || item.snippet || '');
                 const favicon = safeHttpUrl(item.favicon || '');
                 const officialBadge = item.isExactDomain
                     ? `<span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 border" style="color:var(--green); border-color:var(--green);">OFFICIAL DOMAIN</span>`
@@ -758,19 +845,22 @@
         }
 
         // ── 3. RENDER PHOTOS + MOTHER AI OVERVIEW & DEEP DIVE ──────
-        function renderPhotoGrid(containerEl, images, maxCount) {
-            const items = (images || []).slice(0, maxCount);
-            containerEl.innerHTML = items.map((img, i) => {
-                const src = safeHttpUrl(typeof img === 'string' ? img : img.url);
+        function renderPhotoGrid(containerEl, wrapperId, images, maxCount) {
+            const items = (Array.isArray(images) ? images : []).filter(Boolean).slice(0, maxCount);
+            const html = items.map((img, i) => {
+                const rawUrl = typeof img === 'string' ? img : (img && img.url ? img.url : '');
+                const src = safeHttpUrl(rawUrl);
                 if (src === '#') return '';
-                const desc = (typeof img === 'object' && img.description) ? img.description : `${currentQuery} visual ${i + 1}`;
+                const desc = (img && typeof img === 'object' && img.description) ? img.description : `${currentQuery} visual ${i + 1}`;
                 return `
                     <div class="photo-tile" data-src="${escapeHtml(src)}" data-desc="${escapeHtml(desc)}" onclick="openLightbox(this.dataset.src, this.dataset.desc)">
                         <img src="${src}" alt="${escapeHtml(desc)}" loading="lazy"
-                             onerror="this.parentElement.remove()">
+                             onerror="handlePhotoError(this, '${wrapperId}')">
                     </div>
                 `;
             }).join('');
+            containerEl.innerHTML = html;
+            return html.trim().length > 0;
         }
 
         function renderFormattedParagraphs(text) {
@@ -826,28 +916,20 @@
                 deepFnsBanner.classList.add('hidden');
             }
 
-            // Concise summary in ALL tab
             aiBody.innerHTML = `<p style="line-height:1.75; margin:0; white-space:pre-wrap;">${escapeHtml(data.summary || 'Search complete.')}</p>`;
             openDeepWrap.classList.remove('hidden');
-
-            // Thorough explanation in MOTHER AI tab
             deepBody.innerHTML = renderFormattedParagraphs(data.deepDive || data.summary || '');
 
-            // Photos (compact 4-tile preview in ALL + full gallery in MOTHER AI tab)
             const images = Array.isArray(data.images) ? data.images : [];
-            if (images.length > 0) {
-                allPhotosWrap.classList.remove('hidden');
-                renderPhotoGrid(allPhotosGrid, images, 4);
+            const hasAllPhotos = renderPhotoGrid(allPhotosGrid, 'allPhotosPreview', images, 4);
+            const hasDeepPhotos = renderPhotoGrid(deepPhotosGrid, 'deepDivePhotosCard', images, 8);
 
-                deepPhotosCard.classList.remove('hidden');
+            allPhotosWrap.classList.toggle('hidden', !hasAllPhotos);
+            deepPhotosCard.classList.toggle('hidden', !hasDeepPhotos);
+            if (hasDeepPhotos) {
                 deepPhotoCount.textContent = images.length + ' IMAGE(S)';
-                renderPhotoGrid(deepPhotosGrid, images, 8);
-            } else {
-                allPhotosWrap.classList.add('hidden');
-                deepPhotosCard.classList.add('hidden');
             }
 
-            // Cited sources list in MOTHER AI tab
             if (web2Results.length > 0) {
                 deepSrcCard.classList.remove('hidden');
                 deepSrcList.innerHTML = web2Results.slice(0, 6).map((r, i) => {
@@ -865,7 +947,6 @@
                 deepSrcCard.classList.add('hidden');
             }
 
-            // Value Appraisal (for unminted FNS domain candidates)
             const needsValuation = !fnsState.isMinted && fnsState.isDomainCandidate;
             if (needsValuation && data.valuation) {
                 valCard.classList.remove('hidden');
@@ -907,6 +988,7 @@
         }
 
         function showLoadingSkeletons() {
+            document.getElementById('crashBanner').classList.add('hidden');
             document.getElementById('allPhotosPreview').classList.add('hidden');
             document.getElementById('openDeepDiveWrap').classList.add('hidden');
             document.getElementById('deepDivePhotosCard').classList.add('hidden');
@@ -941,7 +1023,7 @@
             `;
         }
 
-        // ── MAIN ORCHESTRATOR (RENDER CLOUD AISA GATEWAY) ──────────
+        // ── MAIN ORCHESTRATOR ──────────────────────────────────────
         async function runHybridSearch(query, forceRefresh = false) {
             const trimmed = (query || '').trim();
             if (!trimmed) return;
@@ -951,9 +1033,11 @@
             if (!isInDashboard) {
                 document.getElementById('standaloneSearchInput').value = trimmed;
             }
-            if (isInDashboard && typeof window.parent.setOmnibarQuery === 'function') {
-                window.parent.setOmnibarQuery(trimmed);
-            }
+            try {
+                if (isInDashboard && window.parent && typeof window.parent.setOmnibarQuery === 'function') {
+                    window.parent.setOmnibarQuery(trimmed);
+                }
+            } catch {}
 
             const t0 = performance.now();
             const hasSpaces = /\s/.test(trimmed);
@@ -965,16 +1049,14 @@
             document.getElementById('aiStatusTag').textContent = forceRefresh ? 'REFRESHING VIA AISA...' : 'QUERYING CLOUD GATEWAY...';
             document.getElementById('aiStatusTag').style.color = 'var(--muted)';
 
-            // Step 1: Resolve FNS on-chain first
             const fnsState = await checkFnsContract(trimmed);
             currentFnsState = fnsState;
             renderFnsPanel(fnsState);
 
             const evaluateFns = !fnsState.isMinted && fnsState.isDomainCandidate;
 
-            // Step 2: Query Render AIsa Cloud Gateway with full FNS context + images enabled
             try {
-                const res = await fetch(OVERMIND_API + '/api/aisa/search', {
+                const res = await fetchWithTimeout(OVERMIND_API + '/api/aisa/search', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -988,13 +1070,11 @@
                             owner: fnsState.owner,
                             spatialURI: fnsState.spatialURI
                         }
-                    }),
-                    signal: AbortSignal.timeout(45000)
-                });
+                    })
+                }, 60000);
 
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
-                currentSearchPayload = data;
 
                 const web2Results = Array.isArray(data.web2Results)
                     ? data.web2Results
@@ -1038,7 +1118,7 @@
             const clean = (q || '').trim();
             if (!clean) return;
             const newUrl = 'search.html?q=' + encodeURIComponent(clean);
-            window.history.replaceState({}, '', newUrl);
+            try { window.history.replaceState({}, '', newUrl); } catch {}
             switchTab('all');
             runHybridSearch(clean, false);
         }

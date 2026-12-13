@@ -377,7 +377,7 @@
         });
         omnibarGoBtn.addEventListener('click', triggerOmnibarSearch);
 
-        // ── MOTHER AI COMMAND DRAWER (RENDER AISA GATEWAY) ─────────
+        // ── MOTHER AI COMMAND DRAWER (RENDER CLOUD GATEWAY) ────────
         let aiPanelOpen = false;
 
         function toggleAIPanel() {
@@ -411,7 +411,7 @@
             }
 
             if (lower === 'help' || lower === '?') {
-                aiLog('[COMMANDS]\n  search <query>   — open Web2 + Web3 results page\n  resolve <name>   — check FNS contract on Sepolia (supports dots)\n  clear            — clear terminal\n  <any question>   — ask Mother AI directly via AIsa', 'sys');
+                aiLog('[COMMANDS]\n  search <query>   — open Web2 + Web3 results page\n  resolve <name>   — check FNS contract on Sepolia (supports dots)\n  clear            — clear terminal\n  <any question>   — ask Mother AI directly', 'sys');
                 return;
             }
 
@@ -440,7 +440,6 @@
                 return;
             }
 
-            // Default: ask Mother AI via Render AIsa Gateway (uses saved Q&A cache when available)
             aiLog('[MOTHER AI × AISA] THINKING...', 'sys');
             try {
                 const res = await fetch(OVERMIND_API + '/api/aisa/mother', {
@@ -471,37 +470,19 @@
 
         aiLog('[MOTHER AI] AISA CLOUD GATEWAY READY. TYPE ANY QUESTION, "search <query>", OR "resolve <name>".', 'sys');
 
-        // ── THEME SYNC ENGINE ──────────────────────────────────────
+        // ── INDEPENDENT DASHBOARD THEME ENGINE (NO SYNC WITH HUB/CHILD PAGES) ──
         const dashThemeBtn = document.getElementById('dashboardThemeBtn');
 
         function applyDashboardTheme(isLight) {
             document.body.classList.toggle('light-mode', isLight);
-            const newTheme = isLight ? 'light' : 'dark';
             dashThemeBtn.textContent = isLight ? '[ DARK MODE ]' : '[ LIGHT MODE ]';
-            localStorage.setItem('bom_theme', newTheme);
-            if (contentFrame && contentFrame.contentWindow) {
-                contentFrame.contentWindow.postMessage({ type: 'SYNC_THEME', theme: newTheme }, '*');
-            }
+            localStorage.setItem('bom_theme_dashboard', isLight ? 'light' : 'dark');
         }
 
-        applyDashboardTheme(localStorage.getItem('bom_theme') === 'light');
+        applyDashboardTheme(localStorage.getItem('bom_theme_dashboard') === 'light');
 
         dashThemeBtn.addEventListener('click', () => {
             applyDashboardTheme(!document.body.classList.contains('light-mode'));
-        });
-
-        window.toggleThemeFromChild = function(isLight) {
-            applyDashboardTheme(Boolean(isLight));
-        };
-
-        window.addEventListener('message', (event) => {
-            if (!event.data) return;
-            if (event.data.type === 'SYNC_THEME') {
-                const isLight = (event.data.theme === 'light');
-                document.body.classList.toggle('light-mode', isLight);
-                dashThemeBtn.textContent = isLight ? '[ DARK MODE ]' : '[ LIGHT MODE ]';
-                localStorage.setItem('bom_theme', event.data.theme);
-            }
         });
 
         checkAisaCloudHealth();

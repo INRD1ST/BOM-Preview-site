@@ -4,8 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BOM Search | Web2 × Web3 Hybrid Results</title>
-    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
-    <script src="[https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js](https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js)"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.11.1/dist/ethers.umd.min.js"></script>
+    <script>
+        if (typeof ethers === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"><\/script>');
+        }
+    </script>
     <style>
         @import url('[https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&display=swap](https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&display=swap)');
 
@@ -34,6 +39,27 @@
         }
 
         * { box-sizing: border-box; }
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .flex-wrap { flex-wrap: wrap; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-3 { gap: 0.75rem; }
+        .gap-6 { gap: 1.5rem; }
+        .space-y-3 > * + * { margin-top: 0.75rem; }
+        .space-y-4 > * + * { margin-top: 1rem; }
+        .space-y-5 > * + * { margin-top: 1.25rem; }
+        .p-5 { padding: 1.25rem; }
+        .w-full { width: 100%; }
+        .max-w-7xl { max-width: 80rem; margin-left: auto; margin-right: auto; }
+        @media (min-width: 1024px) {
+            #resultsGrid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+            #web2Column.lg\:col-span-8 { grid-column: span 8 / span 8; }
+            #web3Column.lg\:col-span-4 { grid-column: span 4 / span 4; }
+            #web2Column.lg\:col-span-12, #web3Column.lg\:col-span-12 { grid-column: span 12 / span 12; }
+        }
         ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
         html, body { scrollbar-width: none !important; -ms-overflow-style: none !important; }
 
@@ -1074,7 +1100,7 @@
                 }, 60000);
 
                 const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+                if (!res.ok) throw new Error((data.error || ('HTTP ' + res.status)) + ' [' + res.url + ']');
 
                 const web2Results = Array.isArray(data.web2Results)
                     ? data.web2Results

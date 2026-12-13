@@ -364,6 +364,7 @@
 
         function triggerOmnibarSearch() {
             const clean = omnibar.value.replace(STATUS_TAG_RE, '').trim();
+            omnibar.blur();
             if (clean) {
                 omnibar.value = clean;
                 resolveAndLoad(clean);
@@ -465,6 +466,7 @@
             if (e.key !== 'Enter') return;
             const v = this.value.trim();
             this.value = '';
+            this.blur();
             if (v) processAICommand(v);
         });
 

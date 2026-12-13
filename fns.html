@@ -10,7 +10,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Orbitron:wght@700;900&display=swap');
-        
+
         :root {
             --bg-dark: #050505;
             --header-bg: #000000;
@@ -32,7 +32,7 @@
         body.light-mode #emptyRoutingWarning {
             background-color: #fef3c7 !important;
             border-color: #d97706 !important;
-            color: #92400e !important; 
+            color: #92400e !important;
         }
 
         /* ═══ INVISIBLE SCROLLBARS ═══ */
@@ -53,13 +53,13 @@
 
         .omni-bg {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
-            background-image: 
+            background-image:
                 linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
             background-size: 40px 40px;
         }
         body.light-mode .omni-bg {
-            background-image: 
+            background-image:
                 linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
         }
@@ -75,17 +75,16 @@
             transition: background 0.5s, border-color 0.5s;
         }
 
-        /* ═══ ORIGINAL DESKTOP SIZES RESTORED ═══ */
         .input-dark {
             background: var(--bg-dark);
             border: 1px solid var(--border-color);
             color: var(--accent-main);
             border-radius: 0px;
-            padding: 12px; /* Desktop Padding */
+            padding: 12px;
             width: 100%;
             transition: 0.3s;
             font-family: 'JetBrains Mono', monospace;
-            font-size: 13px; /* Desktop Font Size */
+            font-size: 13px;
         }
         .input-dark:focus {
             outline: none;
@@ -96,7 +95,7 @@
             box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
         }
         .input-dark::placeholder {
-            font-size: 11px; /* Desktop Placeholder */
+            font-size: 11px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             color: var(--accent-muted);
@@ -107,7 +106,7 @@
             background: var(--accent-main);
             color: var(--bg-dark);
             font-weight: 800;
-            padding: 12px 24px; /* Desktop Padding */
+            padding: 12px 24px;
             border-radius: 0px;
             transition: 0.3s;
             cursor: pointer;
@@ -115,7 +114,7 @@
             letter-spacing: 1px;
             border: 1px solid var(--accent-main);
             font-family: 'JetBrains Mono', monospace;
-            font-size: 11px; /* Desktop Font Size */
+            font-size: 11px;
             text-transform: uppercase;
         }
         .btn-primary:hover {
@@ -123,6 +122,11 @@
             color: var(--accent-main);
             box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
             transform: translateY(-1px);
+        }
+        .btn-primary:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
         }
 
         .btn-secondary {
@@ -172,13 +176,13 @@
 
         /* ═══ FNS TERMINAL MOBILE OVERHAUL ══════════════════════ */
         @media (max-width: 768px) {
-            html, body { 
-                height: 100% !important; 
-                overflow-y: auto !important; 
-                overflow-x: hidden !important; 
-                -webkit-overflow-scrolling: touch; 
+            html, body {
+                height: 100% !important;
+                overflow-y: auto !important;
+                overflow-x: hidden !important;
+                -webkit-overflow-scrolling: touch;
             }
-            
+
             header {
                 width: calc(100% - 30px) !important;
                 margin: 15px auto 0 auto !important;
@@ -186,45 +190,44 @@
                 border-radius: 0px !important;
             }
 
-            #workspace { 
-                flex-direction: column !important; 
-                padding: 15px !important; 
-                padding-bottom: 100px !important; 
-                gap: 20px !important; 
+            #workspace {
+                flex-direction: column !important;
+                padding: 15px !important;
+                padding-bottom: 100px !important;
+                gap: 20px !important;
                 overflow: visible !important;
                 height: auto !important;
             }
-            
+
             .flex-1.flex.flex-col.gap-6.overflow-y-auto.pr-2 {
                 overflow: visible !important;
                 padding-right: 0 !important;
             }
 
             .w-96 { width: 100% !important; flex-shrink: 1 !important; }
-            
+
             .terminal-box { height: 140px !important; }
-            
+
             #btnMint, #btnUpdate { width: 100% !important; justify-content: center; }
-            
-            /* 🔥 MOBILE-ONLY COMPRESSION (Leaves Desktop Huge) */
+
             .input-dark { padding: 10px 12px !important; font-size: 12px !important; }
             .input-dark::placeholder { font-size: 10px !important; }
             .btn-primary { padding: 10px 16px !important; font-size: 10px !important; }
         }
     </style>
 
-    <!-- ═══ BOM OVERMIND INTEGRATION ═══════════════════════════ -->
+    <!-- ═══ BOM OVERMIND INTEGRATION (RENDER FIRST) ═══════════ -->
     <script>
         const OVERMIND_NODES = [
-            'https://web-production-d64b0.up.railway.app',
-            'https://bom-overmind-backend.onrender.com'
+            'https://bom-overmind-backend.onrender.com',
+            'https://web-production-d64b0.up.railway.app'
         ];
         let OVERMIND_API = null;
 
         async function initOvermind() {
             for (const node of OVERMIND_NODES) {
                 try {
-                    const r = await fetch(node + '/api/health', { signal: AbortSignal.timeout(3000) });
+                    const r = await fetch(node + '/api/health', { signal: AbortSignal.timeout(15000) });
                     if (r.ok) { OVERMIND_API = node; return node; }
                 } catch {}
             }
@@ -236,17 +239,7 @@
             if (!OVERMIND_API) await initOvermind();
             if (!OVERMIND_API) return null;
             try {
-                const r = await fetch(`${OVERMIND_API}/api/resolve/${encodeURIComponent(namespace)}`, { signal: AbortSignal.timeout(4000) });
-                if (r.ok) return r.json();
-            } catch {}
-            return null;
-        }
-
-        async function overmindSearch(query) {
-            if (!OVERMIND_API) await initOvermind();
-            if (!OVERMIND_API) return null;
-            try {
-                const r = await fetch(`${OVERMIND_API}/api/search?q=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(4000) });
+                const r = await fetch(`${OVERMIND_API}/api/resolve/${encodeURIComponent(namespace)}`, { signal: AbortSignal.timeout(6000) });
                 if (r.ok) return r.json();
             } catch {}
             return null;
@@ -256,45 +249,41 @@
             if (!OVERMIND_API) await initOvermind();
             if (!OVERMIND_API) return null;
             try {
-                const r = await fetch(`${OVERMIND_API}/api/health`, { signal: AbortSignal.timeout(3000) });
+                const r = await fetch(`${OVERMIND_API}/api/health`, { signal: AbortSignal.timeout(6000) });
                 if (r.ok) return r.json();
             } catch {}
             return null;
         }
-
-        initOvermind();
     </script>
 </head>
 <body>
 
     <div class="omni-bg"></div>
 
-   <header class="border md:border-t-0 md:border-l-0 md:border-r-0 md:border-b border-[var(--border-color)] shrink-0 glass-panel grid grid-cols-2 md:flex md:items-center md:justify-between p-3 md:px-8 md:h-16 gap-y-3 gap-x-2 z-10 relative">
-        
+    <header class="border md:border-t-0 md:border-l-0 md:border-r-0 md:border-b border-[var(--border-color)] shrink-0 glass-panel grid grid-cols-2 md:flex md:items-center md:justify-between p-3 md:px-8 md:h-16 gap-y-3 gap-x-2 z-10 relative">
+
         <div class="flex items-center gap-2 md:gap-4 col-span-1 justify-start">
-            <!-- Mobile text-base, Desktop locked at md:text-lg -->
             <h1 class="text-base md:text-lg font-black orbitron tracking-widest text-[var(--accent-main)]">BOM FNS</h1>
-            <div class="text-[10px] md:text-[10px] text-[var(--accent-muted)] border border-[var(--border-color)] px-2 py-0.5 font-bold">[ CORE ]</div>
+            <div class="text-[10px] text-[var(--accent-muted)] border border-[var(--border-color)] px-2 py-0.5 font-bold">[ CORE ]</div>
         </div>
-        
+
         <div class="flex items-center justify-end gap-2 md:gap-3 col-span-1 md:order-last">
             <div id="walletStatus" class="text-[10px] md:text-xs text-[var(--accent-muted)] font-bold truncate max-w-[80px] md:max-w-none">DISCONNECTED</div>
             <button id="btnConnect" onclick="connectWallet()" class="btn-primary py-1.5 px-2 md:py-1.5 md:px-3 text-[9px] md:text-[11px]">CONNECT</button>
         </div>
 
-        <div class="flex items-center justify-start md:justify-end gap-3 md:gap-6 col-span-2 md:col-span-1">
-            <!-- Mobile increased to px-3 py-1.5, Desktop locked at md:px-2 md:py-1 -->
-            <a href="mother-ai.html" class="btn-secondary text-[10px] md:text-[10px] px-3 py-1.5 md:px-2 md:py-1 inline-flex font-bold">[ MOTHER AI ]</a>
-            <button id="themeToggle" onclick="toggleTheme()" class="btn-secondary text-[10px] md:text-[10px] px-3 py-1.5 md:px-2 md:py-1 inline-flex font-bold">[ THEME ]</button>
+        <div class="flex items-center justify-start md:justify-end gap-3 md:gap-4 col-span-2 md:col-span-1">
+            <a href="mother-ai.html" class="btn-secondary text-[10px] px-3 py-1.5 md:px-2 md:py-1 inline-flex font-bold">[ MOTHER AI ]</a>
+            <button id="themeToggle" onclick="toggleTheme()" class="btn-secondary text-[10px] px-3 py-1.5 md:px-2 md:py-1 inline-flex font-bold">[ THEME ]</button>
         </div>
-        
+
     </header>
 
     <div id="workspace" class="flex flex-1 p-8 gap-8 max-w-7xl mx-auto w-full overflow-hidden">
-        
+
         <!-- LEFT: Operations Panel -->
         <div class="flex-1 flex flex-col gap-6 overflow-y-auto pr-2">
-            
+
             <!-- Minting Panel -->
             <div class="glass-panel p-6">
                 <div class="flex justify-between items-center mb-6">
@@ -319,7 +308,7 @@
             <div class="glass-panel p-6">
                 <div class="flex justify-between items-center mb-6">
                     <h2 class="text-xs font-bold uppercase tracking-widest flex items-center gap-2">
-                        <span class="text-[var(--accent-muted)]">[ 02 ]</span> RESOLVE & EDIT ROUTING
+                        <span class="text-[var(--accent-muted)]">[ 02 ]</span> RESOLVE &amp; EDIT ROUTING
                     </h2>
                 </div>
                 <div class="flex gap-2 md:gap-4 mb-4">
@@ -334,7 +323,7 @@
 
                     <div class="text-[10px] text-[var(--accent-muted)] mb-1 uppercase font-bold tracking-widest">Owner Address:</div>
                     <div class="text-xs text-[var(--accent-main)] mono mb-4 break-all" id="resOwner">0x...</div>
-                    
+
                     <div class="text-[10px] text-[var(--accent-muted)] mb-1 uppercase font-bold tracking-widest">Current Spatial URI:</div>
                     <div class="text-xs text-[var(--accent-main)] mono mb-4 break-all" id="resURI">ipfs://...</div>
 
@@ -376,6 +365,10 @@
                         <span class="text-[11px] font-bold flex items-center gap-2"><span class="pulse-dot"></span> SYNCED</span>
                     </div>
                     <div class="flex justify-between items-center border-b border-[var(--border-color)] pb-2">
+                        <span class="text-[11px] text-[var(--accent-muted)]">OVERMIND NODE</span>
+                        <span class="text-[11px] font-bold mono" data-overmind-status>CHECKING...</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-[var(--border-color)] pb-2">
                         <span class="text-[11px] text-[var(--accent-muted)]">TARGET RPC</span>
                         <span class="text-[11px] mono">SEPOLIA</span>
                     </div>
@@ -391,136 +384,55 @@
                     <span class="text-[var(--accent-muted)]">[ LOG ]</span> OUTPUT STREAM
                 </h2>
                 <div class="terminal-box flex-1" id="terminal">
-                    <div>> FNS Engine Initialized.</div>
-                    <div>> Awaiting Web3 Authentication...</div>
+                    <div>&gt; FNS Engine Initialized.</div>
+                    <div>&gt; Sepolia Read-Only RPC Active. Connect wallet to mint or update.</div>
                 </div>
             </div>
         </div>
 
     </div>
 
-    <!-- WE USE TYPE="MODULE" TO PULL WALLETCONNECT EXTERNALLY -->
-    <script type="module">
-        import { createWeb3Modal, defaultConfig } from 'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
-
-        // 1. YOUR WALLETCONNECT CLOUD ID (Get this free at cloud.walletconnect.com)
-        const projectId = 'd65d88be7db5eea531c3155b49449719'; 
-
-        // 2. DEFINE BOM TESTNET (Sepolia)
-        const sepolia = {
-            chainId: 11155111,
-            name: 'Sepolia Testnet',
-            currency: 'ETH',
-            explorerUrl: 'https://sepolia.etherscan.io',
-            rpcUrl: 'https://rpc.sepolia.org'
-        }
-
-        // 3. DAPP METADATA
-        const metadata = {
-            name: 'BOM Protocol FNS',
-            description: 'Fluid Naming System Terminal',
-            url: window.location.origin, 
-            icons: [window.location.origin + '/icon.png']
-        }
-
-        // 4. ACCOUNT ABSTRACTION & WALLET CONFIG
-        const ethersConfig = defaultConfig({
-            metadata,
-            enableEIP6963: true,  // Automatically finds browser extensions
-            enableInjected: true, // Standard MetaMask hook
-            enableCoinbase: true,
-            auth: {
-                email: true, // 🔥 THIS ENABLES WALLET-LESS EMAIL LOGIN!
-                showWallets: true,
-                walletFeatures: true
-            }
-        });
-
-        // 5. INITIALIZE THE MODAL WITH BOM OS THEME
-        const modal = createWeb3Modal({
-            ethersConfig,
-            chains: [sepolia],
-            projectId,
-            themeMode: 'dark',
-            themeVariables: {
-                '--w3m-accent': '#ffffff', // Makes the modal buttons match your white accent
-                '--w3m-font-family': 'JetBrains Mono, monospace',
-                '--w3m-border-radius-master': '0px' // Brutalist square corners
-            }
-        });
-
-        // 6. OVERRIDE YOUR HTML BUTTON TO OPEN THE MODAL
-        window.connectWallet = () => {
-            modal.open();
-        };
-
-        // 7. LISTEN FOR SUCCESSFUL CONNECTIONS
-        modal.subscribeProvider(async (state) => {
-            if (state.isConnected) {
-                try {
-                    // Grab the secure connection from WalletConnect
-                    const walletProvider = modal.getWalletProvider();
-                    
-                    // Hook it into your existing Ethers v6 global variables
-                    window.provider = new ethers.BrowserProvider(walletProvider);
-                    window.signer = await window.provider.getSigner();
-                    window.walletAddress = await window.signer.getAddress();
-                    
-                    // Update your FNS UI
-                    document.getElementById('walletStatus').innerText = `${window.walletAddress.substring(0,6)}...${window.walletAddress.substring(38)}`;
-                    document.getElementById('btnConnect').style.display = 'none';
-
-                    if (typeof logTerminal === "function") {
-                        logTerminal(`Auth Success: ${window.walletAddress}`);
-                    }
-
-                    // Boot up the contracts
-                    window.readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.provider);
-                    window.writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.signer);
-                    
-                    // Load their domains
-                    if (typeof fetchPortfolio === "function") window.fetchPortfolio();
-                    
-                } catch (err) {
-                    console.error("Setup Error:", err);
-                }
-            } else {
-                // If they disconnect, reset the UI
-                document.getElementById('walletStatus').innerText = "DISCONNECTED";
-                document.getElementById('btnConnect').style.display = 'inline-block';
-            }
-        });
-    </script>
-
     <script>
         // ═══ PERSISTENT THEME ENGINE ═════════════════════════════
         let isLight = localStorage.getItem('bom_theme') === 'light';
-        
-        if (window.location.search.includes('theme=light') || (window.parent && window.parent.location.search && window.parent.location.search.includes('theme=light'))) {
-            isLight = true;
+
+        try {
+            if (window.location.search.includes('theme=light') || (window.parent && window.parent.location.search && window.parent.location.search.includes('theme=light'))) {
+                isLight = true;
+            }
+        } catch (e) {}
+
+        function applyFnsTheme(light) {
+            isLight = Boolean(light);
+            document.body.classList.toggle('light-mode', isLight);
+            const themeBtn = document.getElementById('themeToggle');
+            if (themeBtn) themeBtn.innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
         }
 
-        if (isLight) {
-            document.body.classList.add('light-mode');
-            const themeBtn = document.getElementById('themeToggle');
-            if (themeBtn) themeBtn.innerText = "[ DARK MODE ]";
-        }
+        applyFnsTheme(isLight);
 
         function toggleTheme() {
-            isLight = !isLight;
-            document.body.classList.toggle('light-mode');
+            applyFnsTheme(!isLight);
             const currentTheme = isLight ? 'light' : 'dark';
-            document.getElementById('themeToggle').innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
             localStorage.setItem('bom_theme', currentTheme);
-            
             try {
                 if (window.parent && window.parent.toggleThemeFromChild) {
                     window.parent.toggleThemeFromChild(isLight);
                 }
-            } catch(e) {}
+            } catch (e) {}
         }
 
-        const CONTRACT_ADDRESS = "0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff"; 
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'SYNC_THEME') {
+                applyFnsTheme(event.data.theme === 'light');
+            }
+        });
+
+        // ═══ CONTRACT & SHARED WALLET STATE ══════════════════════
+        const SEPOLIA_CHAIN_ID  = 11155111;
+        const SEPOLIA_CHAIN_HEX = "0xaa36a7";
+        const SEPOLIA_RPC       = "https://ethereum-sepolia-rpc.publicnode.com";
+        const CONTRACT_ADDRESS  = "0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff";
         const CONTRACT_ABI = [
             "function registerFNS(string targetString, string spatialURI) public",
             "function updateSpatialURI(string targetString, string newSpatialURI) public",
@@ -528,44 +440,153 @@
             "function getUserDomains(address user) public view returns (string[] memory)"
         ];
 
-        let provider, signer, walletAddress, readContract, writeContract;
+        window.publicProvider    = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+        window.provider          = null;
+        window.signer            = null;
+        window.walletAddress     = null;
+        window.readContract      = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
+        window.writeContract     = null;
+        window.web3Modal         = null;
+        window.isActivatingWallet = false;
 
-        // URL Parsing and DELAYED Auto-Connect
-        window.addEventListener('DOMContentLoaded', () => { setTimeout(bootOvermindTelemetry, 1500); });
-        
-        window.addEventListener('DOMContentLoaded', () => {
-            if (window.location.search.includes('theme=light') || (window.parent && window.parent.location.search && window.parent.location.search.includes('theme=light'))) {
-                isLight = true;
-                document.body.classList.add('light-mode');
-                const themeBtn = document.getElementById('themeToggle');
-                if (themeBtn) themeBtn.innerText = "[ DARK MODE ]";
+        function escHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function logTerminal(msg) {
+            const t = document.getElementById('terminal');
+            if (!t) return;
+            const row = document.createElement('div');
+            row.textContent = '> ' + msg;
+            t.appendChild(row);
+            t.scrollTop = t.scrollHeight;
+        }
+
+        function openInSearch(domain) {
+            const target = 'search.html?q=' + encodeURIComponent(domain);
+            if (window.parent && window.parent !== window && typeof window.parent.launchApp === 'function') {
+                window.parent.launchApp(target);
+            } else {
+                window.location.href = target;
             }
+        }
+
+        async function ensureSepolia(rawProvider) {
+            if (!rawProvider || typeof rawProvider.request !== 'function') return;
+            const currentChainHex = await rawProvider.request({ method: 'eth_chainId' });
+            if (Number(currentChainHex) === SEPOLIA_CHAIN_ID) return;
+
+            logTerminal("Switching wallet to Sepolia...");
+            try {
+                await rawProvider.request({
+                    method: 'wallet_switchEthereumChain',
+                    params: [{ chainId: SEPOLIA_CHAIN_HEX }]
+                });
+            } catch (switchErr) {
+                if (switchErr.code === 4902) {
+                    await rawProvider.request({
+                        method: 'wallet_addEthereumChain',
+                        params: [{
+                            chainId: SEPOLIA_CHAIN_HEX,
+                            chainName: 'Sepolia Testnet',
+                            nativeCurrency: { name: 'Sepolia ETH', symbol: 'ETH', decimals: 18 },
+                            rpcUrls: [SEPOLIA_RPC],
+                            blockExplorerUrls: ['https://sepolia.etherscan.io']
+                        }]
+                    });
+                } else {
+                    throw switchErr;
+                }
+            }
+        }
+
+        window.activateWallet = async function(rawProvider) {
+            if (window.isActivatingWallet) return;
+            window.isActivatingWallet = true;
+            try {
+                await ensureSepolia(rawProvider);
+
+                const nextProvider = new ethers.BrowserProvider(rawProvider);
+                const nextSigner   = await nextProvider.getSigner();
+                const nextAddress  = await nextSigner.getAddress();
+
+                if (nextAddress === window.walletAddress && window.writeContract) return;
+
+                window.provider      = nextProvider;
+                window.signer        = nextSigner;
+                window.walletAddress = nextAddress;
+                window.readContract  = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
+                window.writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, nextSigner);
+
+                localStorage.setItem('bom_active_wallet', nextAddress);
+                document.getElementById('walletStatus').innerText =
+                    `${nextAddress.substring(0, 6)}...${nextAddress.substring(38)}`;
+                const btn = document.getElementById('btnConnect');
+                btn.innerText = 'WALLET';
+                btn.style.display = 'inline-block';
+
+                logTerminal(`Auth Success: ${nextAddress}`);
+                logTerminal('Contracts Ready (Sepolia).');
+                fetchPortfolio();
+            } catch (err) {
+                console.error("Setup Error:", err);
+                logTerminal(`Wallet Error: ${err.shortMessage || err.message || err}`);
+            } finally {
+                window.isActivatingWallet = false;
+            }
+        };
+
+        window.connectWallet = async function() {
+            if (window.web3Modal) {
+                try {
+                    await window.web3Modal.open();
+                    return;
+                } catch (err) {
+                    logTerminal(`Modal error: ${err.message || err}. Trying browser wallet...`);
+                }
+            }
+
+            if (window.ethereum) {
+                try {
+                    await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    await window.activateWallet(window.ethereum);
+                } catch (err) {
+                    logTerminal(`Connect cancelled: ${err.shortMessage || err.message || err}`);
+                }
+            } else {
+                logTerminal('No wallet detected. Open over HTTPS or inside MetaMask browser.');
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(bootOvermindTelemetry, 800);
 
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.has('mint')) {
                 const mintVal = urlParams.get('mint');
                 document.getElementById('mintName').value = mintVal;
-                logTerminal(`> Auto-loaded unclaimed namespace: '${mintVal}'`);
+                logTerminal(`Auto-loaded unclaimed namespace: '${mintVal}'`);
             }
             if (urlParams.has('resolve')) {
                 const resolveVal = urlParams.get('resolve');
                 document.getElementById('resolveName').value = resolveVal;
-                logTerminal(`> Auto-loaded unrouted namespace: '${resolveVal}'`);
-                
-                // We keep the auto-resolve execution if they passed a parameter!
-                setTimeout(() => {
-                    if (typeof executeResolve === "function") executeResolve();
-                }, 500);
+                logTerminal(`Auto-loaded namespace: '${resolveVal}'`);
+                setTimeout(() => executeResolve(), 300);
             }
         });
 
         async function fetchPortfolio() {
-            if (!readContract || !walletAddress) return;
+            if (!window.readContract || !window.walletAddress) return;
             const listEl = document.getElementById('portfolioList');
             listEl.innerHTML = '<div class="text-xs text-[var(--accent-muted)] animate-pulse mono">Querying ledger for owned names...</div>';
 
             try {
-                const domains = await readContract.getUserDomains(walletAddress);
+                const domains = await window.readContract.getUserDomains(window.walletAddress);
                 listEl.innerHTML = '';
 
                 if (domains.length === 0) {
@@ -575,86 +596,92 @@
 
                 domains.forEach(domain => {
                     const row = document.createElement('div');
-                    row.className = 'flex justify-between items-center bg-black/30 border border-[var(--border-color)] p-2 text-xs mono';
+                    row.className = 'flex justify-between items-center bg-black/30 border border-[var(--border-color)] p-2 text-xs mono gap-2';
                     row.innerHTML = `
-                        <span class="text-[var(--accent-main)] font-bold">${domain}</span>
-                        <button onclick="document.getElementById('resolveName').value='${domain}'; executeResolve();" class="text-[9px] text-[var(--accent-muted)] hover:text-[var(--accent-main)] underline uppercase">Manage</button>
+                        <span class="text-[var(--accent-main)] font-bold truncate">${escHtml(domain)}</span>
+                        <div class="flex gap-3 shrink-0">
+                            <button data-domain="${escHtml(domain)}" onclick="openInSearch(this.dataset.domain)" class="text-[9px] text-[var(--accent-muted)] hover:text-[var(--accent-main)] underline uppercase cursor-pointer bg-transparent border-none">Search</button>
+                            <button data-domain="${escHtml(domain)}" onclick="document.getElementById('resolveName').value=this.dataset.domain; executeResolve();" class="text-[9px] text-[var(--accent-muted)] hover:text-[var(--accent-main)] underline uppercase cursor-pointer bg-transparent border-none">Manage</button>
+                        </div>
                     `;
                     listEl.appendChild(row);
                 });
             } catch (err) {
                 listEl.innerHTML = '<div class="text-xs text-red-500 mono">Failed to load portfolio.</div>';
+                logTerminal(`Portfolio Error: ${err.shortMessage || err.message}`);
             }
         }
 
         async function executeMint() {
-            if (!writeContract) return logTerminal("Connect wallet first.");
+            if (!window.writeContract) return logTerminal("Connect wallet first.");
             const rawName = document.getElementById('mintName').value.trim().toLowerCase();
-            const uri = document.getElementById('mintURI').value.trim();
-            const btn = document.getElementById('btnMint');
+            const uri     = document.getElementById('mintURI').value.trim();
+            const btn     = document.getElementById('btnMint');
 
             if (!rawName) return logTerminal("Error: Target string required.");
 
             if (rawName.startsWith('.') || rawName.endsWith('.')) {
-                logTerminal("> ERROR: Namespace cannot start or end with a dot.");
-                return;
-            }
-            
-            if (!/^[a-z0-9.\-]+$/.test(rawName)) {
-                logTerminal("> ERROR: Invalid characters. Only a-z, 0-9, hyphens, and dots are permitted.");
+                logTerminal("ERROR: Namespace cannot start or end with a dot.");
                 return;
             }
 
-            const name = rawName;
-            
+            if (!/^[a-z0-9.\-]+$/.test(rawName)) {
+                logTerminal("ERROR: Invalid characters. Only a-z, 0-9, hyphens, and dots are permitted.");
+                return;
+            }
+
             btn.disabled = true; btn.innerText = "MINTING...";
-            logTerminal(`Initiating Keccak-256 hash for '${name}'...`);
+            logTerminal(`Initiating Keccak-256 hash for '${rawName}'...`);
 
             try {
-                const tx = await writeContract.registerFNS(name, uri);
-                logTerminal(`> TX Sent: ${tx.hash.substring(0,15)}... Mining...`);
+                const tx = await window.writeContract.registerFNS(rawName, uri);
+                logTerminal(`TX Sent: ${tx.hash.substring(0, 15)}... Mining...`);
                 await tx.wait();
-                logTerminal(`> SUCCESS: '${name}' secured on ledger.`);
+                logTerminal(`SUCCESS: '${rawName}' secured on ledger.`);
                 document.getElementById('mintName').value = '';
                 document.getElementById('mintURI').value = '';
                 await fetchPortfolio();
             } catch (err) {
-                logTerminal(`> ERROR: ${err.reason || "Execution failed."}`);
+                logTerminal(`ERROR: ${err.reason || err.shortMessage || err.message || "Execution failed."}`);
             }
             btn.disabled = false; btn.innerText = "INITIATE REGISTRATION";
         }
 
         async function executeResolve() {
-            if (!readContract) return logTerminal("Connect wallet first.");
+            if (!window.readContract) return logTerminal("RPC not ready.");
             const name = document.getElementById('resolveName').value.trim().toLowerCase();
             if (!name) return;
 
             logTerminal(`Querying EVM for '${name}'...`);
             try {
-                const [owner, uri, isVerified] = await readContract.resolveFNS(name);
+                const [owner, uri] = await window.readContract.resolveFNS(name);
+                const resBox = document.getElementById('resolveResult');
+                resBox.querySelectorAll('.overmind-meta').forEach(el => el.remove());
+
                 if (owner === ethers.ZeroAddress) {
-                    logTerminal(`> RESULT: '${name}' is unclaimed.`);
-                    document.getElementById('resolveResult').classList.add('hidden');
+                    logTerminal(`RESULT: '${name}' is unclaimed.`);
+                    resBox.classList.add('hidden');
                 } else {
-                    logTerminal(`> RESULT: Match found for '${name}'.`);
-                    document.getElementById('resolveResult').classList.remove('hidden');
+                    logTerminal(`RESULT: Match found for '${name}'.`);
+                    resBox.classList.remove('hidden');
                     document.getElementById('resOwner').innerText = owner;
-                    
+
                     if (!uri || uri.trim() === "") {
-                    overmindResolve(name).then(data => {
-                        if (!data) return;
-                        let extra = '';
-                        if (data.businessName) extra += '<br><b>Business:</b> ' + data.businessName;
-                        if (data.category)     extra += ' &nbsp;|&nbsp; <b>Category:</b> ' + data.category;
-                        if (data.tags && data.tags.length) extra += '<br><b>Tags:</b> ' + data.tags.join(', ');
-                        if (extra) {
-                            const m = document.createElement('div');
-                            m.style.cssText = 'margin-top:10px;font-size:11px;padding:8px;background:rgba(0,163,255,0.05);border:1px solid rgba(0,163,255,0.2);border-radius:4px;';
-                            m.innerHTML = '[ OVERMIND METADATA ]' + extra;
-                            document.getElementById('resolveResult').appendChild(m);
-                        }
-                    });
-                    document.getElementById('resURI').innerText = "NULL (UNROUTED)";
+                        overmindResolve(name).then(data => {
+                            if (!data) return;
+                            let extra = '';
+                            if (data.businessName) extra += '<br><b>Business:</b> ' + escHtml(data.businessName);
+                            if (data.category)     extra += ' &nbsp;|&nbsp; <b>Category:</b> ' + escHtml(data.category);
+                            if (data.tags && data.tags.length) extra += '<br><b>Tags:</b> ' + escHtml(data.tags.join(', '));
+                            if (extra) {
+                                const m = document.createElement('div');
+                                m.className = 'overmind-meta';
+                                m.style.cssText = 'margin-top:10px;font-size:11px;padding:8px;background:rgba(0,163,255,0.05);border:1px solid rgba(0,163,255,0.2);border-radius:4px;';
+                                m.innerHTML = '[ OVERMIND METADATA ]' + extra;
+                                resBox.appendChild(m);
+                            }
+                        });
+                        document.getElementById('resURI').innerText = "NULL (UNROUTED)";
                         document.getElementById('emptyRoutingWarning').classList.remove('hidden');
                     } else {
                         document.getElementById('resURI').innerText = uri;
@@ -662,28 +689,28 @@
                     }
                 }
             } catch (err) {
-                logTerminal(`> ERROR: Resolution failed.`);
+                logTerminal(`ERROR: Resolution failed (${err.shortMessage || err.message}).`);
             }
         }
 
         async function executeUpdate() {
-            if (!writeContract) return;
+            if (!window.writeContract) return logTerminal("Connect wallet first.");
             const name = document.getElementById('resolveName').value.trim().toLowerCase();
-            const uri = document.getElementById('updateURI').value.trim();
-            const btn = document.getElementById('btnUpdate');
+            const uri  = document.getElementById('updateURI').value.trim();
+            const btn  = document.getElementById('btnUpdate');
 
             if (!uri) return;
             btn.disabled = true; btn.innerText = "UPDATING...";
 
             try {
-                const tx = await writeContract.updateSpatialURI(name, uri);
-                logTerminal(`> Updating URI... TX: ${tx.hash.substring(0,10)}...`);
+                const tx = await window.writeContract.updateSpatialURI(name, uri);
+                logTerminal(`Updating URI... TX: ${tx.hash.substring(0, 10)}...`);
                 await tx.wait();
-                logTerminal(`> SUCCESS: Routing updated.`);
+                logTerminal(`SUCCESS: Routing updated.`);
                 document.getElementById('updateURI').value = '';
                 executeResolve();
             } catch (err) {
-                logTerminal(`> ERROR: ${err.reason || "Failed."}`);
+                logTerminal(`ERROR: ${err.reason || err.shortMessage || err.message || "Failed."}`);
             }
             btn.disabled = false; btn.innerText = "UPDATE";
         }
@@ -699,11 +726,85 @@
                 if (statusEl) { statusEl.textContent = 'OFFLINE'; statusEl.style.color = '#888'; }
             }
         }
+    </script>
 
-        function logTerminal(msg) {
-            const t = document.getElementById('terminal');
-            t.innerHTML += `<div>> ${msg}</div>`;
-            t.scrollTop = t.scrollHeight;
+    <!-- WALLETCONNECT ENGINE -->
+    <script type="module">
+        try {
+            const { createWeb3Modal, defaultConfig } = await import(
+                'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
+            );
+
+            const projectId = 'd65d88be7db5eea531c3155b49449719';
+            const sepolia = {
+                chainId: 11155111,
+                name: 'Sepolia Testnet',
+                currency: 'ETH',
+                explorerUrl: 'https://sepolia.etherscan.io',
+                rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com'
+            };
+
+            const safeOrigin = window.location.origin.startsWith('http')
+                ? window.location.origin
+                : 'https://aisa.bom.ae';
+
+            const metadata = {
+                name: 'BOM Protocol FNS',
+                description: 'Fluid Naming System Terminal',
+                url: safeOrigin,
+                icons: [safeOrigin + '/icon.png']
+            };
+
+            const ethersConfig = defaultConfig({
+                metadata,
+                enableEIP6963: true,
+                enableInjected: true,
+                enableCoinbase: true,
+                auth: {
+                    email: true,
+                    showWallets: true,
+                    walletFeatures: true
+                }
+            });
+
+            const modal = createWeb3Modal({
+                ethersConfig,
+                chains: [sepolia],
+                projectId,
+                themeMode: 'dark',
+                themeVariables: {
+                    '--w3m-accent': '#ffffff',
+                    '--w3m-font-family': 'JetBrains Mono, monospace',
+                    '--w3m-border-radius-master': '0px'
+                }
+            });
+
+            window.web3Modal = modal;
+
+            modal.subscribeProvider(async (state) => {
+                if (state.isConnected) {
+                    const walletProvider = state.provider || modal.getWalletProvider();
+                    if (walletProvider) await window.activateWallet(walletProvider);
+                } else if (state.isConnected === false && window.walletAddress) {
+                    const stillConnected = typeof modal.getIsConnected === 'function' && modal.getIsConnected();
+                    if (stillConnected) return;
+
+                    window.provider      = null;
+                    window.signer        = null;
+                    window.walletAddress = null;
+                    window.writeContract = null;
+                    window.readContract  = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
+
+                    document.getElementById('walletStatus').innerText = 'DISCONNECTED';
+                    const btn = document.getElementById('btnConnect');
+                    btn.innerText = 'CONNECT';
+                    btn.style.display = 'inline-block';
+                    logTerminal('Wallet Disconnected.');
+                }
+            });
+        } catch (err) {
+            console.warn('Web3Modal CDN failed, direct MetaMask fallback active:', err);
+            logTerminal(`WalletConnect CDN failed (${err.message}). Direct wallet fallback active.`);
         }
     </script>
 </body>

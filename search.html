@@ -12,7 +12,7 @@
         }
     </script>
     <style>
-        @import url('[https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&display=swap](https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&display=swap)');
+        @import url ('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&display=swap');
 
         :root {
             --bg: #050505;
@@ -438,7 +438,7 @@
         });
 
         // ── CONSTANTS ──────────────────────────────────────────────
-        const OVERMIND_API     = "[https://bom-overmind-backend.onrender.com](https://bom-overmind-backend.onrender.com)";
+        const OVERMIND_API     = "https://bom-overmind-backend.onrender.com";
         const CONTRACT_ADDRESS = "0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff";
         const CONTRACT_ABI_2   = [
             "function resolveFNS(string targetString) view returns (address owner, string spatialURI)"
@@ -446,7 +446,7 @@
         const CONTRACT_ABI_3   = [
             "function resolveFNS(string targetString) view returns (address owner, string spatialURI, bool isVerified)"
         ];
-        const RPC_URL = "[https://ethereum-sepolia-rpc.publicnode.com](https://ethereum-sepolia-rpc.publicnode.com)";
+        const RPC_URL = "https://ethereum-sepolia-rpc.publicnode.com";
 
         let currentQuery    = "";
         let currentFnsState = null;
@@ -540,7 +540,7 @@
         }
 
         function openVaultInParent(cid) {
-            const gateway = '[https://ipfs.io/ipfs/](https://ipfs.io/ipfs/)' + String(cid || '').replace('ipfs://', '');
+            const gateway = 'https://ipfs.io/ipfs/' + String(cid || '').replace('ipfs://', '');
             try {
                 if (isInDashboard && window.parent && typeof window.parent.showVault === 'function') {
                     window.parent.showVault(cid, gateway);

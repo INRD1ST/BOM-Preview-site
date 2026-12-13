@@ -28,7 +28,7 @@
             --panel-bg: rgba(255, 255, 255, 0.9);
         }
 
-            body {
+        body {
             background-color: var(--bg-dark);
             color: var(--accent-main);
             font-family: 'JetBrains Mono', monospace;
@@ -125,6 +125,10 @@
             color: var(--bg-dark);
             border-color: var(--accent-main);
         }
+        .btn-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
 
         .channel-item { transition: all 0.2s; border-left: 2px solid transparent; cursor: pointer; }
         .channel-item:hover { background: rgba(255,255,255,0.05); }
@@ -158,7 +162,7 @@
            full-screen drawers, opened from the two buttons under the
            header, instead of just disappearing with no way back to them.
            ============================================================ */
-                    @media (max-width: 768px) {
+        @media (max-width: 768px) {
             
             /* 🔥 KILLS THE PAGE SCROLLBAR ON CHROME/SAFARI/IOS 🔥 */
             html::-webkit-scrollbar, 
@@ -180,11 +184,6 @@
                 height: 110vh !important; 
                 padding-bottom: 80px !important; 
                 overflow-y: auto !important;
-            }
-            
-            .custom-modal {
-                padding: 16px;
-                box-sizing: border-box;
             }
             
             .custom-modal {
@@ -271,7 +270,7 @@
                     <div class="text-[10px] text-[var(--accent-muted)] mb-1 uppercase font-bold">🔒 Security Challenge:</div>
                     <div id="joinChannelPrompt" class="text-xs mb-3 italic">"..."</div>
                     <input type="text" id="joinChannelAnswer" class="input-dark text-xs mb-3" placeholder="Enter security passphrase...">
-                    <button onclick="verifyAndJoinPrivate()" class="btn-primary w-full">VERIFY & DECRYPT</button>
+                    <button onclick="verifyAndJoinPrivate()" class="btn-primary w-full">VERIFY &amp; DECRYPT</button>
                 </div>
                 <button onclick="closeModals()" class="btn-secondary w-full">CLOSE</button>
             </div>
@@ -351,9 +350,12 @@
 
         <!-- CENTER PANEL: Chat Feed -->
         <div class="glass-panel flex-1 flex flex-col min-h-0">
-            <div class="p-4 border-b border-[var(--border-color)] bg-black/20 flex justify-between items-center shrink-0">
-                <h2 id="chatHeaderTitle" class="text-xs font-bold uppercase tracking-widest"># GLOBAL COMM-LINK</h2>
-                <div id="channelTtlBadge" class="text-[10px] text-[var(--accent-muted)] font-bold">[ SECURE ENCLAVE ]</div>
+            <div class="p-4 border-b border-[var(--border-color)] bg-black/20 flex justify-between items-center gap-2 shrink-0">
+                <h2 id="chatHeaderTitle" class="text-xs font-bold uppercase tracking-widest truncate"># GLOBAL COMM-LINK</h2>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="btnAisaBrief" onclick="requestAisaBrief()" class="btn-secondary text-[9px] px-2.5 py-1" title="Summarize recent public room messages via AIsa">[ AISA BRIEF ]</button>
+                    <div id="channelTtlBadge" class="text-[10px] text-[var(--accent-muted)] font-bold hidden sm:block">[ SECURE ENCLAVE ]</div>
+                </div>
             </div>
 
             <div id="chatBox" class="flex-1 overflow-y-auto p-4 md:p-6 flex flex-col gap-4 bg-black/40 text-xs">
@@ -440,7 +442,6 @@
         window.activeDMs = [];
         window.joinedPrivateNetworks = JSON.parse(localStorage.getItem('bom_private_networks') || '[]');
         window.unreadChannels = new Set();
-        let targetJoinChannelData = null;
 
         try {
             const app = initializeApp(EXTERNAL_FIREBASE_CONFIG);
@@ -459,6 +460,7 @@
                         window.allCloudChannels.push({ id: doc.id, ...ch });
                     });
                     if (window.renderCustomChannels) window.renderCustomChannels();
+                    if (window.updateAisaBriefVisibility) window.updateAisaBriefVisibility();
                 });
 
                 const messagesRef = collection(db, "world_chat_messages");
@@ -514,6 +516,18 @@
     </script>
 
     <script>
+        const OVERMIND_API = "https://bom-overmind-backend.onrender.com";
+        let targetJoinChannelData = null;
+        let renderSeq = 0;
+
+        function escHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
 
         // 🚀 BOM OS NATIVE MILITARY-GRADE CRYPTO ENGINE (SALTED) 🚀
         window.bomCrypto = {
@@ -523,7 +537,6 @@
                     "raw", encoder.encode(passphrase), { name: "PBKDF2" }, false, ["deriveBits", "deriveKey"]
                 );
                 return window.crypto.subtle.deriveKey(
-                    // 🔥 We now inject the channelId into the salt!
                     { name: "PBKDF2", salt: encoder.encode("bom_os_salt_" + channelId), iterations: 100000, hash: "SHA-256" },
                     keyMaterial, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
                 );
@@ -545,25 +558,123 @@
                 } catch(e) { return "[ 🔒 ENCRYPTED PAYLOAD - KEY REQUIRED ]"; }
             },
             hashAnswer: async function(answer, channelId) {
-                // 🔥 We salt the password hash with the channelId before hashing!
                 const saltedAnswer = channelId + "_" + answer; 
                 const buffer = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(saltedAnswer));
                 return Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, '0')).join('');
             }
         };
         
-                // 🔥 INDEPENDENT PERSISTENT THEME MEMORY
-        let isLight = localStorage.getItem('bom_theme_world_chat') === 'light';
-        if (isLight) {
-            document.body.classList.add('light-mode');
-            document.getElementById('themeToggle').innerText = "[ DARK MODE ]";
+        // 🔥 PERSISTENT THEME MEMORY (SYNCED WITH DASHBOARD)
+        let isLight = (localStorage.getItem('bom_theme_world_chat') || localStorage.getItem('bom_theme')) === 'light';
+
+        function applyWorldChatTheme(light) {
+            isLight = Boolean(light);
+            document.body.classList.toggle('light-mode', isLight);
+            const btn = document.getElementById('themeToggle');
+            if (btn) btn.innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
         }
 
+        applyWorldChatTheme(isLight);
+
         function toggleTheme() {
-            isLight = !isLight;
-            document.body.classList.toggle('light-mode');
-            document.getElementById('themeToggle').innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
+            applyWorldChatTheme(!isLight);
             localStorage.setItem('bom_theme_world_chat', isLight ? 'light' : 'dark');
+            try {
+                if (window.parent && window.parent.toggleThemeFromChild) {
+                    window.parent.toggleThemeFromChild(isLight);
+                }
+            } catch (e) {}
+        }
+
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'SYNC_THEME') {
+                applyWorldChatTheme(event.data.theme === 'light');
+            }
+        });
+
+        function isCurrentChannelPublic() {
+            const id = window.currentChannelId || 'global';
+            if (id.startsWith('dm_')) return false;
+            const keys = JSON.parse(localStorage.getItem('bom_network_keys') || '{}');
+            if (keys[id]) return false;
+            const meta = (window.allCloudChannels || []).find(c => c.channelId === id);
+            if (meta && meta.isPrivate) return false;
+            return true;
+        }
+
+        window.updateAisaBriefVisibility = function() {
+            const btn = document.getElementById('btnAisaBrief');
+            if (!btn) return;
+            btn.style.display = isCurrentChannelPublic() ? 'inline-flex' : 'none';
+        };
+
+        async function requestAisaBrief() {
+            if (!isCurrentChannelPublic()) return;
+
+            const btn = document.getElementById('btnAisaBrief');
+            const cb = document.getElementById('chatBox');
+            const recentPublic = (window.allCloudMessages || [])
+                .filter(m => m.channelId === window.currentChannelId && !m.isEncrypted && m.text)
+                .slice(-15);
+
+            if (recentPublic.length === 0) {
+                const emptyNote = document.createElement('div');
+                emptyNote.className = 'glass-panel p-3 text-[11px] text-[var(--accent-muted)] border-dashed';
+                emptyNote.textContent = '[ MOTHER AI × AISA ] No public messages in this room yet to summarize.';
+                cb.appendChild(emptyNote);
+                cb.scrollTop = cb.scrollHeight;
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '[ BRIEFING... ]';
+
+            const transcript = recentPublic.map(m =>
+                `${m.displayIdentity || 'Node'}: ${String(m.text).slice(0, 240)}`
+            ).join('\n');
+
+            try {
+                const res = await fetch(OVERMIND_API + '/api/aisa/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        temperature: 0.25,
+                        max_tokens: 180,
+                        messages: [
+                            {
+                                role: 'system',
+                                content: 'You are Mother AI inside BOM OS Earth Chat (powered by AIsa). Summarize the recent public room transcript in 2-3 crisp sentences capturing the main topics and tone. Stick strictly to the messages provided.'
+                            },
+                            {
+                                role: 'user',
+                                content: `Channel: ${window.currentChannelName || window.currentChannelId}\n\nRecent messages:\n${transcript}`
+                            }
+                        ]
+                    }),
+                    signal: AbortSignal.timeout(25000)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+                const summary = data.reply || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || 'No summary returned.';
+
+                const card = document.createElement('div');
+                card.className = 'glass-panel p-4 border-l-2 border-[var(--accent-main)] text-xs';
+                card.innerHTML = `
+                    <div class="text-[9px] font-bold uppercase tracking-widest text-[var(--accent-muted)] mb-1.5">[ MOTHER AI × AISA · PUBLIC ROOM BRIEF ]</div>
+                    <div class="leading-relaxed break-words">${escHtml(summary)}</div>
+                `;
+                cb.appendChild(card);
+                cb.scrollTop = cb.scrollHeight;
+            } catch (err) {
+                const errCard = document.createElement('div');
+                errCard.className = 'glass-panel p-3 text-[11px] text-red-400';
+                errCard.textContent = `[ AISA BRIEF ERROR ] ${err.message}`;
+                cb.appendChild(errCard);
+                cb.scrollTop = cb.scrollHeight;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '[ AISA BRIEF ]';
+            }
         }
 
         function toggleDMStatus() {
@@ -615,23 +726,29 @@
             const shortHex = window.walletAddress ? window.walletAddress.substring(window.walletAddress.length - 4).toUpperCase() : 'NODE';
             const defaultHandle = savedHandle ? `[${savedHandle}]` : `Node_${shortHex}`;
 
-            select.innerHTML = `<option value="${defaultHandle}">${defaultHandle} (Custom/Auto)</option>`;
+            select.innerHTML = '';
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = defaultHandle;
+            defaultOpt.textContent = `${defaultHandle} (Custom/Auto)`;
+            select.appendChild(defaultOpt);
+
             if (window.userAliases) {
                 window.userAliases.forEach(a => {
                     const opt = document.createElement('option');
-                    opt.value = a; opt.innerText = `${a} (✓ FNS)`;
+                    opt.value = a;
+                    opt.textContent = `${a} (✓ FNS)`;
                     select.appendChild(opt);
                 });
             }
-        }
+        };
 
         window.triggerUnreadPulse = function(id) {
             window.unreadChannels.add(id);
             const el = document.getElementById('ch_' + id);
             if (el) el.classList.add('has-unread');
-        }
+        };
 
-                window.switchChannel = function(id, name) {
+        window.switchChannel = function(id, name) {
             window.currentChannelId = id;
             window.currentChannelName = name;
             document.getElementById('chatHeaderTitle').innerText = name;
@@ -646,14 +763,15 @@
             document.querySelectorAll('.channel-item').forEach(item => item.classList.remove('active'));
             if (el) el.classList.add('active');
 
+            window.updateAisaBriefVisibility();
             window.renderActiveChannel();
             
-            // 🔥 NEW: Auto-close the mobile panels so it drops the user straight into the chat!
+            // Auto-close the mobile panels so it drops the user straight into the chat
             const leftPanel = document.getElementById('leftPanel');
             const rightPanel = document.getElementById('rightPanel');
             if (leftPanel) leftPanel.classList.remove('mobile-panel-open');
             if (rightPanel) rightPanel.classList.remove('mobile-panel-open');
-        }
+        };
 
         async function createNewChannel() {
             const nameInput = document.getElementById('newChannelName');
@@ -668,25 +786,23 @@
             const channelId = "net_" + name.replace(/[^a-z0-9]/g, '_');
             const expiresAt = Date.now() + (ttlSeconds * 1000);
 
-                        if (window.dispatchChannelToCloud) {
+            if (window.dispatchChannelToCloud) {
                 await window.dispatchChannelToCloud({
                     channelId: channelId,
                     name: `# ${name.toUpperCase()}`,
                     isPrivate: isPriv,
                     question: isPriv ? q : null,
-                    // 🔥 Hash the answer before it leaves the browser!
                     answer: isPriv ? await window.bomCrypto.hashAnswer(a, channelId) : null, 
                     expiresAt: expiresAt,
                     creator: window.walletAddress || "anonymous"
                 });
             }
 
-                        if (isPriv) {
+            if (isPriv) {
                 if (!window.joinedPrivateNetworks.includes(channelId)) {
                     window.joinedPrivateNetworks.push(channelId);
                     localStorage.setItem('bom_private_networks', JSON.stringify(window.joinedPrivateNetworks));
                 }
-                // 🔥 Save the Encryption Key locally!
                 const keys = JSON.parse(localStorage.getItem('bom_network_keys') || '{}');
                 keys[channelId] = a; 
                 localStorage.setItem('bom_network_keys', JSON.stringify(keys));
@@ -702,7 +818,9 @@
             const target = document.getElementById('joinChannelInput').value.trim().toLowerCase();
             if (!target) return;
 
-            const found = window.allCloudChannels.find(c => c.name.toLowerCase().includes(target) || c.channelId.includes(target));
+            const found = (window.allCloudChannels || []).find(c =>
+                String(c.name || '').toLowerCase().includes(target) || String(c.channelId || '').includes(target)
+            );
             if (!found) {
                 alert("Enclave not found on relay grid.");
                 return;
@@ -723,22 +841,18 @@
             }
         }
 
-                        async function verifyAndJoinPrivate() {
+        async function verifyAndJoinPrivate() {
             const ans = document.getElementById('joinChannelAnswer').value.trim().toLowerCase();
             if (!targetJoinChannelData) return;
 
-            // 🔥 Hash the user's guess and compare it to the database hash
             const hashedGuess = await window.bomCrypto.hashAnswer(ans, targetJoinChannelData.channelId);
 
             if (hashedGuess === targetJoinChannelData.answer) {
-                
-                // 1. Save to joined networks list so it shows up in your sidebar
                 if (!window.joinedPrivateNetworks.includes(targetJoinChannelData.channelId)) {
                     window.joinedPrivateNetworks.push(targetJoinChannelData.channelId);
                     localStorage.setItem('bom_private_networks', JSON.stringify(window.joinedPrivateNetworks));
                 }
-                
-                // 2. Save the Encryption Key locally so it can decrypt messages!
+
                 const keys = JSON.parse(localStorage.getItem('bom_network_keys') || '{}');
                 keys[targetJoinChannelData.channelId] = ans; 
                 localStorage.setItem('bom_network_keys', JSON.stringify(keys));
@@ -751,16 +865,15 @@
             }
         }
 
-      window.renderCustomChannels = function() {
+        window.renderCustomChannels = function() {
             const list = document.getElementById('channelsList');
-            if (!list) return; // Safety check
+            if (!list) return;
             
             const defaultIds = ['ch_global', 'ch_defi', 'ch_logistics'];
             Array.from(list.children).forEach(child => {
                 if (!defaultIds.includes(child.id)) list.removeChild(child);
             });
 
-            // 🔥 THE SHIELD: If cloud data isn't ready yet, use an empty array instead of crashing
             const channelsToRender = window.allCloudChannels || [];
 
             channelsToRender.forEach(ch => {
@@ -771,12 +884,12 @@
                     div.className = `channel-item ${window.currentChannelId === ch.channelId ? 'active' : ''} ${isUnread} p-3 text-xs flex justify-between items-center mb-1`;
                     
                     const lockIcon = ch.isPrivate ? '[🔒]' : '[📡]';
-                    div.innerHTML = `<span>${lockIcon} ${ch.name}</span><span class="unread-dot"></span>`;
+                    div.innerHTML = `<span>${lockIcon} ${escHtml(ch.name)}</span><span class="unread-dot"></span>`;
                     div.onclick = () => switchChannel(ch.channelId, ch.name);
                     list.appendChild(div);
                 }
             });
-        }
+        };
 
         window.buildDMListFromCloud = function() {
             if (!window.walletAddress) return;
@@ -810,14 +923,14 @@
                             let disp = target;
                             if (target.length > 15) disp = `${target.substring(0,6)}...`;
 
-                            div.innerHTML = `<span>[P2P] ${disp}</span><span class="unread-dot"></span>`;
+                            div.innerHTML = `<span>[P2P] ${escHtml(disp)}</span><span class="unread-dot"></span>`;
                             div.onclick = () => switchChannel(msg.channelId, `[P2P LINK]: ${disp}`);
                             list.appendChild(div);
                         }
                     }
                 }
             });
-        }
+        };
 
         function createDM() {
             if (!window.walletAddress) { alert("Connect wallet first."); return; }
@@ -837,7 +950,7 @@
                 const div = document.createElement('div');
                 div.id = `ch_${roomId}`;
                 div.className = "channel-item p-3 text-xs flex justify-between items-center mb-1 text-[var(--accent-muted)]";
-                div.innerHTML = `<span>[P2P] ${target}</span><span class="unread-dot"></span>`;
+                div.innerHTML = `<span>[P2P] ${escHtml(target)}</span><span class="unread-dot"></span>`;
                 div.onclick = () => switchChannel(roomId, `[P2P LINK]: ${target}`);
                 list.appendChild(div);
             }
@@ -846,16 +959,17 @@
             switchChannel(roomId, `[P2P LINK]: ${target}`);
         }
 
-                window.renderActiveChannel = async function() {
+        window.renderActiveChannel = async function() {
+            const currentSeq = ++renderSeq;
             const cb = document.getElementById('chatBox');
-            cb.innerHTML = '';
+            const fragment = document.createDocumentFragment();
             let hasMsgs = false;
             
-            // Fetch local decryption keys
             const keys = JSON.parse(localStorage.getItem('bom_network_keys') || '{}');
             const channelKey = keys[window.currentChannelId];
+            const messagesSnapshot = [...(window.allCloudMessages || [])];
 
-            for (const msg of window.allCloudMessages) {
+            for (const msg of messagesSnapshot) {
                 if (msg.channelId !== window.currentChannelId) continue;
                 hasMsgs = true;
 
@@ -865,34 +979,39 @@
 
                 const badgeHex = msg.senderRawAddress ? msg.senderRawAddress.substring(msg.senderRawAddress.length - 4).toUpperCase() : '01';
 
-                // 🔥 AUTOMATIC DECRYPTION
                 let displayText = msg.text;
                 if (msg.isEncrypted) {
                     if (channelKey) {
                         displayText = await window.bomCrypto.decrypt(msg.text, channelKey, window.currentChannelId);
                     } else {
-                        // If they don't have the key, show them the locked state!
                         displayText = "[ 🔒 ENCRYPTED PAYLOAD - KEY REQUIRED ]";
                     }
                 }
 
+                if (currentSeq !== renderSeq) return; // Channel changed mid-decryption
+
                 row.innerHTML = `
                     <div class="flex items-center gap-2">
-                        <span class="text-[9px] border border-[var(--border-color)] px-1 py-0.5 font-bold">[${badgeHex}]</span>
-                        <span class="text-[10px] text-[var(--accent-muted)] font-bold">${msg.displayIdentity} ${msg.isVerified ? '✓' : ''}</span>
+                        <span class="text-[9px] border border-[var(--border-color)] px-1 py-0.5 font-bold">[${escHtml(badgeHex)}]</span>
+                        <span class="text-[10px] text-[var(--accent-muted)] font-bold">${escHtml(msg.displayIdentity)} ${msg.isVerified ? '✓' : ''}</span>
                     </div>
-                    <div class="glass-panel p-3 max-w-[85%] text-xs break-words">${displayText}</div>
+                    <div class="glass-panel p-3 max-w-[85%] text-xs break-words whitespace-pre-wrap">${escHtml(displayText)}</div>
                 `;
-                cb.appendChild(row);
+                fragment.appendChild(row);
             }
+
+            if (currentSeq !== renderSeq) return;
+            cb.innerHTML = '';
 
             if (!hasMsgs) {
                 cb.innerHTML = `<div class="text-[var(--accent-muted)] italic">No transmissions recorded in this secure enclave yet. Asynchronous queue active.</div>`;
+            } else {
+                cb.appendChild(fragment);
             }
             cb.scrollTop = cb.scrollHeight;
-        }
+        };
 
-                async function sendMsg() {
+        async function sendMsg() {
             if (!window.walletAddress) return;
             const input = document.getElementById('msgInput');
             const text = input.value.trim();
@@ -906,12 +1025,10 @@
             let finalPayload = text;
             let isEncrypted = false;
             
-            // 🔥 Check if we have an encryption key for this channel
             const keys = JSON.parse(localStorage.getItem('bom_network_keys') || '{}');
             const channelKey = keys[window.currentChannelId];
             
             if (channelKey) {
-                // Intercept and encrypt before it leaves the browser!
                 finalPayload = await window.bomCrypto.encrypt(text, channelKey, window.currentChannelId);
                 isEncrypted = true;
             }
@@ -922,7 +1039,7 @@
                     senderRawAddress: window.walletAddress,
                     displayIdentity: iden,
                     text: finalPayload,
-                    isEncrypted: isEncrypted, // 🔥 Mark as military-grade encrypted in the database
+                    isEncrypted: isEncrypted,
                     isVerified: mode !== 'raw' && !iden.startsWith('Node_') && !iden.startsWith('[')
                 });
             }
@@ -931,8 +1048,9 @@
 
         window.renderCustomChannels();
         document.getElementById('chatHeaderTitle').innerText = window.currentChannelName;
+        window.updateAisaBriefVisibility();
 
-        // 1. Central UI Setup (Accepts the wallet address directly)
+        // Central UI Setup
         window.processWorldChatLogin = async function(address) {
             try {
                 window.walletAddress = address.toLowerCase();
@@ -955,24 +1073,18 @@
                     document.getElementById('chatHeaderTitle').innerText = window.currentChannelName || "GLOBAL";
                 }
 
-                // Initial attempts for functions that might be ready
                 if (window.buildDMListFromCloud) window.buildDMListFromCloud();
                 if (window.renderCustomChannels) window.renderCustomChannels();
                 if (window.renderActiveChannel) window.renderActiveChannel();
 
-                // 🚀 THE SMART CLOUD SYNC PULSE 🚀
-                window.hasAttachedAliasListener = false; // Prevents duplicate listeners
+                window.hasAttachedAliasListener = false;
                 
                 [100, 500, 1500, 3000].forEach(delay => {
                     setTimeout(() => {
-                        // 1. Attach Alias Listener the exact moment Firebase defines it
                         if (window.listenToCloudAliases && !window.hasAttachedAliasListener) {
                             window.listenToCloudAliases(window.walletAddress);
-                            window.hasAttachedAliasListener = true; 
-                            console.log(`[WC] Alias Listener successfully attached at ${delay}ms!`);
+                            window.hasAttachedAliasListener = true;
                         }
-                        
-                        // 2. Pulse the visual renders
                         if (window.buildDMListFromCloud) window.buildDMListFromCloud();
                         if (window.renderCustomChannels) window.renderCustomChannels();
                     }, delay);
@@ -981,12 +1093,9 @@
             } catch (err) {
                 console.error("[WC] Login setup failed:", err);
             }
-        }
+        };
 
-
-        // Mobile nav: open/close the channel list and identity panel as
-        // full-screen drawers on small screens (they're desktop-only
-        // sidebars otherwise, per the "hidden md:flex" classes above).
+        // Mobile nav drawers
         function toggleMobileChannels() {
             document.getElementById('leftPanel').classList.toggle('mobile-panel-open');
             document.getElementById('rightPanel').classList.remove('mobile-panel-open');
@@ -1001,88 +1110,106 @@
         }
     </script>
 
-            <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
+    <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
     <script type="module">
-        import { createWeb3Modal, defaultConfig } from 'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
+        try {
+            const { createWeb3Modal, defaultConfig } = await import(
+                'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
+            );
 
-        const projectId = 'd65d88be7db5eea531c3155b49449719'; 
-        
-        // 🔥 ADDED ETHEREUM MAINNET
-        const mainnet = {
-            chainId: 1,
-            name: 'Ethereum',
-            currency: 'ETH',
-            explorerUrl: 'https://etherscan.io',
-            rpcUrl: 'https://cloudflare-eth.com'
-        }
-        
-        const sepolia = {
-            chainId: 11155111,
-            name: 'Sepolia Testnet',
-            currency: 'ETH',
-            explorerUrl: 'https://sepolia.etherscan.io',
-            rpcUrl: 'https://rpc.sepolia.org'
-        }
+            const projectId = 'd65d88be7db5eea531c3155b49449719'; 
+            
+            const mainnet = {
+                chainId: 1,
+                name: 'Ethereum',
+                currency: 'ETH',
+                explorerUrl: 'https://etherscan.io',
+                rpcUrl: 'https://cloudflare-eth.com'
+            };
+            
+            const sepolia = {
+                chainId: 11155111,
+                name: 'Sepolia Testnet',
+                currency: 'ETH',
+                explorerUrl: 'https://sepolia.etherscan.io',
+                rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com'
+            };
 
-        const metadata = {
-            name: 'Earth Chat',
-            description: 'BOM Protocol Global Comm-Link',
-            url: window.location.origin, 
-            icons: [window.location.origin + '/icon.png']
-        }
+            const safeOrigin = window.location.origin.startsWith('http')
+                ? window.location.origin
+                : 'https://aisa.bom.ae';
 
-        const ethersConfig = defaultConfig({
-            metadata,
-            enableEIP6963: true,  
-            enableInjected: true, 
-            enableCoinbase: true,
-            auth: { email: true, showWallets: true, walletFeatures: true }
-        });
+            const metadata = {
+                name: 'Earth Chat',
+                description: 'BOM Protocol Global Comm-Link',
+                url: safeOrigin, 
+                icons: [safeOrigin + '/icon.png']
+            };
 
-        const modal = createWeb3Modal({
-            ethersConfig,
-            chains: [mainnet, sepolia], // 🔥 NOW ACCEPTS BOTH
-            projectId,
-            themeMode: 'dark',
-            themeVariables: {
-                '--w3m-accent': '#ffffff', 
-                '--w3m-font-family': 'JetBrains Mono, monospace',
-                '--w3m-border-radius-master': '0px' 
-            }
-        });
+            const ethersConfig = defaultConfig({
+                metadata,
+                enableEIP6963: true,  
+                enableInjected: true, 
+                enableCoinbase: true,
+                auth: { email: true, showWallets: true, walletFeatures: true }
+            });
 
-        window.connectWallet = () => {
-            const leftPanel = document.getElementById('leftPanel');
-            const rightPanel = document.getElementById('rightPanel');
-            if (leftPanel) leftPanel.classList.remove('mobile-panel-open');
-            if (rightPanel) rightPanel.classList.remove('mobile-panel-open');
-            modal.open();
-        };
-
-        modal.subscribeProvider(async (state) => {
-            if (state.isConnected && state.address) {
-                try {
-                    const walletProvider = modal.getWalletProvider();
-                    window.provider = new ethers.BrowserProvider(walletProvider);
-                    window.signer = await window.provider.getSigner();
-                    window.walletAddress = await window.signer.getAddress();
-                    
-                    if (window.processWorldChatLogin) {
-                        await window.processWorldChatLogin(window.walletAddress);
-                    }
-                } catch (err) {
-                    console.error("Setup Error:", err);
+            const modal = createWeb3Modal({
+                ethersConfig,
+                chains: [mainnet, sepolia],
+                projectId,
+                themeMode: 'dark',
+                themeVariables: {
+                    '--w3m-accent': '#ffffff', 
+                    '--w3m-font-family': 'JetBrains Mono, monospace',
+                    '--w3m-border-radius-master': '0px' 
                 }
-            } else {
-                document.getElementById('profileDisconnected').classList.remove('hidden');
-                document.getElementById('profileConnected').classList.add('hidden');
-                
-                const input = document.getElementById('msgInput');
-                const btn = document.getElementById('sendBtn');
-                if (input) { input.disabled = true; input.placeholder = "Connect wallet to broadcast..."; }
-                if (btn) { btn.disabled = true; btn.classList.add('opacity-50', 'cursor-not-allowed'); }
-            }
-        });
+            });
+
+            window.connectWallet = () => {
+                const leftPanel = document.getElementById('leftPanel');
+                const rightPanel = document.getElementById('rightPanel');
+                if (leftPanel) leftPanel.classList.remove('mobile-panel-open');
+                if (rightPanel) rightPanel.classList.remove('mobile-panel-open');
+                modal.open();
+            };
+
+            modal.subscribeProvider(async (state) => {
+                if (state.isConnected && state.address) {
+                    try {
+                        const walletProvider = state.provider || modal.getWalletProvider();
+                        window.provider = new ethers.BrowserProvider(walletProvider);
+                        window.signer = await window.provider.getSigner();
+                        window.walletAddress = await window.signer.getAddress();
+                        
+                        if (window.processWorldChatLogin) {
+                            await window.processWorldChatLogin(window.walletAddress);
+                        }
+                    } catch (err) {
+                        console.error("Setup Error:", err);
+                    }
+                } else {
+                    window.walletAddress = null;
+                    document.getElementById('profileDisconnected').classList.remove('hidden');
+                    document.getElementById('profileConnected').classList.add('hidden');
+                    
+                    const input = document.getElementById('msgInput');
+                    const btn = document.getElementById('sendBtn');
+                    if (input) { input.disabled = true; input.placeholder = "Connect wallet to broadcast..."; }
+                    if (btn) { btn.disabled = true; btn.classList.add('opacity-50', 'cursor-not-allowed'); }
+                }
+            });
+        } catch (err) {
+            console.warn('WalletConnect CDN failed, direct wallet fallback active:', err);
+            window.connectWallet = async () => {
+                if (!window.ethereum) return alert('No wallet detected.');
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+                window.provider = new ethers.BrowserProvider(window.ethereum);
+                window.signer = await window.provider.getSigner();
+                window.walletAddress = await window.signer.getAddress();
+                if (window.processWorldChatLogin) await window.processWorldChatLogin(window.walletAddress);
+            };
+        }
     </script>
 </body>
 </html>

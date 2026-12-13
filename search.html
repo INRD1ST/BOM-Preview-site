@@ -160,16 +160,13 @@
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <button id="quoteBtn" onclick="runDryRunQuote()" class="btn-outline" title="Estimate AIsa API cost with zero debit">
-                        [ FREE QUOTE ]
-                    </button>
-                    <button onclick="openConfig()" class="btn-outline">
-                        [ AISA KEY ]
+                    <button id="refreshBtn" onclick="refreshCurrentSearch()" class="btn-outline" title="Fetch fresh Web2 results from AIsa">
+                        [ REFRESH LIVE ]
                     </button>
                 </div>
             </div>
 
-            <!-- Tabs + Telemetry -->
+            <!-- Tabs + Clean Status Strip -->
             <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
                 <div class="flex items-center gap-1 overflow-x-auto">
                     <button class="tab-btn active" data-tab="all" onclick="switchTab('all')">ALL</button>
@@ -179,22 +176,10 @@
                 </div>
                 <div id="telemetryStrip" class="text-[10px] pb-2 flex flex-wrap items-center gap-3" style="color:var(--muted);">
                     <span id="telMode">QUERY TYPE: —</span>
+                    <span id="telSource">SOURCE: —</span>
                     <span id="telLatency">LATENCY: —</span>
-                    <span id="telCost">AISA COST: —</span>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <!-- Quote Banner (Hidden unless triggered) -->
-    <div id="quoteBanner" class="hidden max-w-7xl mx-auto px-4 sm:px-6 pt-4">
-        <div class="p-3 text-xs flex flex-wrap items-center justify-between gap-2"
-             style="background:var(--surface); border:1px solid var(--cyan); color:var(--text);">
-            <span id="quoteText">Estimating dry-run quote...</span>
-            <button onclick="document.getElementById('quoteBanner').classList.add('hidden')"
-                class="text-[10px] uppercase underline bg-transparent border-none cursor-pointer" style="color:var(--muted);">
-                [ DISMISS ]
-            </button>
         </div>
     </div>
 
@@ -210,7 +195,6 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b" style="border-color:var(--border);">
                         <div class="flex items-center gap-2">
                             <span class="badge" style="color:var(--green);">MOTHER AI · AISA</span>
-                            <span id="aiModelBadge" class="text-[10px] uppercase" style="color:var(--muted);"></span>
                         </div>
                         <span id="aiStatusTag" class="text-[10px] uppercase tracking-widest" style="color:var(--muted);">
                             INITIALIZING...
@@ -227,7 +211,7 @@
                 <div id="web2Section">
                     <div class="flex items-center justify-between mb-3">
                         <h2 class="text-xs font-extrabold uppercase tracking-widest" style="color:var(--muted);">
-                            [ WEB2 LIVE RESULTS · VIA AISA TAVILY ]
+                            [ WEB2 RESULTS · POWERED BY AISA ]
                         </h2>
                         <span id="web2Count" class="text-[10px] uppercase" style="color:var(--muted);"></span>
                     </div>
@@ -284,6 +268,7 @@
 
     <script>
         // ── CONSTANTS ──────────────────────────────────────────────
+        const OVERMIND_API     = "https://bom-overmind-backend.onrender.com";
         const CONTRACT_ADDRESS = "0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff";
         const CONTRACT_ABI = [
             "function resolveFNS(string targetString) view returns (address owner, string spatialURI)"
@@ -291,8 +276,7 @@
         const RPC_URL = "https://ethereum-sepolia-rpc.publicnode.com";
 
         let currentQuery = "";
-        let currentFnsState = null; // { isMinted, owner, spatialURI, hash, isDomainCandidate }
-        let currentWeb2Results = [];
+        let currentFnsState = null;
         let activeTab = "all";
 
         // ── THEME SYNC ─────────────────────────────────────────────
@@ -305,8 +289,6 @@
             if (!event.data) return;
             if (event.data.type === 'SYNC_THEME') {
                 applyTheme(event.data.theme);
-            } else if (event.data.type === 'AISA_CONFIG_UPDATED') {
-                if (currentQuery) runHybridSearch(currentQuery);
             }
         });
 
@@ -329,27 +311,6 @@
             }
         }
 
-        function getAisaConfig() {
-            return {
-                apiKey:   (localStorage.getItem('bom_aisa_api_key') || '').trim(),
-                model:    localStorage.getItem('bom_aisa_model') || 'gpt-4.1-mini',
-                maxPrice: localStorage.getItem('bom_aisa_max_price') || '0.05',
-                baseUrl:  (localStorage.getItem('bom_aisa_base_url') || 'https://api.aisa.one').replace(/\/+$/, '')
-            };
-        }
-
-        function openConfig() {
-            if (window.parent && window.parent !== window) {
-                window.parent.postMessage({ type: 'OPEN_AISA_MODAL' }, '*');
-            } else {
-                const k = prompt('Enter your AIsa API key (sk-aisa-...):', getAisaConfig().apiKey);
-                if (k !== null) {
-                    localStorage.setItem('bom_aisa_api_key', k.trim());
-                    if (currentQuery) runHybridSearch(currentQuery);
-                }
-            }
-        }
-
         function navigateParent(url) {
             if (window.parent && window.parent !== window && typeof window.parent.launchApp === 'function') {
                 window.parent.launchApp(url);
@@ -367,24 +328,6 @@
             }
         }
 
-        function notifyParentBalanceRefresh() {
-            if (window.parent && window.parent !== window) {
-                window.parent.postMessage({ type: 'REFRESH_AISA_BALANCE' }, '*');
-            }
-        }
-
-        function formatMicrosUsd(headerVal) {
-            if (!headerVal) return null;
-            try {
-                const micros = BigInt(headerVal.trim());
-                const whole = micros / 1000000n;
-                const frac = (micros % 1000000n).toString().padStart(6, '0');
-                return '$' + whole.toString() + '.' + frac;
-            } catch {
-                return null;
-            }
-        }
-
         // ── TAB SWITCHING ──────────────────────────────────────────
         function switchTab(tab) {
             activeTab = tab;
@@ -392,10 +335,10 @@
                 btn.classList.toggle('active', btn.dataset.tab === tab);
             });
 
-            const web2Col    = document.getElementById('web2Column');
-            const web3Col    = document.getElementById('web3Column');
-            const aiCard     = document.getElementById('motherAiCard');
-            const web2Sec    = document.getElementById('web2Section');
+            const web2Col = document.getElementById('web2Column');
+            const web3Col = document.getElementById('web3Column');
+            const aiCard  = document.getElementById('motherAiCard');
+            const web2Sec = document.getElementById('web2Section');
 
             web2Col.classList.remove('hidden', 'lg:col-span-12', 'lg:col-span-8');
             web3Col.classList.remove('hidden', 'lg:col-span-12', 'lg:col-span-4');
@@ -419,7 +362,7 @@
             }
         }
 
-        // ── 1. ON-CHAIN FNS CHECK (ALWAYS RUNS FOR EVERY QUERY) ────
+        // ── 1. ON-CHAIN FNS CHECK ──────────────────────────────────
         async function checkFnsContract(query) {
             const normalized = query.trim().toLowerCase();
             const hasSpaces = /\s/.test(normalized);
@@ -478,9 +421,9 @@
                 valCard.classList.add('hidden');
                 const isIpfs = state.spatialURI.startsWith('ipfs://');
                 const actionHtml = isIpfs
-                    ? `<button onclick="openVaultInParent('${escapeHtml(state.spatialURI)}')" class="btn-primary w-full">[ BREACH IPFS VAULT ↗ ]</button>`
+                    ? `<button data-cid="${escapeHtml(state.spatialURI)}" onclick="openVaultInParent(this.dataset.cid)" class="btn-primary w-full">[ BREACH IPFS VAULT ↗ ]</button>`
                     : `<div class="flex flex-col gap-2">
-                           <button onclick="navigateParent('${escapeHtml(state.spatialURI)}')" class="btn-primary w-full">[ OPEN ROUTED SITE IN BOM OS → ]</button>
+                           <button data-url="${escapeHtml(state.spatialURI)}" onclick="navigateParent(this.dataset.url)" class="btn-primary w-full">[ OPEN ROUTED SITE IN BOM OS → ]</button>
                            <a href="${safeHttpUrl(state.spatialURI)}" target="_blank" rel="noopener noreferrer" class="btn-outline w-full">[ OPEN EXTERNAL TAB ↗ ]</a>
                        </div>`;
 
@@ -503,7 +446,7 @@
                         </div>
                     </div>
                     ${actionHtml}
-                    <button onclick="navigateParent('fns.html?resolve=${encodeURIComponent(state.query)}')" class="btn-outline w-full">
+                    <button data-target="fns.html?resolve=${encodeURIComponent(state.query)}" onclick="navigateParent(this.dataset.target)" class="btn-outline w-full">
                         [ INSPECT RECORD IN FNS ]
                     </button>
                 `;
@@ -522,22 +465,28 @@
                         <div class="text-[10px] mt-1" style="color:var(--muted);">KECCAK-256: ${escapeHtml(shortHash)}</div>
                     </div>
                     <div class="p-3 space-y-2" style="background:var(--bg); border:1px solid var(--border);">
-                        <div class="text-[9px] uppercase" style="color:var(--muted);">ON-CHAIN OWNER</div>
-                        <div class="text-[11px] break-all">${escapeHtml(state.owner)}</div>
+                        <div>
+                            <div class="text-[9px] uppercase" style="color:var(--muted);">ON-CHAIN OWNER</div>
+                            <div class="text-[11px] break-all">${escapeHtml(state.owner)}</div>
+                        </div>
                         <div class="text-[11px] pt-2 border-t" style="border-color:var(--border); color:var(--amber);">
                             Namespace is claimed on Sepolia, but no destination URL or IPFS CID is attached yet.
                         </div>
                     </div>
-                    <button onclick="navigateParent('fns.html?resolve=${encodeURIComponent(state.query)}')" class="btn-primary w-full" style="background:var(--amber); border-color:var(--amber);">
+                    <button data-target="fns.html?resolve=${encodeURIComponent(state.query)}" onclick="navigateParent(this.dataset.target)" class="btn-primary w-full" style="background:var(--amber); border-color:var(--amber);">
                         [ CONFIGURE ROUTING IN FNS → ]
                     </button>
                 `;
                 return;
             }
 
-            // CASE C: UNMINTED DOMAIN CANDIDATE (NO SPACES — INCLUDING DOTTED NAMES LIKE HAVE.A.NICE.DAY)
+            // CASE C: UNMINTED DOMAIN CANDIDATE
             if (state.isDomainCandidate) {
                 valCard.classList.remove('hidden');
+                document.getElementById('valuationBody').innerHTML = `
+                    <div class="skeleton h-4 w-1/2"></div>
+                    <div class="skeleton h-12 w-full"></div>
+                `;
                 panel.innerHTML = `
                     <div class="badge" style="color:var(--cyan);">● UNCLAIMED · AVAILABLE</div>
                     <div>
@@ -549,14 +498,14 @@
                     <p style="color:var(--muted); line-height:1.6;">
                         This namespace is <strong>not minted yet</strong> on the FNS contract. Claim it now to route it to any Web2 URL, dApp, or IPFS vault.
                     </p>
-                    <button onclick="navigateParent('fns.html?mint=${encodeURIComponent(state.query)}')" class="btn-primary w-full">
+                    <button data-target="fns.html?mint=${encodeURIComponent(state.query)}" onclick="navigateParent(this.dataset.target)" class="btn-primary w-full">
                         [ MINT "${escapeHtml(state.display)}" ON FNS → ]
                     </button>
                 `;
                 return;
             }
 
-            // CASE D: UNMINTED SENTENCE / MULTI-WORD QUERY WITH SPACES
+            // CASE D: UNMINTED MULTI-WORD QUERY
             valCard.classList.add('hidden');
             const dottedSuggestion = state.query
                 .replace(/[^a-z0-9\s]/gi, '')
@@ -575,40 +524,14 @@
                 <div class="p-3 space-y-2" style="background:var(--bg); border:1px solid var(--border);">
                     <div class="text-[9px] uppercase" style="color:var(--muted);">CHECK AS DOTTED FNS DOMAIN?</div>
                     <div class="text-xs font-bold break-all" style="color:var(--cyan);">${escapeHtml(dottedSuggestion)}</div>
-                    <button onclick="runNewSearch('${escapeHtml(dottedSuggestion)}')" class="btn-outline w-full mt-1">
+                    <button data-q="${escapeHtml(dottedSuggestion)}" onclick="runNewSearch(this.dataset.q)" class="btn-outline w-full mt-1">
                         [ CHECK "${escapeHtml(dottedSuggestion)}" ON FNS → ]
                     </button>
                 </div>` : ''}
             `;
         }
 
-        // ── 2. AISA WEB2 SEARCH (TAVILY VIA AISA GATEWAY) ──────────
-        async function fetchAisaWeb2(query, cfg) {
-            const res = await fetch(cfg.baseUrl + '/apis/v1/tavily/search', {
-                method: 'POST',
-                headers: {
-                    'Authorization': 'Bearer ' + cfg.apiKey,
-                    'Content-Type': 'application/json',
-                    'X-AISA-Max-Price-USD': cfg.maxPrice
-                },
-                body: JSON.stringify({
-                    query: query,
-                    search_depth: 'basic',
-                    max_results: 8,
-                    include_answer: false
-                })
-            });
-
-            const costHeader = res.headers.get('X-AISA-Customer-Cost-Micros-USD');
-            if (!res.ok) {
-                const errText = await res.text().catch(() => '');
-                throw new Error('Tavily HTTP ' + res.status + (errText ? ': ' + errText.slice(0, 120) : ''));
-            }
-            const data = await res.json();
-            const results = Array.isArray(data.results) ? data.results : [];
-            return { results, costMicros: costHeader };
-        }
-
+        // ── 2. RENDER WEB2 + MOTHER AI + FNS APPRAISAL ─────────────
         function renderWeb2Results(results) {
             const list = document.getElementById('web2ResultsList');
             const countEl = document.getElementById('web2Count');
@@ -633,7 +556,7 @@
                                 [${idx + 1}] ${escapeHtml(host)}
                             </span>
                             <div class="flex items-center gap-2 flex-shrink-0">
-                                <button onclick="navigateParent('${escapeHtml(url)}')"
+                                <button data-url="${escapeHtml(url)}" onclick="navigateParent(this.dataset.url)"
                                     class="text-[9px] uppercase font-bold bg-transparent border px-2 py-0.5 cursor-pointer"
                                     style="border-color:var(--border); color:var(--muted);">
                                     OPEN IN BOM
@@ -657,145 +580,84 @@
             }).join('');
         }
 
-        // ── 3. AISA MOTHER AI SYNTHESIS + FNS VALUATION ────────────
-        async function fetchMotherAiBrief(query, fnsState, web2Results, cfg) {
-            const web2Context = web2Results.slice(0, 5).map((r, i) =>
-                `[${i + 1}] ${r.title || ''} (${r.url || ''}): ${(r.content || r.snippet || '').slice(0, 260)}`
-            ).join('\n');
-
-            const needsValuation = !fnsState.isMinted && fnsState.isDomainCandidate;
-
-            const systemPrompt = needsValuation
-                ? `You are Mother AI inside BOM Protocol Web3 OS. Given a search query that is an UNMINTED FNS Web3 domain name (no spaces, possibly dot-separated like HAVE.A.NICE.DAY) and live Web2 search results, return ONLY valid JSON with this exact schema:
-{
-  "web2_summary": "2-3 concise sentences explaining what this term or phrase means on Web2 based on the search results, with inline [1] style citations where relevant.",
-  "tier": "Premium | High | Standard | Creative/Niche",
-  "estimated_value_usd": "Illustrative range e.g. $150 - $800",
-  "category": "Short category label (e.g. Brandable Phrase, Tech/AI, Commerce, Meme/Culture)",
-  "demand_signal": "1-2 sentences citing real Web2 visibility or brandability from the search results.",
-  "best_web3_use": "1 concise sentence describing the strongest way an owner could route or monetize this FNS namespace."
-}`
-                : `You are Mother AI inside BOM Protocol Web3 OS. Answer the user's query directly and concisely (3-5 sentences max) using the provided live Web2 search snippets. Cite sources inline as [1], [2]. Do not use markdown headers.`;
-
-            const userPrompt = `Query: "${query}"\nFNS Status: ${fnsState.isMinted ? 'Minted' : 'Unminted'}\n\nLive Web2 Search Snippets:\n${web2Context || 'No snippets returned.'}`;
-
-            const res = await fetch(cfg.baseUrl + '/v1/chat/completions', {
-                method: 'POST',
-                headers: {
-                    'Authorization': 'Bearer ' + cfg.apiKey,
-                    'Content-Type': 'application/json',
-                    'X-AISA-Max-Price-USD': cfg.maxPrice
-                },
-                body: JSON.stringify({
-                    model: cfg.model,
-                    temperature: 0.3,
-                    messages: [
-                        { role: 'system', content: systemPrompt },
-                        { role: 'user', content: userPrompt }
-                    ]
-                })
-            });
-
-            const costHeader = res.headers.get('X-AISA-Customer-Cost-Micros-USD');
-            if (!res.ok) {
-                const errText = await res.text().catch(() => '');
-                throw new Error('Chat HTTP ' + res.status + (errText ? ': ' + errText.slice(0, 120) : ''));
-            }
-            const data = await res.json();
-            const content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '';
-            return { content, needsValuation, costMicros: costHeader };
-        }
-
-        function renderMotherAiAndValuation(aiResult) {
-            const aiBody = document.getElementById('motherAiBody');
-            const aiTag  = document.getElementById('aiStatusTag');
+        function renderMotherAiAndValuation(data, fnsState) {
+            const aiBody  = document.getElementById('motherAiBody');
+            const aiTag   = document.getElementById('aiStatusTag');
+            const valCard = document.getElementById('valuationCard');
             const valBody = document.getElementById('valuationBody');
 
-            aiTag.textContent = 'LIVE · VERIFIED';
-            aiTag.style.color = 'var(--green)';
+            aiTag.textContent = data.fromStockpile ? 'SAVED IN MOTHER AI' : 'AISA LIVE';
+            aiTag.style.color = data.fromStockpile ? 'var(--green)' : 'var(--cyan)';
 
-            if (aiResult.needsValuation) {
-                let parsed = null;
-                try {
-                    const cleaned = aiResult.content.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-                    parsed = JSON.parse(cleaned);
-                } catch {}
+            aiBody.innerHTML = `<p style="line-height:1.75; margin:0; white-space:pre-wrap;">${escapeHtml(data.summary || 'Search complete.')}</p>`;
 
-                if (parsed) {
-                    aiBody.innerHTML = `<p style="line-height:1.75; margin:0;">${escapeHtml(parsed.web2_summary || aiResult.content)}</p>`;
-                    valBody.innerHTML = `
-                        <div class="grid grid-cols-2 gap-2">
-                            <div class="p-2.5" style="background:var(--bg); border:1px solid var(--border);">
-                                <div class="text-[9px] uppercase" style="color:var(--muted);">TIER</div>
-                                <div class="text-xs font-extrabold mt-0.5" style="color:var(--cyan);">${escapeHtml(parsed.tier || 'Standard')}</div>
-                            </div>
-                            <div class="p-2.5" style="background:var(--bg); border:1px solid var(--border);">
-                                <div class="text-[9px] uppercase" style="color:var(--muted);">EST. VALUE</div>
-                                <div class="text-xs font-extrabold mt-0.5" style="color:var(--green);">${escapeHtml(parsed.estimated_value_usd || 'Variable')}</div>
-                            </div>
+            const needsValuation = !fnsState.isMinted && fnsState.isDomainCandidate;
+            if (needsValuation && data.valuation) {
+                valCard.classList.remove('hidden');
+                const v = data.valuation;
+                valBody.innerHTML = `
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="p-2.5" style="background:var(--bg); border:1px solid var(--border);">
+                            <div class="text-[9px] uppercase" style="color:var(--muted);">TIER</div>
+                            <div class="text-xs font-extrabold mt-0.5" style="color:var(--cyan);">${escapeHtml(v.tier || 'Standard')}</div>
                         </div>
-                        <div class="p-3 space-y-2" style="background:var(--bg); border:1px solid var(--border);">
-                            <div>
-                                <span class="text-[9px] uppercase block" style="color:var(--muted);">CATEGORY</span>
-                                <strong>${escapeHtml(parsed.category || 'General')}</strong>
-                            </div>
-                            <div class="pt-2 border-t" style="border-color:var(--border);">
-                                <span class="text-[9px] uppercase block" style="color:var(--muted);">WEB2 DEMAND SIGNAL</span>
-                                <span style="color:var(--muted);">${escapeHtml(parsed.demand_signal || '')}</span>
-                            </div>
-                            <div class="pt-2 border-t" style="border-color:var(--border);">
-                                <span class="text-[9px] uppercase block" style="color:var(--muted);">SUGGESTED WEB3 USE</span>
-                                <span style="color:var(--muted);">${escapeHtml(parsed.best_web3_use || '')}</span>
-                            </div>
+                        <div class="p-2.5" style="background:var(--bg); border:1px solid var(--border);">
+                            <div class="text-[9px] uppercase" style="color:var(--muted);">EST. VALUE</div>
+                            <div class="text-xs font-extrabold mt-0.5" style="color:var(--green);">${escapeHtml(v.estimated_value_usd || 'Variable')}</div>
                         </div>
-                        <button onclick="navigateParent('fns.html?mint=${encodeURIComponent(currentFnsState.query)}')" class="btn-primary w-full">
-                            [ CLAIM &amp; MINT NOW → ]
-                        </button>
-                    `;
-                    return;
-                }
-            }
-
-            // Standard text render
-            aiBody.innerHTML = `<p style="line-height:1.75; margin:0; white-space:pre-wrap;">${escapeHtml(aiResult.content)}</p>`;
-            if (aiResult.needsValuation) {
-                valBody.innerHTML = `<p style="color:var(--muted); margin:0;">${escapeHtml(aiResult.content)}</p>`;
+                    </div>
+                    <div class="p-3 space-y-2" style="background:var(--bg); border:1px solid var(--border);">
+                        <div>
+                            <span class="text-[9px] uppercase block" style="color:var(--muted);">CATEGORY</span>
+                            <strong>${escapeHtml(v.category || 'General')}</strong>
+                        </div>
+                        <div class="pt-2 border-t" style="border-color:var(--border);">
+                            <span class="text-[9px] uppercase block" style="color:var(--muted);">WEB2 DEMAND SIGNAL</span>
+                            <span style="color:var(--muted);">${escapeHtml(v.demand_signal || '')}</span>
+                        </div>
+                        <div class="pt-2 border-t" style="border-color:var(--border);">
+                            <span class="text-[9px] uppercase block" style="color:var(--muted);">SUGGESTED WEB3 USE</span>
+                            <span style="color:var(--muted);">${escapeHtml(v.best_web3_use || '')}</span>
+                        </div>
+                    </div>
+                    <button data-target="fns.html?mint=${encodeURIComponent(fnsState.query)}" onclick="navigateParent(this.dataset.target)" class="btn-primary w-full">
+                        [ CLAIM &amp; MINT NOW → ]
+                    </button>
+                `;
+            } else if (!needsValuation) {
+                valCard.classList.add('hidden');
+            } else {
+                valBody.innerHTML = `<p style="color:var(--muted); margin:0;">Valuation details were not returned for this query.</p>`;
             }
         }
 
-        // ── DRY-RUN FREE QUOTE (X-AISA-Cost-Mode: quote) ───────────
-        async function runDryRunQuote() {
-            const cfg = getAisaConfig();
-            const banner = document.getElementById('quoteBanner');
-            const txt = document.getElementById('quoteText');
-            banner.classList.remove('hidden');
-
-            if (!cfg.apiKey) {
-                txt.textContent = 'Add your AIsa API key first to test free dry-run quotes.';
-                return;
-            }
-            txt.textContent = 'Requesting zero-debit AIsa quote (X-AISA-Cost-Mode: quote)...';
-            try {
-                const res = await fetch(cfg.baseUrl + '/apis/v1/tavily/search', {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': 'Bearer ' + cfg.apiKey,
-                        'Content-Type': 'application/json',
-                        'X-AISA-Cost-Mode': 'quote'
-                    },
-                    body: JSON.stringify({ query: currentQuery || 'bom protocol', search_depth: 'basic', max_results: 8 })
-                });
-                const headerCost = formatMicrosUsd(res.headers.get('X-AISA-Customer-Cost-Micros-USD'));
-                const body = await res.json().catch(() => ({}));
-                txt.textContent = 'FREE QUOTE (ZERO DEBIT) · /apis/v1/tavily/search → ' +
-                    (headerCost || (body.estimated_cost_usd ? '$' + body.estimated_cost_usd : JSON.stringify(body).slice(0, 140)));
-            } catch (err) {
-                txt.textContent = 'Quote request failed: ' + err.message;
-            }
+        function showLoadingSkeletons() {
+            document.getElementById('motherAiBody').innerHTML = `
+                <div class="skeleton h-4 w-3/4"></div>
+                <div class="skeleton h-4 w-full"></div>
+                <div class="skeleton h-4 w-2/3"></div>
+            `;
+            document.getElementById('web2ResultsList').innerHTML = `
+                <div class="result-item space-y-2">
+                    <div class="skeleton h-3 w-1/3"></div>
+                    <div class="skeleton h-4 w-2/3"></div>
+                    <div class="skeleton h-3 w-full"></div>
+                </div>
+                <div class="result-item space-y-2">
+                    <div class="skeleton h-3 w-1/4"></div>
+                    <div class="skeleton h-4 w-1/2"></div>
+                    <div class="skeleton h-3 w-5/6"></div>
+                </div>
+            `;
+            document.getElementById('fnsPanelBody').innerHTML = `
+                <div class="skeleton h-6 w-2/3"></div>
+                <div class="skeleton h-16 w-full"></div>
+                <div class="skeleton h-10 w-full"></div>
+            `;
         }
 
-        // ── MAIN ORCHESTRATOR ──────────────────────────────────────
-        async function runHybridSearch(query) {
+        // ── MAIN ORCHESTRATOR (RENDER CLOUD AISA GATEWAY) ──────────
+        async function runHybridSearch(query, forceRefresh = false) {
             const trimmed = (query || '').trim();
             if (!trimmed) return;
             currentQuery = trimmed;
@@ -806,89 +668,72 @@
             }
 
             const t0 = performance.now();
-            const cfg = getAisaConfig();
             const hasSpaces = /\s/.test(trimmed);
 
+            showLoadingSkeletons();
             document.getElementById('telMode').textContent = 'QUERY TYPE: ' + (hasSpaces ? 'WEB2 SENTENCE' : 'FNS DOMAIN + WEB2');
-            document.getElementById('telLatency').textContent = 'LATENCY: RUNNING...';
-            document.getElementById('telCost').textContent = 'AISA COST: —';
-            document.getElementById('aiModelBadge').textContent = cfg.model;
-            document.getElementById('aiStatusTag').textContent = 'QUERYING AISA...';
+            document.getElementById('telSource').textContent = 'SOURCE: SCANNING...';
+            document.getElementById('telLatency').textContent = 'LATENCY: —';
+            document.getElementById('aiStatusTag').textContent = forceRefresh ? 'REFRESHING VIA AISA...' : 'QUERYING CLOUD GATEWAY...';
             document.getElementById('aiStatusTag').style.color = 'var(--muted)';
 
-            // Step 1: Start FNS contract check AND AIsa Web2 search in parallel
-            const fnsPromise = checkFnsContract(trimmed).then(state => {
-                currentFnsState = state;
-                renderFnsPanel(state);
-                return state;
-            });
+            // Step 1: Resolve FNS on-chain first so the right sidebar loads immediately
+            const fnsState = await checkFnsContract(trimmed);
+            currentFnsState = fnsState;
+            renderFnsPanel(fnsState);
 
-            if (!cfg.apiKey) {
-                await fnsPromise;
+            const evaluateFns = !fnsState.isMinted && fnsState.isDomainCandidate;
+
+            // Step 2: Single cloud call to Render (/api/aisa/search) -> uses saved file or live AIsa
+            try {
+                const res = await fetch(OVERMIND_API + '/api/aisa/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query: trimmed,
+                        evaluateFns,
+                        max_results: 8,
+                        forceRefresh
+                    }),
+                    signal: AbortSignal.timeout(45000)
+                });
+
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+
+                const web2Results = Array.isArray(data.web2Results)
+                    ? data.web2Results
+                    : (Array.isArray(data.results) ? data.results : []);
+
+                renderWeb2Results(web2Results);
+                renderMotherAiAndValuation(data, fnsState);
+
+                const elapsed = Math.round(performance.now() - t0);
+                document.getElementById('telSource').textContent = 'SOURCE: ' + (data.fromStockpile ? 'SAVED IN MOTHER AI' : 'AISA LIVE');
+                document.getElementById('telLatency').textContent = 'LATENCY: ' + elapsed + 'ms';
+            } catch (err) {
+                document.getElementById('aiStatusTag').textContent = 'GATEWAY ERROR';
+                document.getElementById('aiStatusTag').style.color = '#ef4444';
+                document.getElementById('telSource').textContent = 'SOURCE: OFFLINE';
+                document.getElementById('telLatency').textContent = 'LATENCY: ' + Math.round(performance.now() - t0) + 'ms';
+
                 document.getElementById('motherAiBody').innerHTML = `
                     <div class="space-y-3">
-                        <p style="color:var(--muted); margin:0;">
-                            Connect your AIsa API key to enable live Web2 search, Mother AI answers, and FNS namespace valuations.
-                        </p>
-                        <button onclick="openConfig()" class="btn-primary">[ CONNECT AISA API KEY ]</button>
-                    </div>`;
+                        <div class="text-xs" style="color:#ef4444;">AIsa Cloud Gateway Error: ${escapeHtml(err.message)}</div>
+                        <button onclick="runHybridSearch(currentQuery)" class="btn-outline">[ RETRY SEARCH ]</button>
+                    </div>
+                `;
                 document.getElementById('web2ResultsList').innerHTML = `
                     <div class="result-item text-xs" style="color:var(--muted);">
-                        AIsa API key required for live Web2 results. On-chain FNS resolution on the right works without a key.
-                    </div>`;
-                document.getElementById('valuationBody').innerHTML = `
-                    <p style="color:var(--muted); margin:0;">Connect your AIsa API key to generate an AI valuation for <strong>${escapeHtml(trimmed.toUpperCase())}</strong>.</p>`;
-                document.getElementById('aiStatusTag').textContent = 'KEY REQUIRED';
-                document.getElementById('telLatency').textContent = 'LATENCY: ' + Math.round(performance.now() - t0) + 'ms (EVM)';
-                return;
-            }
-
-            let totalMicros = 0n;
-            let hasHeaderCost = false;
-
-            const web2Promise = fetchAisaWeb2(trimmed, cfg).then(res => {
-                currentWeb2Results = res.results;
-                renderWeb2Results(res.results);
-                if (res.costMicros) {
-                    try { totalMicros += BigInt(res.costMicros); hasHeaderCost = true; } catch {}
-                }
-                return res.results;
-            }).catch(err => {
-                currentWeb2Results = [];
-                document.getElementById('web2ResultsList').innerHTML = `
-                    <div class="result-item text-xs" style="border-color:#ef4444; color:#ef4444;">
-                        AIsa Web2 Search Error: ${escapeHtml(err.message)}<br>
-                        <span style="color:var(--muted);">Tip: If opening via file:// or encountering browser CORS, verify your AIsa key or set a local proxy URL in [ AISA KEY ].</span>
-                    </div>`;
-                return [];
-            });
-
-            // Wait for BOTH FNS state and Web2 snippets so Mother AI can ground both the answer & valuation
-            const [fnsState, web2Results] = await Promise.all([fnsPromise, web2Promise]);
-
-            try {
-                const aiRes = await fetchMotherAiBrief(trimmed, fnsState, web2Results, cfg);
-                if (aiRes.costMicros) {
-                    try { totalMicros += BigInt(aiRes.costMicros); hasHeaderCost = true; } catch {}
-                }
-                renderMotherAiAndValuation(aiRes);
-            } catch (err) {
-                document.getElementById('aiStatusTag').textContent = 'ERROR';
-                document.getElementById('aiStatusTag').style.color = '#ef4444';
-                document.getElementById('motherAiBody').innerHTML = `
-                    <div class="text-xs" style="color:#ef4444;">Mother AI (AIsa) Error: ${escapeHtml(err.message)}</div>`;
-                if (!fnsState.isMinted && fnsState.isDomainCandidate) {
+                        Could not reach the Render AIsa backend. If the free-tier server was asleep, click <strong>[ RETRY SEARCH ]</strong> once it wakes up.
+                    </div>
+                `;
+                if (evaluateFns) {
                     document.getElementById('valuationBody').innerHTML = `
-                        <div class="text-xs" style="color:#ef4444;">Valuation unavailable: ${escapeHtml(err.message)}</div>`;
+                        <div class="text-xs" style="color:#ef4444;">Valuation unavailable until backend responds.</div>
+                    `;
                 }
             }
-
-            const elapsed = Math.round(performance.now() - t0);
-            document.getElementById('telLatency').textContent = 'LATENCY: ' + elapsed + 'ms';
-            document.getElementById('telCost').textContent = hasHeaderCost
-                ? 'AISA COST: ' + formatMicrosUsd(totalMicros.toString())
-                : 'AISA COST: SETTLED (SEE TOP BALANCE)';
-            notifyParentBalanceRefresh();
         }
 
         function runNewSearch(q) {
@@ -896,7 +741,11 @@
             if (!clean) return;
             const newUrl = 'search.html?q=' + encodeURIComponent(clean);
             window.history.replaceState({}, '', newUrl);
-            runHybridSearch(clean);
+            runHybridSearch(clean, false);
+        }
+
+        function refreshCurrentSearch() {
+            if (currentQuery) runHybridSearch(currentQuery, true);
         }
 
         // ── SEARCH BAR LISTENERS ───────────────────────────────────
@@ -914,7 +763,7 @@
         const params = new URLSearchParams(window.location.search);
         const initialQ = params.get('q') || '';
         if (initialQ) {
-            runHybridSearch(initialQ);
+            runHybridSearch(initialQ, false);
         } else {
             document.getElementById('motherAiBody').innerHTML = `<p style="color:var(--muted); margin:0;">Enter a word, dotted FNS domain (like <strong>HAVE.A.NICE.DAY</strong>), or full question above.</p>`;
             document.getElementById('web2ResultsList').innerHTML = '';

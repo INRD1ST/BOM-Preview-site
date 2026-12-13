@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BOM OS HUB</title>
+    <title>BOM OS × AISA HUB</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Orbitron:wght@700;900&display=swap');
 
@@ -128,8 +128,6 @@
         
         /* ═══ MOBILE OVERHAUL (SAMSUNG GALAXY MATCH) ═══════════════════════════ */
         @media (max-width: 768px) {
-            
-            /* 🔥 Force exact scroll mechanics from world-chat.html */
             html::-webkit-scrollbar, 
             body::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; background: transparent !important; }
             html, body { scrollbar-width: none !important; -ms-overflow-style: none !important; }
@@ -137,9 +135,9 @@
             html { overflow-y: auto !important; height: auto !important; min-height: 100vh; }
             
             body { 
-                display: block !important; /* Break the flex-clip trap */
-                position: relative !important; /* Galaxy touch drag unlock */
-                height: 110vh !important; /* The magic world-chat fix */
+                display: block !important;
+                position: relative !important;
+                height: 110vh !important;
                 padding-bottom: 80px !important; 
                 padding-top: 15px !important;
                 overflow-y: auto !important;
@@ -224,7 +222,6 @@
 </head>
 <body>
 
-    <!-- Full-screen canvas for the routing animation -->
     <canvas id="bg-canvas"></canvas>
 
     <div class="hub-wrapper">
@@ -236,13 +233,13 @@
 
             <div class="hub-header">
                 <div>
-                    <div class="hub-subtitle">[ PROTOCOL GATEWAY — PHASE 1 ALPHA TESTNET ]</div>
+                    <div class="hub-subtitle">[ BOM OS × AISA — PHASE 1 ALPHA TESTNET ]</div>
                     <div class="hub-title">BOM OS MULTIVERSE HUB</div>
                 </div>
                 <div class="hub-meta">
                     <div>[ LEDGER: ETHEREUM SEPOLIA ]</div>
                     <div class="live-label">
-                        <span class="live-dot"></span>OVERMIND ONLINE
+                        <span class="live-dot"></span>AISA × OVERMIND ONLINE
                     </div>
                 </div>
             </div>
@@ -259,7 +256,7 @@
                     <div class="card-num">[ 02 ]</div>
                     <div>
                         <div class="card-title">MOTHER AI</div>
-                        <div class="card-desc">SWARM OVERMIND<br>COMMAND CENTRE</div>
+                        <div class="card-desc">AISA OVERMIND<br>COMMAND CENTRE</div>
                     </div>
                 </div>
                 <div class="module-card" onclick="go('mirror-chain.html')">
@@ -286,47 +283,44 @@
             </div>
 
             <div class="hub-footer">
-                <span>[ SECURE CLOUD NODE — AGT-0004 ARMED ]</span>
+                <span>[ SECURE CLOUD NODE — AISA GATEWAY ARMED ]</span>
                 <span>[ SELECT MODULE OR ROUTE NAMESPACE ABOVE ]</span>
             </div>
         </div>
-        <!-- Dark / Light mode toggle -->
-    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">[ LIGHT MODE ]</button>
+        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">[ LIGHT MODE ]</button>
     </div>
 
-   <script>
-       // ── ISOLATED HUB THEME ENGINE (WITH MEMORY) ────────
+    <script>
+        // ── ISOLATED HUB THEME ENGINE (WITH MEMORY) ────────
         let isLight = false;
         let gridColor = '255,255,255';
 
-        // 1. Check saved Hub theme on load
-        function loadHubTheme() {
-            const savedTheme = localStorage.getItem('hub_theme'); 
-            if (savedTheme === 'light') {
-                isLight = true;
-                document.body.classList.add('light-mode');
-                document.getElementById('themeBtn').textContent = '[ DARK MODE ]';
-                gridColor = '0,0,0'; // Updates canvas color for desktop
-            } else {
-                isLight = false;
-                document.body.classList.remove('light-mode');
-                document.getElementById('themeBtn').textContent = '[ LIGHT MODE ]';
-                gridColor = '255,255,255';
-            }
-        }
-        
-        loadHubTheme(); // Run immediately
-
-        // 2. Toggle and save to isolated memory
-        function toggleTheme() {
-            isLight = !isLight;
-            document.body.classList.toggle('light-mode');
+        function applyHubTheme(light) {
+            isLight = Boolean(light);
+            document.body.classList.toggle('light-mode', isLight);
             document.getElementById('themeBtn').textContent = isLight ? '[ DARK MODE ]' : '[ LIGHT MODE ]';
             gridColor = isLight ? '0,0,0' : '255,255,255';
-            
-            // Save choice strictly to the Hub's memory
+        }
+
+        function loadHubTheme() {
+            const savedTheme = localStorage.getItem('hub_theme');
+            applyHubTheme(savedTheme === 'light');
+        }
+
+        loadHubTheme();
+
+        function toggleTheme() {
+            applyHubTheme(!isLight);
             localStorage.setItem('hub_theme', isLight ? 'light' : 'dark');
         }
+
+        // Optional sync if parent dashboard broadcasts theme changes
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'SYNC_THEME') {
+                applyHubTheme(event.data.theme === 'light');
+            }
+        });
+
         // ── MODULE NAVIGATION ─────────────────────────────────────
         function go(url) {
             if (window.parent && window.parent !== window && typeof window.parent.launchApp === 'function') {
@@ -366,14 +360,13 @@
         }
 
         function draw() {
-            // HARD KILLSWITCH: If the window is resized to mobile, kill the animation loop completely
             if (window.innerWidth <= 768) return;
 
             ctx.clearRect(0, 0, W, H);
 
             node.targetX = mouseX > W / 2 ? 90 : W - 90;
-            node.x += (node.targetX - node.x) * 0.018; 
-            node.time += 0.005; 
+            node.x += (node.targetX - node.x) * 0.018;
+            node.time += 0.005;
             node.y = H / 2 + Math.sin(node.time) * 60;
 
             const obs = getPanelBounds();
@@ -430,8 +423,7 @@
 
             requestAnimationFrame(draw);
         }
-        
-        // CRITICAL BOOT LOGIC: Only start the animation engine if on Desktop
+
         if (window.innerWidth > 768) {
             draw();
         }

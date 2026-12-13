@@ -49,7 +49,9 @@
             margin: 0; padding: 0;
             background: var(--bg-dark); color: var(--accent-main);
             font-family: 'JetBrains Mono', monospace;
-            height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+            height: 100vh; height: 100dvh;
+            display: flex; flex-direction: column; overflow: hidden;
+            outline: none;
         }
 
         .glass-header {
@@ -76,6 +78,7 @@
             display: flex; align-items: center;
             background: var(--bg-dark); border: 1px solid var(--border-color);
             height: 36px; transition: border-color 0.2s;
+            margin: 0;
         }
         .omnibar-wrap:focus-within {
             border-color: var(--accent-main);
@@ -90,7 +93,9 @@
             flex: 1; background: transparent; border: none; color: var(--accent-main);
             padding: 0 12px; font-family: 'JetBrains Mono', monospace;
             font-size: 12px; outline: none; min-width: 0;
+            -webkit-appearance: none;
         }
+        .omnibar::-webkit-search-cancel-button { -webkit-appearance: none; }
         .omnibar::placeholder { color: var(--accent-muted); }
         .omnibar-go {
             height: 100%; padding: 0 12px; background: transparent; border: none;
@@ -145,6 +150,39 @@
             box-shadow: 0 0 50px rgba(255,255,255,0.05);
         }
 
+        /* ── MOTHER AI DRAWER (CAPS AT HALF SCREEN & SCROLLS) ── */
+        #aiPanel {
+            display: flex;
+            position: absolute; bottom: 0; right: 20px;
+            width: 520px; max-width: calc(100vw - 40px);
+            max-height: 50vh; max-height: 50dvh;
+            flex-direction: column;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-bottom: none;
+            backdrop-filter: blur(20px);
+            z-index: 30;
+            transform: translateY(calc(100% - 40px));
+            transition: transform 0.35s cubic-bezier(0.19,1,0.22,1);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        #aiOutput {
+            flex: 1 1 auto;
+            min-height: 140px;
+            max-height: calc(50vh - 78px);
+            max-height: calc(50dvh - 78px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+            padding: 12px 14px;
+            font-size: 11px;
+            line-height: 1.7;
+            color: var(--accent-muted);
+            scrollbar-width: thin;
+        }
+
         @media (max-width: 768px) {
             .glass-header {
                 display: grid;
@@ -162,17 +200,17 @@
         }
     </style>
 </head>
-<body>
+<body tabindex="-1">
     <header class="glass-header">
         <a href="#" onclick="showHub(); return false;" class="brand-title">BOM OS</a>
 
-        <div class="omnibar-wrap">
+        <form id="omnibarForm" class="omnibar-wrap" action="javascript:void(0);" novalidate>
             <div class="omnibar-prefix">SEARCH&gt;</div>
-            <input type="text" id="omnibar" class="omnibar"
+            <input type="search" id="omnibar" class="omnibar" enterkeyhint="go"
                 placeholder="SEARCH WEB2, FNS NAME (E.G. HAVE.A.NICE.DAY), OR ASK MOTHER AI..."
                 autocomplete="off" spellcheck="false">
-            <button id="omnibarGoBtn" class="omnibar-go">GO ↵</button>
-        </div>
+            <button type="submit" id="omnibarGoBtn" class="omnibar-go">GO ↵</button>
+        </form>
 
         <div class="header-right text-[10px] text-gray-400 font-bold uppercase tracking-widest">
             <span class="status-dot" id="aisaDot"></span>
@@ -224,20 +262,7 @@
         </div>
 
         <!-- MOTHER AI (POWERED BY AISA) COMMAND DRAWER -->
-        <div id="aiPanel" style="
-            display: flex;
-            position: absolute; bottom: 0; right: 20px;
-            width: 520px; max-width: calc(100vw - 40px);
-            flex-direction: column;
-            background: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            border-bottom: none;
-            backdrop-filter: blur(20px);
-            z-index: 30;
-            transform: translateY(calc(100% - 40px));
-            transition: transform 0.35s cubic-bezier(0.19,1,0.22,1);
-            font-family: 'JetBrains Mono', monospace;
-        ">
+        <div id="aiPanel">
             <div onclick="toggleAIPanel()" style="
                 height: 40px; display: flex; align-items: center; justify-content: space-between;
                 padding: 0 14px; border-bottom: 1px solid var(--border-color); cursor: pointer;
@@ -248,18 +273,14 @@
                 </span>
                 <span id="aiToggleIcon" style="font-size:9px;color:var(--accent-muted);letter-spacing:1px;">[ EXPAND ]</span>
             </div>
-            <div id="aiOutput" style="
-                flex: 1; height: 220px; overflow-y: auto;
-                padding: 12px 14px; font-size:11px; line-height:1.7;
-                color:var(--accent-muted); scrollbar-width: thin;
-            "></div>
-            <div style="border-top:1px solid var(--border-color); display:flex; align-items:center; height:38px; flex-shrink:0;">
+            <div id="aiOutput"></div>
+            <form id="aiForm" action="javascript:void(0);" novalidate style="border-top:1px solid var(--border-color); display:flex; align-items:center; height:38px; flex-shrink:0; margin:0;">
                 <span style="padding:0 12px;color:var(--accent-green);font-size:10px;font-weight:bold;border-right:1px solid var(--border-color);height:100%;display:flex;align-items:center;white-space:nowrap;">AISA&gt;</span>
-                <input id="aiInput" type="text" autocomplete="off" spellcheck="false"
+                <input id="aiInput" type="text" enterkeyhint="send" autocomplete="off" spellcheck="false"
                     placeholder="ask anything | search QUERY | resolve NAME | help"
                     style="flex:1;background:transparent;border:none;color:var(--accent-main);padding:0 12px;
                            font-family:'JetBrains Mono',monospace;font-size:11px;outline:none;">
-            </div>
+            </form>
         </div>
     </main>
 
@@ -275,6 +296,7 @@
         const STATUS_TAG_RE = /^\[[^\]]*\][\s\u2014-]*/;
 
         // DOM refs
+        const omnibarForm   = document.getElementById('omnibarForm');
         const omnibar       = document.getElementById('omnibar');
         const omnibarGoBtn  = document.getElementById('omnibarGoBtn');
         const contentFrame  = document.getElementById('contentFrame');
@@ -283,8 +305,21 @@
         const aisaDot       = document.getElementById('aisaDot');
         const aiPanel       = document.getElementById('aiPanel');
         const aiOutput      = document.getElementById('aiOutput');
+        const aiForm        = document.getElementById('aiForm');
         const aiInput       = document.getElementById('aiInput');
         const aiToggleIcon  = document.getElementById('aiToggleIcon');
+
+        // ── MOBILE KEYBOARD DISMISS HELPER ─────────────────────────
+        function dismissKeyboard(inputEl) {
+            if (!inputEl) return;
+            inputEl.readOnly = true;
+            inputEl.blur();
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+            try { document.body.focus({ preventScroll: true }); } catch {}
+            setTimeout(() => { inputEl.readOnly = false; }, 120);
+        }
 
         // ── CLOUD GATEWAY HEALTH CHECK ─────────────────────────────
         async function checkAisaCloudHealth() {
@@ -357,26 +392,38 @@
             launchApp('search.html?q=' + encodeURIComponent(trimmed));
         }
 
-        // ── OMNIBAR LISTENERS ──────────────────────────────────────
+        // ── OMNIBAR LISTENERS (DESKTOP + MOBILE KEYBOARD GO) ───────
         omnibar.addEventListener('focus', function() {
             this.value = this.value.replace(STATUS_TAG_RE, '').trim();
         });
 
+        let lastSearchAt = 0;
         function triggerOmnibarSearch() {
+            const now = Date.now();
+            if (now - lastSearchAt < 250) return;
+            lastSearchAt = now;
+
             const clean = omnibar.value.replace(STATUS_TAG_RE, '').trim();
-            omnibar.blur();
             if (clean) {
                 omnibar.value = clean;
+                dismissKeyboard(omnibar);
                 resolveAndLoad(clean);
+            } else {
+                dismissKeyboard(omnibar);
             }
         }
 
-        omnibar.addEventListener('keydown', function(e) {
-            if (e.key !== 'Enter') return;
+        omnibarForm.addEventListener('submit', function(e) {
             e.preventDefault();
             triggerOmnibarSearch();
         });
-        omnibarGoBtn.addEventListener('click', triggerOmnibarSearch);
+
+        omnibar.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.keyCode === 13) {
+                e.preventDefault();
+                triggerOmnibarSearch();
+            }
+        });
 
         // ── MOTHER AI COMMAND DRAWER (RENDER CLOUD GATEWAY) ────────
         let aiPanelOpen = false;
@@ -462,12 +509,28 @@
             }
         }
 
-        aiInput.addEventListener('keydown', function(e) {
-            if (e.key !== 'Enter') return;
-            const v = this.value.trim();
-            this.value = '';
-            this.blur();
+        let lastAiAt = 0;
+        function submitAiInput() {
+            const now = Date.now();
+            if (now - lastAiAt < 250) return;
+            lastAiAt = now;
+
+            const v = aiInput.value.trim();
+            aiInput.value = '';
+            dismissKeyboard(aiInput);
             if (v) processAICommand(v);
+        }
+
+        aiForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitAiInput();
+        });
+
+        aiInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.keyCode === 13) {
+                e.preventDefault();
+                submitAiInput();
+            }
         });
 
         aiLog('[MOTHER AI] AISA CLOUD GATEWAY READY. TYPE ANY QUESTION, "search <query>", OR "resolve <name>".', 'sys');

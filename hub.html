@@ -314,12 +314,6 @@
             localStorage.setItem('hub_theme', isLight ? 'light' : 'dark');
         }
 
-        // Optional sync if parent dashboard broadcasts theme changes
-        window.addEventListener('message', (event) => {
-            if (event.data && event.data.type === 'SYNC_THEME') {
-                applyHubTheme(event.data.theme === 'light');
-            }
-        });
 
         // ── MODULE NAVIGATION ─────────────────────────────────────
         function go(url) {

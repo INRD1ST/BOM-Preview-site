@@ -44,16 +44,6 @@
             border-color: var(--border-color);
         }
         body.light-mode #aiInput { color: #000000; }
-        body.light-mode .modal-box {
-            background: #ffffff;
-            color: #000000;
-            border-color: #d1d5db;
-        }
-        body.light-mode .modal-input {
-            background: #f9fafb;
-            color: #000000;
-            border-color: #d1d5db;
-        }
 
         body {
             margin: 0; padding: 0;
@@ -143,23 +133,17 @@
             border: none; background: var(--bg-dark);
         }
 
-        .vault-overlay, .modal-overlay {
+        .vault-overlay {
             display: none; position: absolute; inset: 0; z-index: 40;
             flex-direction: column; align-items: center; justify-content: center;
             background: rgba(5,5,5,0.92); backdrop-filter: blur(12px);
             padding: 20px;
         }
-        .vault-box, .modal-box {
+        .vault-box {
             border: 1px solid var(--border-color); background: #000;
             padding: 32px; max-width: 560px; width: 100%;
             box-shadow: 0 0 50px rgba(255,255,255,0.05);
         }
-        .modal-input {
-            width: 100%; background: #080808; border: 1px solid #333;
-            color: #fff; padding: 10px 12px; font-family: 'JetBrains Mono', monospace;
-            font-size: 12px; outline: none;
-        }
-        .modal-input:focus { border-color: #00e575; }
 
         @media (max-width: 768px) {
             .glass-header {
@@ -191,9 +175,9 @@
         </div>
 
         <div class="header-right text-[10px] text-gray-400 font-bold uppercase tracking-widest">
-            <span class="status-dot"></span>
-            <button id="aisaConfigBtn" onclick="openAisaModal()" class="header-btn" title="Configure AIsa API Key & Model">
-                [ AISA: SETUP ]
+            <span class="status-dot" id="aisaDot"></span>
+            <button id="aisaStatusBtn" onclick="toggleAIPanel()" class="header-btn" title="Open Mother AI × AIsa Drawer">
+                [ AISA: CONNECTING ]
             </button>
             <button id="dashboardThemeBtn" class="header-btn">
                 [ LIGHT MODE ]
@@ -235,69 +219,6 @@
                     <button onclick="showHub()" class="text-[10px] text-gray-500 hover:text-white underline uppercase tracking-widest bg-transparent border-none cursor-pointer">
                         [ RETURN TO HUB ]
                     </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- AIsa Configuration Modal -->
-        <div id="aisaModal" class="modal-overlay">
-            <div class="modal-box text-left">
-                <div class="flex items-center justify-between border-b border-[#333] pb-3 mb-5">
-                    <span class="text-xs font-black tracking-widest uppercase" style="color:var(--accent-green);">
-                        [ AISA GATEWAY · MOTHER AI CONFIG ]
-                    </span>
-                    <button onclick="closeAisaModal()" class="text-xs text-gray-400 hover:text-white bg-transparent border-none cursor-pointer">✕</button>
-                </div>
-
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">
-                            AISA API KEY (STORED LOCALLY IN BROWSER ONLY)
-                        </label>
-                        <input id="aisaKeyInput" type="password" class="modal-input" placeholder="sk-aisa-..." autocomplete="off">
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">
-                                MOTHER AI MODEL
-                            </label>
-                            <select id="aisaModelSelect" class="modal-input">
-                                <option value="gpt-4.1-mini">gpt-4.1-mini (Fast / Cheap)</option>
-                                <option value="gpt-4o-mini">gpt-4o-mini</option>
-                                <option value="deepseek-chat">deepseek-chat</option>
-                                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                                <option value="claude-3-5-sonnet-20241022">claude-3-5-sonnet</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">
-                                MAX PRICE CAP PER CALL (USD)
-                            </label>
-                            <input id="aisaMaxPriceInput" type="text" class="modal-input" value="0.05" placeholder="0.05">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">
-                            AISA BASE URL (KEEP DEFAULT UNLESS USING LOCAL CORS PROXY)
-                        </label>
-                        <input id="aisaBaseUrlInput" type="text" class="modal-input" value="https://api.aisa.one">
-                    </div>
-
-                    <div id="aisaStatusMsg" class="text-[11px] text-gray-400 min-h-[18px]"></div>
-
-                    <div class="flex items-center justify-between pt-2 border-t border-[#222]">
-                        <button onclick="clearAisaConfig()" class="text-[10px] text-red-400 hover:text-red-300 uppercase tracking-widest bg-transparent border-none cursor-pointer">
-                            [ CLEAR KEY ]
-                        </button>
-                        <div class="flex gap-2">
-                            <button onclick="closeAisaModal()" class="header-btn">[ CANCEL ]</button>
-                            <button onclick="saveAisaConfig()" class="px-4 py-2 text-[10px] font-bold uppercase tracking-widest bg-[#00e575] text-black border border-[#00e575] hover:opacity-90 cursor-pointer">
-                                [ SAVE &amp; SYNC ]
-                            </button>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -344,6 +265,7 @@
 
     <script>
         // ── CONSTANTS ──────────────────────────────────────────────
+        const OVERMIND_API     = "https://bom-overmind-backend.onrender.com";
         const CONTRACT_ADDRESS = "0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff";
         const CONTRACT_ABI = [
             "function resolveFNS(string targetString) view returns (address owner, string spatialURI)",
@@ -357,118 +279,33 @@
         const omnibarGoBtn  = document.getElementById('omnibarGoBtn');
         const contentFrame  = document.getElementById('contentFrame');
         const vaultOverlay  = document.getElementById('vaultOverlay');
-        const aisaModal     = document.getElementById('aisaModal');
-        const aisaConfigBtn = document.getElementById('aisaConfigBtn');
+        const aisaStatusBtn = document.getElementById('aisaStatusBtn');
+        const aisaDot       = document.getElementById('aisaDot');
         const aiPanel       = document.getElementById('aiPanel');
         const aiOutput      = document.getElementById('aiOutput');
         const aiInput       = document.getElementById('aiInput');
         const aiToggleIcon  = document.getElementById('aiToggleIcon');
 
-        // ── AISA SHARED CONFIG HELPERS ─────────────────────────────
-        function getAisaConfig() {
-            return {
-                apiKey:   (localStorage.getItem('bom_aisa_api_key') || '').trim(),
-                model:    localStorage.getItem('bom_aisa_model') || 'gpt-4.1-mini',
-                maxPrice: localStorage.getItem('bom_aisa_max_price') || '0.05',
-                baseUrl:  (localStorage.getItem('bom_aisa_base_url') || 'https://api.aisa.one').replace(/\/+$/, '')
-            };
-        }
-
-        function openAisaModal() {
-            const cfg = getAisaConfig();
-            document.getElementById('aisaKeyInput').value = cfg.apiKey;
-            document.getElementById('aisaModelSelect').value = cfg.model;
-            document.getElementById('aisaMaxPriceInput').value = cfg.maxPrice;
-            document.getElementById('aisaBaseUrlInput').value = cfg.baseUrl;
-            document.getElementById('aisaStatusMsg').textContent = '';
-            aisaModal.style.display = 'flex';
-        }
-
-        function closeAisaModal() {
-            aisaModal.style.display = 'none';
-        }
-
-        function clearAisaConfig() {
-            localStorage.removeItem('bom_aisa_api_key');
-            document.getElementById('aisaKeyInput').value = '';
-            aisaConfigBtn.textContent = '[ AISA: SETUP ]';
-            aisaConfigBtn.style.borderColor = '';
-            aisaConfigBtn.style.color = '';
-            document.getElementById('aisaStatusMsg').textContent = 'Key cleared from local browser storage.';
-            notifyChildAisaUpdated();
-        }
-
-        async function saveAisaConfig() {
-            const key      = document.getElementById('aisaKeyInput').value.trim();
-            const model    = document.getElementById('aisaModelSelect').value;
-            const maxPrice = document.getElementById('aisaMaxPriceInput').value.trim() || '0.05';
-            const baseUrl  = (document.getElementById('aisaBaseUrlInput').value.trim() || 'https://api.aisa.one').replace(/\/+$/, '');
-            const statusEl = document.getElementById('aisaStatusMsg');
-
-            localStorage.setItem('bom_aisa_api_key', key);
-            localStorage.setItem('bom_aisa_model', model);
-            localStorage.setItem('bom_aisa_max_price', maxPrice);
-            localStorage.setItem('bom_aisa_base_url', baseUrl);
-
-            statusEl.textContent = 'Saved. Checking live AIsa balance...';
-            const bal = await refreshAisaBalance();
-            if (bal !== null) {
-                statusEl.textContent = 'Connected to AIsa. Balance: $' + bal;
-                setTimeout(closeAisaModal, 700);
-            } else if (!key) {
-                statusEl.textContent = 'Saved without key (FNS on-chain mode only).';
-            } else {
-                statusEl.textContent = 'Key saved (balance endpoint did not respond — check key or CORS proxy).';
-            }
-            notifyChildAisaUpdated();
-        }
-
-        function notifyChildAisaUpdated() {
-            if (contentFrame && contentFrame.contentWindow) {
-                contentFrame.contentWindow.postMessage({ type: 'AISA_CONFIG_UPDATED' }, '*');
-            }
-        }
-
-        function parseBalanceValue(data) {
-            if (!data || typeof data !== 'object') return null;
-            const candidates = [
-                data.balance_usd, data.balance, data.credits, data.remaining_balance,
-                data.data && data.data.balance_usd, data.data && data.data.balance, data.data && data.data.credits
-            ];
-            for (const c of candidates) {
-                if (typeof c === 'number' && !Number.isNaN(c)) return c.toFixed(4);
-                if (typeof c === 'string' && c.trim() !== '' && !Number.isNaN(Number(c))) return Number(c).toFixed(4);
-            }
-            if (typeof data.balance_micros === 'number' || typeof data.balance_micros === 'string') {
-                return (Number(data.balance_micros) / 1e6).toFixed(4);
-            }
-            return null;
-        }
-
-        async function refreshAisaBalance() {
-            const cfg = getAisaConfig();
-            if (!cfg.apiKey) {
-                aisaConfigBtn.textContent = '[ AISA: SETUP ]';
-                return null;
-            }
+        // ── CLOUD GATEWAY HEALTH CHECK ─────────────────────────────
+        async function checkAisaCloudHealth() {
             try {
-                const res = await fetch(cfg.baseUrl + '/v1/credits/balance', {
-                    headers: { 'Authorization': 'Bearer ' + cfg.apiKey }
+                const res = await fetch(OVERMIND_API + '/api/health', {
+                    signal: AbortSignal.timeout(20000)
                 });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
-                const formatted = parseBalanceValue(data);
-                if (formatted !== null) {
-                    aisaConfigBtn.textContent = '[ AISA: $' + Number(formatted).toFixed(2) + ' ]';
-                    aisaConfigBtn.style.borderColor = '#00e575';
-                    aisaConfigBtn.style.color = '#00e575';
-                    return formatted;
+                if (data.aisaEnabled) {
+                    aisaStatusBtn.textContent = '[ AISA: ONLINE ]';
+                    aisaStatusBtn.style.borderColor = 'var(--accent-green)';
+                    aisaStatusBtn.style.color = 'var(--accent-green)';
+                    aisaDot.style.background = '#00e575';
+                } else {
+                    aisaStatusBtn.textContent = '[ AISA: STANDBY ]';
+                    aisaDot.style.background = '#f59e0b';
                 }
-                aisaConfigBtn.textContent = '[ AISA: READY ]';
-                return null;
-            } catch (e) {
-                aisaConfigBtn.textContent = '[ AISA: KEY SET ]';
-                return null;
+            } catch {
+                aisaStatusBtn.textContent = '[ AISA: WAKING ]';
+                aisaDot.style.background = '#f59e0b';
             }
         }
 
@@ -497,9 +334,7 @@
             omnibar.value = q || '';
         }
 
-        // ── NEW UNIFIED SEARCH ROUTER ──────────────────────────────
-        // Every non-URL / non-local-.html query lands on search.html,
-        // where BOTH the FNS smart contract AND AIsa Web2/Mother AI run.
+        // ── UNIFIED SEARCH ROUTER ──────────────────────────────────
         function resolveAndLoad(raw) {
             const trimmed = (raw || '').trim();
             if (!trimmed) return;
@@ -517,8 +352,7 @@
                 return;
             }
 
-            // TIER 2: EVERYTHING ELSE (dotless names, dotted names like HAVE.A.NICE.DAY,
-            // or full sentences) -> Unified Hybrid Web2 + Web3 Search Page
+            // TIER 2: Everything else -> Unified Hybrid Web2 (AIsa) + Web3 (FNS) Search Page
             omnibar.value = trimmed;
             launchApp('search.html?q=' + encodeURIComponent(trimmed));
         }
@@ -543,7 +377,7 @@
         });
         omnibarGoBtn.addEventListener('click', triggerOmnibarSearch);
 
-        // ── MOTHER AI COMMAND DRAWER (POWERED BY AISA) ─────────────
+        // ── MOTHER AI COMMAND DRAWER (RENDER AISA GATEWAY) ─────────
         let aiPanelOpen = false;
 
         function toggleAIPanel() {
@@ -606,36 +440,23 @@
                 return;
             }
 
-            // Default: direct Mother AI query via AIsa
-            const cfg = getAisaConfig();
-            if (!cfg.apiKey) {
-                aiLog('[AISA] NO API KEY SET. Click [ AISA: SETUP ] in the top bar.', 'err');
-                openAisaModal();
-                return;
-            }
-
-            aiLog('[MOTHER AI · ' + cfg.model + '] THINKING VIA AISA...', 'sys');
+            // Default: ask Mother AI via Render AIsa Gateway (uses saved Q&A cache when available)
+            aiLog('[MOTHER AI × AISA] THINKING...', 'sys');
             try {
-                const res = await fetch(cfg.baseUrl + '/v1/chat/completions', {
+                const res = await fetch(OVERMIND_API + '/api/aisa/mother', {
                     method: 'POST',
-                    headers: {
-                        'Authorization': 'Bearer ' + cfg.apiKey,
-                        'Content-Type': 'application/json',
-                        'X-AISA-Max-Price-USD': cfg.maxPrice
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        model: cfg.model,
-                        messages: [
-                            { role: 'system', content: 'You are Mother AI, the autonomous supervisor of BOM Protocol Web3 OS powered by AIsa. Keep answers concise, sharp, and factual.' },
-                            { role: 'user', content: trimmed }
-                        ]
-                    })
+                        message: trimmed,
+                        wallet: localStorage.getItem('bom_active_wallet') || null
+                    }),
+                    signal: AbortSignal.timeout(45000)
                 });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const data = await res.json();
-                const reply = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-                aiLog(reply || '[EMPTY RESPONSE]', 'out');
-                refreshAisaBalance();
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+                const tag = data.fromStockpile ? '[SAVED] ' : '';
+                aiLog(tag + (data.reply || '[EMPTY RESPONSE]'), 'out');
+                checkAisaCloudHealth();
             } catch (err) {
                 aiLog('[AISA ERROR] ' + err.message, 'err');
             }
@@ -648,27 +469,30 @@
             if (v) processAICommand(v);
         });
 
-        aiLog('[MOTHER AI] AISA GATEWAY ONLINE. TYPE ANY QUESTION, "search <query>", OR "resolve <name>".', 'sys');
+        aiLog('[MOTHER AI] AISA CLOUD GATEWAY READY. TYPE ANY QUESTION, "search <query>", OR "resolve <name>".', 'sys');
 
         // ── THEME SYNC ENGINE ──────────────────────────────────────
         const dashThemeBtn = document.getElementById('dashboardThemeBtn');
 
-        if (localStorage.getItem('bom_theme') === 'light') {
-            document.body.classList.add('light-mode');
-            dashThemeBtn.textContent = '[ DARK MODE ]';
-        } else {
-            dashThemeBtn.textContent = '[ LIGHT MODE ]';
-        }
-
-        dashThemeBtn.addEventListener('click', () => {
-            const isLight = document.body.classList.toggle('light-mode');
+        function applyDashboardTheme(isLight) {
+            document.body.classList.toggle('light-mode', isLight);
             const newTheme = isLight ? 'light' : 'dark';
             dashThemeBtn.textContent = isLight ? '[ DARK MODE ]' : '[ LIGHT MODE ]';
             localStorage.setItem('bom_theme', newTheme);
             if (contentFrame && contentFrame.contentWindow) {
                 contentFrame.contentWindow.postMessage({ type: 'SYNC_THEME', theme: newTheme }, '*');
             }
+        }
+
+        applyDashboardTheme(localStorage.getItem('bom_theme') === 'light');
+
+        dashThemeBtn.addEventListener('click', () => {
+            applyDashboardTheme(!document.body.classList.contains('light-mode'));
         });
+
+        window.toggleThemeFromChild = function(isLight) {
+            applyDashboardTheme(Boolean(isLight));
+        };
 
         window.addEventListener('message', (event) => {
             if (!event.data) return;
@@ -677,15 +501,10 @@
                 document.body.classList.toggle('light-mode', isLight);
                 dashThemeBtn.textContent = isLight ? '[ DARK MODE ]' : '[ LIGHT MODE ]';
                 localStorage.setItem('bom_theme', event.data.theme);
-            } else if (event.data.type === 'REFRESH_AISA_BALANCE') {
-                refreshAisaBalance();
-            } else if (event.data.type === 'OPEN_AISA_MODAL') {
-                openAisaModal();
             }
         });
 
-        // Boot balance check
-        refreshAisaBalance();
+        checkAisaCloudHealth();
     </script>
 </body>
 </html>

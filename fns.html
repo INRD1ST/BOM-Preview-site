@@ -510,6 +510,202 @@
             .input-dark::placeholder { font-size: 10px !important; }
             .btn-primary { padding: 11px 16px !important; font-size: 10px !important; }
         }
+        /* ═══ DESKTOP PRO COMMAND COCKPIT (≥769px — MOBILE UNTOUCHED) ═══ */
+        #desktopStageTabs { display: none; }
+
+        @media (min-width: 769px) {
+            .omni-bg::after {
+                content: '';
+                position: fixed;
+                top: -110px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 720px;
+                height: 260px;
+                background: radial-gradient(ellipse, rgba(226, 232, 240, 0.065) 0%, transparent 70%);
+                pointer-events: none;
+            }
+            body.light-mode .omni-bg::after {
+                background: radial-gradient(ellipse, rgba(51, 65, 85, 0.05) 0%, transparent 70%);
+            }
+
+            #fnsHeader {
+                height: 54px !important;
+                padding: 0 24px !important;
+            }
+
+            #workspace {
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 0 38px 0 !important;
+                gap: 0 !important;
+                display: block !important;
+                height: calc(100dvh - 54px) !important;
+                overflow: hidden !important;
+            }
+
+            /* 2-Zone Cockpit Grid: Left Portfolio Rail + Right Tabbed Stage */
+            #leftPanelsCol {
+                display: grid !important;
+                grid-template-columns: 320px 1fr;
+                grid-template-rows: auto 1fr;
+                height: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                gap: 0 !important;
+                overflow: hidden !important;
+            }
+
+            #panelPortfolio {
+                grid-column: 1;
+                grid-row: 1 / 3;
+                display: flex !important;
+                flex-direction: column !important;
+                height: 100% !important;
+                border: none !important;
+                border-right: 1px solid var(--border-color) !important;
+                padding: 20px !important;
+                min-height: 0 !important;
+            }
+            #panelPortfolio #portfolioList {
+                max-height: none !important;
+                flex: 1 1 auto !important;
+                overflow-y: auto !important;
+            }
+
+            #desktopStageTabs {
+                grid-column: 2;
+                grid-row: 1;
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 12px 28px;
+                border-bottom: 1px solid var(--border-color);
+                background: var(--panel-bg);
+                backdrop-filter: blur(18px);
+                -webkit-backdrop-filter: blur(18px);
+            }
+
+            .d-stage-tab {
+                padding: 8px 16px;
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 10px;
+                font-weight: 800;
+                letter-spacing: 0.9px;
+                text-transform: uppercase;
+                background: transparent;
+                color: var(--accent-muted);
+                border: 1px solid var(--border-color);
+                cursor: pointer;
+                transition: all 0.18s ease;
+            }
+            .d-stage-tab:hover {
+                color: var(--accent-main);
+                border-color: var(--neon-silver);
+            }
+            .d-stage-tab.active {
+                color: var(--neon-platinum);
+                border-color: var(--neon-platinum);
+                background: rgba(226, 232, 240, 0.1);
+                box-shadow: inset 0 -2px 0 var(--neon-platinum);
+            }
+            body.light-mode .d-stage-tab.active {
+                background: rgba(51, 65, 85, 0.1);
+            }
+
+            #panelMint,
+            #panelResolve {
+                grid-column: 2;
+                grid-row: 2;
+                display: none;
+                align-self: start;
+                justify-self: center;
+                width: min(760px, calc(100% - 56px));
+                max-height: calc(100% - 48px);
+                margin: 24px 28px;
+                overflow-y: auto;
+                border-top: 2px solid var(--neon-silver);
+                box-shadow: 0 18px 44px rgba(0, 0, 0, 0.32);
+            }
+            body.light-mode #panelMint,
+            body.light-mode #panelResolve {
+                box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+            }
+            #panelMint.desktop-active,
+            #panelResolve.desktop-active {
+                display: block !important;
+            }
+
+            /* Collapsible Bottom Command HUD (Reuses #sysColumn cleanly) */
+            #curtainBackdrop { display: none !important; }
+
+            #sysColumn {
+                position: fixed !important;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                width: 100% !important;
+                z-index: 60;
+                display: flex !important;
+                flex-direction: column-reverse !important;
+                gap: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            #curtainHandle {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+                height: 38px;
+                padding: 0 24px;
+                background: var(--header-bg);
+                border-top: 1px solid var(--border-color);
+                position: relative;
+                cursor: pointer;
+                user-select: none;
+                box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.38);
+            }
+            body.light-mode #curtainHandle {
+                box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+            }
+            #curtainHandle .curtain-grip-pill { top: 5px; }
+            #curtainHandle .neon-rail { top: 0; bottom: auto; }
+
+            #curtainBody {
+                display: grid !important;
+                grid-template-columns: 350px 1fr;
+                gap: 16px !important;
+                background: var(--curtain-bg);
+                backdrop-filter: blur(24px);
+                -webkit-backdrop-filter: blur(24px);
+                border-top: 1px solid transparent;
+                max-height: 0;
+                overflow: hidden;
+                opacity: 0;
+                padding: 0 24px;
+                pointer-events: none;
+                transition: max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, padding 0.26s ease;
+            }
+            #sysColumn.curtain-open #curtainBody {
+                max-height: 295px;
+                opacity: 1;
+                padding: 16px 24px 18px;
+                border-top-color: var(--border-color);
+                pointer-events: auto;
+            }
+            #sysColumn #curtainBody > .glass-panel {
+                padding: 14px 16px !important;
+                max-height: 256px;
+                overflow-y: auto;
+            }
+            #sysColumn .terminal-box {
+                height: 185px !important;
+            }
+        }
+
     </style>
 
     <!-- ═══ BOM OVERMIND INTEGRATION ═══════════════════════════ -->
@@ -595,6 +791,14 @@
 
         <!-- LEFT: Operations Panels -->
         <div id="leftPanelsCol" class="flex-1 flex flex-col gap-6 overflow-y-auto pr-2">
+            <!-- DESKTOP-ONLY COCKPIT STAGE TABS -->
+            <div id="desktopStageTabs">
+                <div class="flex items-center gap-2">
+                    <button type="button" class="d-stage-tab active" data-dtab="mint" onclick="switchDesktopTab('mint')">[ 01 ] MINT NAMESPACE</button>
+                    <button type="button" class="d-stage-tab" data-dtab="resolve" onclick="switchDesktopTab('resolve')">[ 02 ] RESOLVE &amp; ROUTING</button>
+                </div>
+                <div class="text-[9px] font-bold uppercase tracking-widest text-[var(--accent-muted)]">TITANIUM CORE · SEPOLIA</div>
+            </div>
 
             <!-- [01] Minting Panel -->
             <div id="panelMint" class="glass-panel p-5 md:p-6 fns-tab-panel mobile-active">
@@ -1344,6 +1548,45 @@
                 logTerminal(`Auto-loaded namespace: '${resolveVal}'`);
                 setTimeout(() => executeResolve(), 300);
             }
+        });
+        // ═══ DESKTOP PRO COMMAND COCKPIT CONTROLLER ══════════════
+        function syncHudLabel() {
+            const isDesktop = window.innerWidth > 768;
+            curtainLabel.textContent = curtainOpen
+                ? (isDesktop ? '▼ MINIMIZE HUD' : '▲ CLOSE')
+                : (isDesktop ? '▲ TELEMETRY & LOGS' : '▼ SYS / LOGS');
+        }
+
+        const _baseSetCurtainState = setCurtainState;
+        setCurtainState = function(open) {
+            _baseSetCurtainState(open);
+            syncHudLabel();
+        };
+
+        function switchDesktopTab(tabName) {
+            if (tabName !== 'mint' && tabName !== 'resolve') return;
+            document.querySelectorAll('.d-stage-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.dtab === tabName);
+            });
+            const mintEl = document.getElementById('panelMint');
+            const resEl  = document.getElementById('panelResolve');
+            if (mintEl) mintEl.classList.toggle('desktop-active', tabName === 'mint');
+            if (resEl)  resEl.classList.toggle('desktop-active', tabName === 'resolve');
+        }
+
+        const _baseSwitchMobileTab = switchMobileTab;
+        switchMobileTab = function(tabName) {
+            _baseSwitchMobileTab(tabName);
+            if (tabName === 'mint' || tabName === 'resolve') {
+                switchDesktopTab(tabName);
+            }
+        };
+
+        window.addEventListener('resize', syncHudLabel);
+        window.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            switchDesktopTab(urlParams.has('resolve') ? 'resolve' : 'mint');
+            syncHudLabel();
         });
     </script>
 

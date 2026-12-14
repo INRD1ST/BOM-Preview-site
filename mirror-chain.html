@@ -2,31 +2,55 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>BOM OS - Mirror Chain Orchestrator</title>
     <link rel="icon" type="image/png" href="icon.png">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.11.1/dist/ethers.umd.min.js"></script>
+    <script>
+        if (typeof ethers === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"><\/script>');
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Orbitron:wght@700;900&display=swap');
-        
+
         :root {
-            --bg-dark: #050505;
-            --header-bg: #000000;
-            --border-color: #333333;
-            --accent-main: #ffffff;
-            --accent-muted: #888888;
-            --panel-bg: rgba(10, 10, 12, 0.85);
+            --bg-dark: #04060a;
+            --header-bg: #050910;
+            --border-color: #1f3245;
+            --accent-main: #f4faff;
+            --accent-muted: #7f9bb5;
+            --panel-bg: rgba(7, 13, 22, 0.9);
+            --curtain-bg: rgba(5, 10, 18, 0.97);
+            --neon-cyan: #00e5ff;
+            --neon-ice: #bae6fd;
+            --neon-red: #ff2e4c;
+            --neon-amber: #f59e0b;
+            --neon-green: #00e575;
         }
 
         body.light-mode {
-            --bg-dark: #f0f0f5;
+            --bg-dark: #edf4fa;
             --header-bg: #ffffff;
-            --border-color: #cccccc;
-            --accent-main: #000000;
-            --accent-muted: #666666;
-            --panel-bg: rgba(255, 255, 255, 0.9);
+            --border-color: #c2d6e8;
+            --accent-main: #06131f;
+            --accent-muted: #526c85;
+            --panel-bg: rgba(255, 255, 255, 0.94);
+            --curtain-bg: rgba(244, 249, 254, 0.98);
+            --neon-cyan: #0284c7;
+            --neon-ice: #0ea5e9;
+            --neon-red: #dc2626;
+            --neon-amber: #d97706;
+            --neon-green: #059669;
         }
+
+        * { box-sizing: border-box; }
+        .hidden { display: none !important; }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); }
 
         body {
             background-color: var(--bg-dark);
@@ -34,23 +58,24 @@
             font-family: 'JetBrains Mono', monospace;
             margin: 0;
             height: 100vh;
+            height: 100dvh;
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            transition: background-color 0.5s, color 0.5s;
+            transition: background-color 0.35s, color 0.35s;
         }
 
         .omni-bg {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
-            background-image: 
-                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image:
+                linear-gradient(rgba(0, 229, 255, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 255, 0.035) 1px, transparent 1px);
             background-size: 40px 40px;
         }
         body.light-mode .omni-bg {
-            background-image: 
-                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+            background-image:
+                linear-gradient(rgba(2, 132, 199, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(2, 132, 199, 0.045) 1px, transparent 1px);
         }
 
         .orbitron { font-family: 'Orbitron', sans-serif; }
@@ -61,7 +86,7 @@
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             border-radius: 0px;
-            transition: background 0.5s, border-color 0.5s;
+            transition: background 0.35s, border-color 0.35s;
         }
 
         .input-dark {
@@ -69,25 +94,25 @@
             border: 1px solid var(--border-color);
             color: var(--accent-main);
             border-radius: 0px;
-            padding: 12px;
+            padding: 10px 12px;
             width: 100%;
-            transition: 0.3s;
+            transition: 0.25s;
             font-family: 'JetBrains Mono', monospace;
-            font-size: 13px;
+            font-size: 12px;
         }
         .input-dark:focus {
             outline: none;
-            border-color: var(--accent-main);
-            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.2);
         }
 
         .btn-primary {
             background: var(--accent-main);
             color: var(--bg-dark);
             font-weight: 800;
-            padding: 12px 24px;
+            padding: 10px 20px;
             border-radius: 0px;
-            transition: 0.3s;
+            transition: 0.2s;
             cursor: pointer;
             text-align: center;
             letter-spacing: 1px;
@@ -95,19 +120,16 @@
             font-family: 'JetBrains Mono', monospace;
             font-size: 11px;
             text-transform: uppercase;
+            white-space: nowrap;
         }
         .btn-primary:hover {
             background: transparent;
             color: var(--accent-main);
-            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
-            transform: translateY(-1px);
+            box-shadow: 0 0 16px rgba(0, 229, 255, 0.28);
         }
         .btn-primary:disabled {
-            background: var(--border-color);
-            color: var(--accent-muted);
-            border-color: var(--border-color);
+            opacity: 0.45;
             cursor: not-allowed;
-            transform: none;
             box-shadow: none;
         }
 
@@ -116,17 +138,19 @@
             color: var(--accent-main);
             border: 1px solid var(--border-color);
             font-weight: 800;
-            padding: 8px 16px;
-            transition: 0.3s;
+            padding: 6px 12px;
+            transition: 0.2s;
             cursor: pointer;
             text-align: center;
-            letter-spacing: 1px;
+            letter-spacing: 0.8px;
             font-family: 'JetBrains Mono', monospace;
             font-size: 10px;
             text-transform: uppercase;
             text-decoration: none;
             display: inline-flex;
             align-items: center;
+            justify-content: center;
+            white-space: nowrap;
         }
         .btn-secondary:hover {
             background: var(--accent-main);
@@ -135,284 +159,605 @@
         }
 
         .chain-item {
-            padding: 12px;
+            padding: 11px 12px;
             border: 1px solid var(--border-color);
             cursor: pointer;
-            transition: 0.2s;
-            margin-bottom: 8px;
-            background: rgba(0,0,0,0.2);
+            transition: 0.18s;
+            background: rgba(0, 229, 255, 0.02);
         }
         .chain-item:hover {
-            border-color: var(--accent-main);
-            background: rgba(255,255,255,0.05);
+            border-color: var(--neon-cyan);
+            background: rgba(0, 229, 255, 0.07);
         }
         .chain-item.active {
-            border-color: var(--accent-main);
-            background: rgba(255,255,255,0.1);
-            font-weight: bold;
+            border-color: var(--neon-cyan);
+            border-left: 3px solid var(--neon-cyan);
+            background: rgba(0, 229, 255, 0.12);
+        }
+
+        .meta-pill {
+            font-size: 8.5px;
+            font-weight: 800;
+            padding: 2px 5px;
+            border: 1px solid var(--border-color);
+            color: var(--accent-muted);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .meta-pill.cyan {
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+        .meta-pill.amber {
+            border-color: var(--neon-amber);
+            color: var(--neon-amber);
         }
 
         .terminal-output {
-            background: #000;
+            background: #020408;
             border: 1px solid var(--border-color);
-            padding: 15px;
-            font-size: 11px;
+            padding: 12px;
+            font-size: 10.5px;
             color: var(--accent-muted);
-            height: 220px;
+            height: 165px;
             overflow-y: auto;
             line-height: 1.6;
         }
-        body.light-mode .terminal-output { background: #f5f5f7; color: #444; }
+        body.light-mode .terminal-output { background: #f2f7fc; color: #334155; }
 
-        .pulse-dot {
+        .tel-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 10.5px;
+            padding: 4px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .tel-row:last-child { border-bottom: none; }
+        .tel-label { color: var(--accent-muted); text-transform: uppercase; }
+        .tel-val { font-weight: 800; text-align: right; }
+
+        /* ═══ ELECTRIC CYAN / ICE BLUE NEON ORB & RUNNING LIGHT ═ */
+        .neon-orb {
             width: 8px; height: 8px;
-            background: var(--accent-main);
             border-radius: 50%;
             display: inline-block;
-            animation: pulse 2s infinite;
+            flex-shrink: 0;
+            background: var(--neon-cyan);
+            box-shadow: 0 0 10px var(--neon-cyan), 0 0 18px rgba(0, 229, 255, 0.65);
+            animation: orbPulse 2.1s ease-in-out infinite;
         }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+        .state-tx .neon-orb {
+            background: var(--neon-ice);
+            box-shadow: 0 0 12px var(--neon-cyan), 0 0 24px rgba(186, 230, 253, 0.9);
+            animation: orbPulse 0.6s ease-in-out infinite;
+        }
+        .state-error .neon-orb {
+            background: var(--neon-red);
+            box-shadow: 0 0 10px var(--neon-red), 0 0 18px rgba(255, 46, 76, 0.7);
+            animation: orbPulse 0.85s ease-in-out infinite;
+        }
+        @keyframes orbPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
 
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: var(--border-color); }
+        .neon-rail {
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            height: 2px;
+            background: rgba(0, 229, 255, 0.18);
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .neon-runner {
+            position: absolute;
+            top: 0; left: -45%;
+            width: 45%; height: 100%;
+            background: linear-gradient(90deg, transparent 0%, var(--neon-cyan) 38%, #e0f2fe 55%, var(--neon-ice) 72%, transparent 100%);
+            box-shadow: 0 0 12px var(--neon-cyan), 0 0 22px rgba(0, 229, 255, 0.8);
+            animation: neonSweep 2.6s ease-in-out infinite;
+        }
+        .state-tx .neon-rail { background: rgba(186, 230, 253, 0.28); }
+        .state-tx .neon-runner {
+            background: linear-gradient(90deg, transparent 0%, var(--neon-cyan) 30%, #ffffff 52%, var(--neon-ice) 74%, transparent 100%);
+            box-shadow: 0 0 14px var(--neon-cyan), 0 0 26px rgba(186, 230, 253, 0.95);
+            animation: neonSweep 0.85s linear infinite;
+        }
+        .state-error .neon-rail { background: rgba(255, 46, 76, 0.25); }
+        .state-error .neon-runner {
+            background: linear-gradient(90deg, transparent 0%, var(--neon-red) 40%, #ff9aae 55%, var(--neon-red) 75%, transparent 100%);
+            box-shadow: 0 0 12px var(--neon-red), 0 0 22px rgba(255, 46, 76, 0.85);
+            animation: neonSweep 1.2s linear infinite;
+        }
+        @keyframes neonSweep {
+            0%   { left: -45%; }
+            100% { left: 105%; }
+        }
 
-        /* 🔥 PRINT STYLES - Hides the UI, prints ONLY the receipt */
+        /* Desktop defaults for mobile-only elements */
+        #curtainBackdrop,
+        #mobileCurtain,
+        #mobileTabBar {
+            display: none;
+        }
+
+        /* ═══ PRINT STYLES (DESKTOP & FALLBACK) ═════════════════ */
         @media print {
-            body * {
-                visibility: hidden;
-            }
-            #docPreview, #docPreview * {
-                visibility: visible;
-            }
+            body * { visibility: hidden !important; }
+            #docPreview, #docPreview * { visibility: visible !important; }
             #docPreview {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-                margin: 0;
-                padding: 20px;
-                box-shadow: none;
-                border: none;
+                position: fixed !important;
+                left: 0 !important; top: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 20px !important;
+                box-shadow: none !important;
+                border: none !important;
+                background: #ffffff !important;
+                color: #000000 !important;
             }
-            /* Hide the X button and Print button on the printed paper */
-            #docPreview button {
+            #docPreview .no-print { display: none !important; }
+        }
+
+        /* ═══ MOBILE TOP PULL-DOWN CURTAIN + 3 LOCKED TABS ══════ */
+        @media (max-width: 768px) {
+            html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; width: 0 !important; }
+            html, body {
+                height: auto !important;
+                min-height: 100vh;
+                overflow-y: auto !important;
+                overflow-x: hidden !important;
+                scrollbar-width: none !important;
+                -ms-overflow-style: none !important;
+            }
+
+            body {
+                display: block !important;
+                padding-top: 132px !important; /* 52px header + 36px neon handle + 44px tab bar */
+            }
+
+            #mirrorHeader {
+                position: fixed !important;
+                top: 0; left: 0; right: 0;
+                height: 52px !important;
+                min-height: 52px !important;
+                padding: 0 12px !important;
+                border-top: none !important;
+                border-left: none !important;
+                border-right: none !important;
+                z-index: 70 !important;
+            }
+            #desktopHeaderActions,
+            #headerNeonRail,
+            #desktopLogMount {
                 display: none !important;
             }
-        }
 
-        /* ============================================================
-           MOBILE (≤768px)
-           Desktop rules above are untouched. This shell was built as a
-           fixed 100vh / overflow:hidden "no page scroll" layout with a
-           fixed 320px sidebar beside the main panel. That two-column,
-           non-scrolling design doesn't work on a phone, so below the
-           breakpoint it becomes a normal stacked, page-scrolling layout.
-           The @media print block above is untouched by this.
-           ============================================================ */
-        @media (max-width: 768px) {
-            body {
-                height: auto;
-                min-height: 100vh;
+            #curtainBackdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 50;
+                background: rgba(0, 0, 0, 0.72);
+                backdrop-filter: blur(4px);
+                -webkit-backdrop-filter: blur(4px);
+            }
+            #curtainBackdrop.open { display: block; }
+
+            #mobileCurtain {
+                display: flex;
+                flex-direction: column;
+                position: fixed;
+                top: 52px; left: 0; right: 0;
+                width: 100%;
+                z-index: 60;
+            }
+
+            #curtainBody {
+                background: var(--curtain-bg);
+                backdrop-filter: blur(22px);
+                -webkit-backdrop-filter: blur(22px);
+                border-bottom: 1px solid transparent;
+                max-height: 0;
+                overflow: hidden;
+                opacity: 0;
+                padding: 0 12px;
+                pointer-events: none;
+                transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, padding 0.28s ease;
+            }
+            #mobileCurtain.curtain-open #curtainBody {
+                max-height: min(62dvh, calc(100dvh - 190px));
                 overflow-y: auto;
-                overflow-x: hidden;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+                touch-action: pan-y;
+                opacity: 1;
+                padding: 12px;
+                border-bottom-color: var(--border-color);
+                pointer-events: auto;
             }
 
-            .terminal-output {
-                height: 160px;
+            #curtainHandle {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                height: 36px;
+                padding: 0 12px;
+                background: var(--header-bg);
+                border-bottom: 1px solid var(--border-color);
+                position: relative;
+                cursor: pointer;
+                user-select: none;
+                touch-action: none;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
             }
+            .curtain-grip-pill {
+                position: absolute;
+                top: 4px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 34px;
+                height: 3px;
+                background: var(--border-color);
+                border-radius: 2px;
+            }
+
+            /* 3 Locked Tabs directly below neon handle */
+            #mobileTabBar {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                position: fixed !important;
+                top: 88px; left: 0; right: 0;
+                width: 100%;
+                height: 44px;
+                z-index: 40;
+                background: var(--panel-bg);
+                border-bottom: 1px solid var(--border-color);
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+            }
+            .m-tab-btn {
+                min-width: 0;
+                height: 100%;
+                padding: 0 6px;
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 10px;
+                font-weight: 800;
+                letter-spacing: 0.6px;
+                text-transform: uppercase;
+                background: transparent;
+                color: var(--accent-muted);
+                border: none;
+                border-bottom: 2px solid transparent;
+                cursor: pointer;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .m-tab-btn.active {
+                color: var(--neon-cyan);
+                border-bottom-color: var(--neon-cyan);
+                background: rgba(0, 229, 255, 0.08);
+            }
+
+            #workspace {
+                display: block !important;
+                padding: 12px !important;
+                padding-bottom: 110px !important; /* Clearance for Dashboard's closed bottom drawer */
+                overflow: visible !important;
+                height: auto !important;
+            }
+
+            #leftSidebar, #rightCol {
+                width: 100% !important;
+                border: none !important;
+                background: transparent !important;
+                overflow: visible !important;
+                height: auto !important;
+                backdrop-filter: none !important;
+            }
+
+            .m-panel { display: none !important; }
+            .m-panel.mobile-active { display: block !important; }
+            #rightCol.mobile-active { display: flex !important; }
+
+            #panelSubnetsList { max-height: none !important; }
+            .terminal-output { height: 130px !important; }
+            #btnDeploy, #btnInject { width: 100% !important; }
         }
     </style>
 </head>
 <body>
 
     <div class="omni-bg"></div>
+    <div id="curtainBackdrop" onclick="closeCurtain()"></div>
 
-    <header class="min-h-[64px] border-b border-[var(--border-color)] flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6 md:py-0 shrink-0 glass-panel">
-        <div class="flex items-center flex-wrap gap-2 md:gap-4">
-            <h1 class="text-lg font-black orbitron tracking-widest text-[var(--accent-main)]">L3 ORCHESTRATOR</h1>
-            <div class="text-[10px] text-[var(--accent-muted)] border border-[var(--border-color)] px-2 py-0.5 font-bold">[ ENTERPRISE SUB-NETS ]</div>
+    <!-- HEADER (1 Compact Row on Mobile, Full Bar on Desktop) -->
+    <header id="mirrorHeader" class="h-16 border-b border-[var(--border-color)] flex items-center justify-between gap-3 px-4 md:px-6 shrink-0 glass-panel relative z-20" style="background: var(--header-bg);">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <span class="neon-orb"></span>
+            <h1 class="text-sm md:text-lg font-black orbitron tracking-widest text-[var(--accent-main)] truncate">L3 ORCHESTRATOR</h1>
+            <div class="text-[9px] text-[var(--accent-muted)] border border-[var(--border-color)] px-2 py-0.5 font-bold hidden sm:block">[ MIRROR CHAIN ]</div>
         </div>
-        
-        <div class="flex items-center flex-wrap gap-2 md:gap-6">
-            <a href="fns.html" class="btn-secondary">[ FNS TERMINAL ]</a>
-            <button id="themeToggle" onclick="toggleTheme()" class="btn-secondary">[ LIGHT MODE ]</button>
-            <div id="walletStatus" class="text-xs text-[var(--accent-muted)] font-bold mono">DISCONNECTED</div>
-            <button id="btnConnect" onclick="window.connectWallet()" class="btn-primary py-2">CONNECT WALLET</button>
+
+        <div class="flex items-center gap-2 md:gap-4 shrink-0">
+            <div id="desktopHeaderActions" class="flex items-center gap-2.5">
+                <button onclick="navigateTo('fns.html')" class="btn-secondary">[ FNS TERMINAL ]</button>
+                <button id="themeToggle" onclick="toggleTheme()" class="btn-secondary">[ LIGHT MODE ]</button>
+            </div>
+            <div id="walletStatus" class="text-[10px] md:text-xs text-[var(--accent-muted)] font-bold truncate max-w-[90px] md:max-w-none">DISCONNECTED</div>
+            <button id="btnConnect" onclick="window.connectWallet()" class="btn-primary py-1.5 px-2.5 md:py-2 md:px-3 text-[9px] md:text-[11px]">CONNECT</button>
+        </div>
+
+        <!-- Desktop Electric Cyan / Ice Blue Neon Running Light -->
+        <div id="headerNeonRail" class="neon-rail">
+            <div class="neon-runner"></div>
         </div>
     </header>
 
-    <div class="flex flex-col md:flex-row flex-1 overflow-y-auto md:overflow-hidden">
-        
-        <!-- LEFT: Sidebar (Deploy Matrix & Subnets) -->
-        <div class="w-full md:w-80 border-b md:border-b-0 md:border-r border-[var(--border-color)] glass-panel shrink-0 flex flex-col">
-            
-            <!-- 🔥 THE NEW HEAVY ENTERPRISE MATRIX -->
-            <div class="p-4 border-b border-[var(--border-color)] bg-black/20">
-                <h2 class="text-[10px] text-[var(--accent-main)] font-bold uppercase tracking-widest mb-4">[ 01 ] L3 Matrix Config</h2>
-                
-                <div class="space-y-3">
-                    <div>
-                        <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">CHAIN NAME / SUB-NET</label>
-                        <input type="text" id="newChainName" class="input-dark text-[10px] py-2" placeholder="e.g. Nexus Bank Chain" autocomplete="off">
-                    </div>
-                    <div>
-                        <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">NATIVE GAS TOKEN (TICKER)</label>
-                        <input type="text" id="chainToken" class="input-dark text-[10px] py-2" placeholder="e.g. NEXUS" autocomplete="off">
-                    </div>
-                    <div>
-                        <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">INDUSTRY TEMPLATE</label>
-                        <select id="chainIndustry" class="input-dark text-[10px] py-2 cursor-pointer">
-                            <option value="BANKING">Banking & Finance (Ledgers)</option>
-                            <option value="SUPPLY">Supply Chain (Tracking)</option>
-                            <option value="RETAIL">Retail Commerce (Receipts)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">DATA AVAILABILITY</label>
-                        <select id="chainPrivacy" class="input-dark text-[10px] py-2 cursor-pointer">
-                            <option value="PERMISSIONED">Permissioned (Enterprise)</option>
-                            <option value="PUBLIC">Public Rollup (Ethereum Settled)</option>
-                        </select>
-                    </div>
-                    <button id="btnDeploy" onclick="executeDeployment()" class="btn-primary text-xs w-full mt-2 py-3">INITIATE L3 DEPLOYMENT</button>
+    <!-- MOBILE-ONLY TOP PULL-DOWN CURTAIN -->
+    <div id="mobileCurtain">
+        <div id="curtainBody">
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <button onclick="navigateTo('fns.html')" class="btn-secondary py-2">[ FNS TERMINAL ]</button>
+                <button id="themeToggleMobile" onclick="toggleTheme()" class="btn-secondary py-2">[ LIGHT MODE ]</button>
+            </div>
+
+            <!-- Live Telemetry Box inside Curtain -->
+            <div class="glass-panel p-3.5 mb-3">
+                <div class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color: var(--neon-cyan);">[ SYS ] L3 TELEMETRY</div>
+                <div class="tel-row">
+                    <span class="tel-label">WALLET</span>
+                    <span class="tel-val" id="telWallet" style="color: var(--accent-muted);">DISCONNECTED</span>
+                </div>
+                <div class="tel-row">
+                    <span class="tel-label">MY SUBNETS</span>
+                    <span class="tel-val" id="telMySubnets">0</span>
+                </div>
+                <div class="tel-row">
+                    <span class="tel-label">SEPOLIA BLOCK</span>
+                    <span class="tel-val" id="telBlock">SYNCING...</span>
+                </div>
+                <div class="tel-row">
+                    <span class="tel-label">SUPABASE SYNC</span>
+                    <span class="tel-val" id="telSbStatus" style="color: var(--accent-muted);">CHECKING</span>
                 </div>
             </div>
 
-            <div class="p-4 flex-1 overflow-y-auto max-h-[256px] md:max-h-none">
-                <div class="flex justify-between items-center mb-3">
-                    <h2 class="text-[10px] text-[var(--accent-muted)] font-bold uppercase tracking-widest">[ 02 ] Active Subnets</h2>
-                    <span class="pulse-dot"></span>
+            <!-- Terminal Logs mount here on mobile -->
+            <div id="curtainLogMount"></div>
+        </div>
+
+        <!-- ELECTRIC CYAN / ICE BLUE NEON PULL HANDLE BAR -->
+        <div id="curtainHandle" role="button" aria-expanded="false" aria-label="Toggle L3 System Curtain">
+            <div class="curtain-grip-pill"></div>
+            <div class="flex items-center gap-2 min-w-0 flex-1 pt-0.5">
+                <span class="neon-orb"></span>
+                <span id="curtainTickerText" class="text-[10px] truncate font-bold text-[var(--accent-muted)]">
+                    L3 ORCHESTRATOR READY · CONNECT WALLET
+                </span>
+            </div>
+            <span id="curtainToggleLabel" class="text-[9px] font-extrabold tracking-widest shrink-0 pt-0.5" style="color: var(--neon-cyan);">
+                ▼ SYS / LOGS
+            </span>
+            <div class="neon-rail">
+                <div class="neon-runner"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MOBILE 3-TAB BAR -->
+    <nav id="mobileTabBar" aria-label="Mirror Chain Tabs">
+        <button class="m-tab-btn active" data-tab="subnets" onclick="switchMobileTab('subnets')" id="tabSubnetsBtn">MY SUBNETS</button>
+        <button class="m-tab-btn" data-tab="deploy" onclick="switchMobileTab('deploy')">DEPLOY L3</button>
+        <button class="m-tab-btn" data-tab="inspect" onclick="switchMobileTab('inspect')">INSPECT</button>
+    </nav>
+
+    <!-- MAIN WORKSPACE -->
+    <div id="workspace" class="flex flex-1 overflow-hidden relative z-10 min-h-0">
+
+        <!-- LEFT COLUMN (Desktop Sidebar / Mobile Tab 1 & Tab 2) -->
+        <div id="leftSidebar" class="w-80 lg:w-[340px] border-r border-[var(--border-color)] glass-panel shrink-0 flex flex-col min-h-0">
+
+            <!-- [01] DEPLOY L3 MATRIX -->
+            <div id="panelDeploy" class="m-panel p-4 border-b border-[var(--border-color)] bg-black/20 glass-panel md:border-x-0 md:border-t-0">
+                <h2 class="text-[10px] font-bold uppercase tracking-widest mb-3.5" style="color: var(--neon-cyan);">[ 01 ] L3 Matrix Config</h2>
+
+                <div class="space-y-2.5">
+                    <div>
+                        <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">CHAIN NAME / SUB-NET</label>
+                        <input type="text" id="newChainName" class="input-dark text-[11px] py-2" placeholder="e.g. Nexus Bank Chain" autocomplete="off">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">GAS TOKEN</label>
+                            <input type="text" id="chainToken" class="input-dark text-[11px] py-2" placeholder="e.g. NEXUS" autocomplete="off">
+                        </div>
+                        <div>
+                            <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">VISIBILITY</label>
+                            <select id="chainVisibility" class="input-dark text-[10px] py-2 cursor-pointer">
+                                <option value="PRIVATE">Private (Vault)</option>
+                                <option value="PUBLIC">Public (Open)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">SETTLEMENT HOST CHAIN</label>
+                        <select id="chainHost" class="input-dark text-[10px] py-2 cursor-pointer">
+                            <option value="SEPOLIA">Ethereum Sepolia (Active)</option>
+                            <option value="BASE" disabled>Base L2 (Multi-Chain — Soon)</option>
+                            <option value="ARBITRUM" disabled>Arbitrum Orbit (Multi-Chain — Soon)</option>
+                            <option value="BOM_L1" disabled>BOM Native L1 (Phase 2 — Soon)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-[9px] text-[var(--accent-muted)] font-bold block mb-1">INDUSTRY TEMPLATE</label>
+                        <select id="chainIndustry" class="input-dark text-[10px] py-2 cursor-pointer">
+                            <option value="BANKING">Banking &amp; Finance (Ledgers)</option>
+                            <option value="SUPPLY">Supply Chain (Tracking)</option>
+                            <option value="RETAIL">Retail Commerce (Receipts)</option>
+                            <option value="AI_DATA">AI &amp; Sovereign Compute</option>
+                        </select>
+                    </div>
+
+                    <button id="btnDeploy" onclick="executeDeployment()" class="btn-primary text-[10px] w-full mt-2 py-2.5">INITIATE L3 DEPLOYMENT</button>
                 </div>
-                
-                <div id="chainList" class="flex flex-col gap-2">
-                    <div class="text-center text-xs text-[var(--accent-muted)] mt-10 mono italic">Scanning Sepolia Ledger for Virtual L3s...</div>
+            </div>
+
+            <!-- [02] OWNER-ONLY ACTIVE SUBNETS -->
+            <div id="panelSubnets" class="m-panel mobile-active p-4 flex-1 flex flex-col min-h-0 glass-panel md:border-none">
+                <div class="flex justify-between items-center mb-3 shrink-0">
+                    <h2 class="text-[10px] text-[var(--accent-muted)] font-bold uppercase tracking-widest">[ 02 ] My Deployed Subnets</h2>
+                    <button onclick="window.loadChains()" class="btn-secondary text-[9px] px-2 py-0.5">REFRESH</button>
+                </div>
+
+                <div id="panelSubnetsList" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-0.5">
+                    <div id="chainList" class="flex flex-col gap-2">
+                        <div class="text-center text-xs text-[var(--accent-muted)] py-8 italic">
+                            Connect your wallet to load your deployed L3 subnets.
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- RIGHT: Inspector & Payload Injector -->
-        <div class="flex-1 bg-black/40 relative flex flex-col min-h-0">
-            
-            <div id="inspectorDefault" class="flex-1 flex flex-col items-center justify-center text-center p-6 md:p-8 opacity-60">
-                <div class="text-4xl mb-4 font-mono">[ 03 ]</div>
-                <h3 class="text-xs font-bold uppercase tracking-widest text-[var(--accent-main)] mb-2">Awaiting Subnet Selection</h3>
-                <p class="text-xs text-[var(--accent-muted)] max-w-md leading-relaxed">Select an active Mirror Chain from the sidebar or deploy a new subnet to access the cryptographic state injector.</p>
+        <!-- RIGHT COLUMN: Inspector, Payload Injector, State History, Smart Docs & Desktop Logs -->
+        <div id="rightCol" class="m-panel flex-1 bg-black/30 relative flex flex-col min-h-0 overflow-y-auto">
+
+            <!-- Empty Selection State -->
+            <div id="inspectorDefault" class="flex-1 flex flex-col items-center justify-center text-center p-8 opacity-70 min-h-[260px]">
+                <div class="text-3xl mb-3 font-bold orbitron" style="color: var(--neon-cyan);">[ L3 ]</div>
+                <h3 class="text-xs font-bold uppercase tracking-widest mb-2">Awaiting Subnet Selection</h3>
+                <p class="text-xs text-[var(--accent-muted)] max-w-md leading-relaxed">
+                    Connect your wallet and choose one of your deployed Mirror Chains (or deploy a new subnet) to anchor encrypted state and generate printable audit receipts.
+                </p>
             </div>
 
-            <div id="inspectorActive" class="hidden flex-col md:h-full overflow-visible md:overflow-y-auto">
-                <div class="p-4 md:p-6 border-b border-[var(--border-color)] glass-panel flex flex-wrap justify-between items-center gap-3 shrink-0">
-                    <div>
-                        <h2 class="text-base font-black orbitron text-[var(--accent-main)] tracking-widest" id="insName">CHAIN_NAME</h2>
-                        <div class="text-[10px] mono text-[var(--accent-muted)] mt-1 truncate max-w-md" id="insOwner">Owner: 0x...</div>
-                        <div class="text-[10px] mono text-[var(--accent-main)] mt-1">Chain ID: <span id="insChainId">0x...</span></div>
+            <!-- Active Subnet Workspace -->
+            <div id="inspectorActive" class="hidden flex-col gap-4 p-4 md:p-5">
+
+                <!-- Subnet Summary Header -->
+                <div class="p-4 glass-panel flex flex-wrap justify-between items-start gap-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center flex-wrap gap-2">
+                            <h2 class="text-sm md:text-base font-black orbitron tracking-widest" id="insName">CHAIN_NAME</h2>
+                            <span id="insVisibilityBadge" class="meta-pill cyan">PRIVATE</span>
+                            <span id="insHostBadge" class="meta-pill">SEPOLIA</span>
+                        </div>
+                        <div class="text-[10px] text-[var(--accent-muted)] mt-1.5 break-all" id="insOwner">Owner: 0x...</div>
+                        <div class="text-[10px] mt-1 break-all">Chain ID: <span id="insChainId" style="color: var(--neon-ice);">0x...</span></div>
+                        <div class="flex flex-wrap gap-1.5 mt-2" id="insMetaTags"></div>
                     </div>
-                    <div class="text-left md:text-right">
-                        <div class="text-[9px] text-[var(--accent-muted)] uppercase tracking-widest font-bold mb-1">Ledger Verification</div>
-                        <a href="https://sepolia.etherscan.io/address/0x78401eb11A1d9c5a290374399309615C640B4955" target="_blank" rel="noopener noreferrer" class="text-[10px] mono text-[var(--accent-main)] underline hover:opacity-70">View Contract ↗</a>
+                    <div class="text-left sm:text-right shrink-0">
+                        <div class="text-[9px] text-[var(--accent-muted)] uppercase tracking-widest font-bold mb-1">Sepolia Anchor</div>
+                        <a href="https://sepolia.etherscan.io/address/0x78401eb11A1d9c5a290374399309615C640B4955" target="_blank" rel="noopener noreferrer" class="text-[10px] underline hover:opacity-75" style="color: var(--neon-cyan);">View Contract ↗</a>
                     </div>
                 </div>
 
-                <div class="p-4 md:p-6 flex-1 flex flex-col gap-6">
-                    <!-- Payload Injector -->
-                    <div class="glass-panel p-4 md:p-6">
-                        <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
-                            <h3 class="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-main)]">[ 04 ] Payload Injector</h3>
-                            
-                            <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" id="encryptionToggle" class="sr-only peer" checked>
-                                <div class="w-9 h-5 bg-black peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-gray-400 after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-white peer-checked:after:bg-black border border-[var(--border-color)]"></div>
-                                <span class="ml-3 text-[10px] font-bold text-[var(--accent-muted)] uppercase tracking-widest">Encrypt (IPFS Vault)</span>
-                            </label>
-                        </div>
-                        
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                            <div>
-                                <label class="text-[10px] text-[var(--accent-muted)] uppercase font-bold mb-2 block">Transaction Type</label>
-                                <select id="txType" class="input-dark text-xs cursor-pointer">
-                                    <option value="Enterprise Settlement">Enterprise Settlement</option>
-                                    <option value="Supply Chain Event">Supply Chain Event</option>
-                                    <option value="Smart Contract Call">Smart Contract Call</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="text-[10px] text-[var(--accent-muted)] uppercase font-bold mb-2 block">Data Target</label>
-                                <input type="text" id="txTarget" class="input-dark text-xs" placeholder="e.g. Asset ID or Wallet" autocomplete="off">
-                            </div>
-                        </div>
+                <!-- [03] Payload Injector with Wallet-Signature AES-256 Encryption -->
+                <div class="glass-panel p-4 md:p-5">
+                    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                        <h3 class="text-[10px] font-bold uppercase tracking-widest" style="color: var(--neon-cyan);">[ 03 ] Payload Injector</h3>
 
-                        <div class="mb-4">
-                            <label class="text-[10px] text-[var(--accent-muted)] uppercase font-bold mb-2 block">Raw JSON Data / Notes</label>
-                            <textarea id="txPayload" class="input-dark text-xs h-20 resize-none" placeholder='{"status": "delivered", "temp": "22C"}'></textarea>
-                        </div>
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                            <input type="checkbox" id="encryptionToggle" class="accent-cyan-400 w-4 h-4 cursor-pointer" checked>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-main)]">🔒 AES-256 Wallet Vault</span>
+                        </label>
+                    </div>
 
-                        <div class="flex md:justify-end">
-                            <button id="btnInject" onclick="injectPayload()" class="btn-primary w-full md:w-40 text-xs">INJECT STATE</button>
+                    <div class="text-[10px] text-[var(--accent-muted)] mb-4 p-2.5 border border-[var(--border-color)] bg-black/25">
+                        When enabled, your wallet signs a local session key to encrypt payloads with real <b>AES-256-GCM</b> before anchoring on Sepolia. Only your wallet signature can decrypt them.
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="text-[10px] text-[var(--accent-muted)] uppercase font-bold mb-1.5 block">Transaction Type</label>
+                            <select id="txType" class="input-dark text-xs cursor-pointer">
+                                <option value="Enterprise Settlement">Enterprise Settlement</option>
+                                <option value="Supply Chain Event">Supply Chain Event</option>
+                                <option value="Smart Contract Call">Smart Contract Call</option>
+                                <option value="Audit Checkpoint">Audit Checkpoint</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-[var(--accent-muted)] uppercase font-bold mb-1.5 block">Data Target / Ref ID</label>
+                            <input type="text" id="txTarget" class="input-dark text-xs" placeholder="e.g. Asset ID, Invoice # or 0x..." autocomplete="off">
                         </div>
                     </div>
 
-                    <!-- 🔥 MOTHER AI × AISA SMART DOCUMENTS PREVIEW -->
-                    <div class="glass-panel p-4 md:p-6 relative">
-                        <div class="flex flex-wrap justify-between items-center gap-3 mb-2">
-                            <h3 class="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-main)]">[ 05 ] Mother AI × AIsa: Business Docs</h3>
-                            <button onclick="generateBusinessDoc()" class="btn-secondary text-[9px] hover:bg-white hover:text-black">GENERATE SMART RECEIPT</button>
-                        </div>
-                        <p class="text-[10px] text-[var(--accent-muted)] mb-4">Translates on-chain L3 state via AIsa into official, printable enterprise documents.</p>
-                        
-                        <!-- The Printable Doc Output Box -->
-                        <div id="docPreview" class="hidden mt-4 p-4 md:p-8 bg-white text-black font-sans text-xs border-t-4 border-black relative transition-all shadow-[0_0_20px_rgba(255,255,255,0.2)]">
-                            <!-- Injected by JS -->
-                        </div>
+                    <div class="mb-4">
+                        <label class="text-[10px] text-[var(--accent-muted)] uppercase font-bold mb-1.5 block">Raw JSON Data / Notes</label>
+                        <textarea id="txPayload" class="input-dark text-xs h-20 resize-none" placeholder='{"status": "settled", "batch": "A-42"}'></textarea>
                     </div>
 
-                    <!-- Terminal Output -->
-                    <div class="glass-panel p-4 md:p-6 flex flex-col flex-1">
-                        <h3 class="text-[10px] text-[var(--accent-muted)] font-bold uppercase tracking-widest mb-3">[ 06 ] Network Terminal Logs</h3>
-                        <div class="terminal-output mono" id="terminal">
-                            <div>&gt; BOM OS V1.0 initialized.</div>
-                            <div>&gt; Sepolia Read-Only RPC active. Awaiting cryptographic operations...</div>
+                    <div class="flex justify-end">
+                        <button id="btnInject" onclick="injectPayload()" class="btn-primary text-xs">INJECT &amp; ANCHOR STATE</button>
+                    </div>
+                </div>
+
+                <!-- [04] Anchored On-Chain State History -->
+                <div class="glass-panel p-4 md:p-5">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                        <h3 class="text-[10px] font-bold uppercase tracking-widest" style="color: var(--neon-cyan);">[ 04 ] Anchored State History</h3>
+                        <div class="flex items-center gap-2">
+                            <button id="btnUnlockVault" onclick="unlockActiveVault()" class="hidden btn-secondary text-[9px] px-2.5 py-1" style="border-color: var(--neon-cyan); color: var(--neon-cyan);">[ 🔓 UNLOCK WITH WALLET SIG ]</button>
+                            <button onclick="refreshActiveStateHistory()" class="btn-secondary text-[9px] px-2.5 py-1">SYNC</button>
                         </div>
                     </div>
+                    <div id="stateHistoryList" class="flex flex-col gap-2 max-h-60 overflow-y-auto">
+                        <div class="text-xs text-[var(--accent-muted)] italic">Loading anchored state...</div>
+                    </div>
+                </div>
 
+                <!-- [05] Mother AI × AIsa Smart Documents (Mobile & Desktop Printable) -->
+                <div class="glass-panel p-4 md:p-5 relative">
+                    <div class="flex flex-wrap justify-between items-center gap-3 mb-2">
+                        <h3 class="text-[10px] font-bold uppercase tracking-widest" style="color: var(--neon-cyan);">[ 05 ] Mother AI × AIsa: Smart Receipt</h3>
+                        <button id="btnGenDoc" onclick="generateBusinessDoc()" class="btn-secondary text-[9px]">GENERATE SMART RECEIPT</button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <p class="text-[10px] text-[var(--accent-muted)] m-0">Generates verifiable enterprise receipts printable on mobile &amp; desktop.</p>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer text-[9px] text-[var(--accent-muted)]">
+                            <input type="checkbox" id="allowAiEncryptedToggle" class="accent-cyan-400">
+                            <span>Allow AIsa audit on unlocked private payloads</span>
+                        </label>
+                    </div>
+
+                    <div id="docPreview" class="hidden mt-4 p-4 md:p-6 bg-white text-black font-sans text-xs border-t-4 border-black relative shadow-lg"></div>
                 </div>
             </div>
-            
+
+            <!-- Desktop Log Panel Mount (moves into Mobile Curtain automatically on <= 768px) -->
+            <div id="desktopLogMount" class="p-4 md:p-5 pt-0 mt-auto">
+                <div id="terminalPanel" class="glass-panel p-4">
+                    <h3 class="text-[10px] text-[var(--accent-muted)] font-bold uppercase tracking-widest mb-2.5">[ 06 ] Network Terminal Logs</h3>
+                    <div class="terminal-output" id="terminal">
+                        <div>&gt; L3 Orchestrator V2 initialized.</div>
+                        <div>&gt; Connect your wallet to view or deploy your Mirror Chains.</div>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
 
     <script>
-        // 🔥 PERSISTENT THEME MEMORY (SYNCED WITH DASHBOARD)
-        let isLight = (localStorage.getItem('bom_theme_mirror_chain') || localStorage.getItem('bom_theme')) === 'light';
+        // ═══ SUPABASE PUBLIC CONFIG ══════════════════════════════
+        const SUPABASE_URL = "https://ofvppvlnmmfrmurpmbca.supabase.co";
+        // Paste your Supabase Publishable key (sb_publishable_...) or legacy anon key
+        const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_EzlrxTggr2fxCL3Aa-EjKQ_CcQWGnRG";
 
-        function applyMirrorTheme(light) {
-            isLight = Boolean(light);
-            document.body.classList.toggle('light-mode', isLight);
-            const btn = document.getElementById('themeToggle');
-            if (btn) btn.innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
-        }
-
-        applyMirrorTheme(isLight);
-
-        function toggleTheme() {
-            applyMirrorTheme(!isLight);
-            localStorage.setItem('bom_theme_mirror_chain', isLight ? 'light' : 'dark');
-            try {
-                if (window.parent && window.parent.toggleThemeFromChild) {
-                    window.parent.toggleThemeFromChild(isLight);
-                }
-            } catch (e) {}
-        }
-
-        window.addEventListener('message', (event) => {
-            if (event.data && event.data.type === 'SYNC_THEME') {
-                applyMirrorTheme(event.data.theme === 'light');
-            }
-        });
-
-        // ── CONSTANTS & SHARED STATE (NO SHADOWING LET) ──────────
-        const OVERMIND_API     = "https://bom-overmind-backend.onrender.com";
-        const SEPOLIA_RPC      = "https://ethereum-sepolia-rpc.publicnode.com";
-        const CONTRACT_ADDRESS = "0x78401eb11A1d9c5a290374399309615C640B4955";
+        // ═══ CONSTANTS & CONTRACT ABI ════════════════════════════
+        const OVERMIND_API      = "https://bom-overmind-backend.onrender.com";
+        const SEPOLIA_CHAIN_ID  = 11155111;
+        const SEPOLIA_CHAIN_HEX = "0xaa36a7";
+        const SEPOLIA_RPC       = "https://ethereum-sepolia-rpc.publicnode.com";
+        const CONTRACT_ADDRESS  = "0x78401eb11A1d9c5a290374399309615C640B4955";
         const CONTRACT_ABI = [
             "function spawnSubnet(string memory _name) public returns (bytes32)",
             "function anchorState(bytes32 _chainId, string memory _payload) public",
@@ -421,16 +766,125 @@
             "function getChainState(bytes32 _chainId) public view returns (tuple(uint256 blockHeight, string payload, address submitter, uint256 timestamp)[])"
         ];
 
-        window.publicProvider = new ethers.JsonRpcProvider(SEPOLIA_RPC);
-        window.provider       = null;
-        window.signer         = null;
-        window.walletAddress  = null;
-        window.readContract   = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
-        window.writeContract  = null;
-        window.activeChainId  = null;
+        // ═══ INDEPENDENT THEME ENGINE (bom_theme_mirror_chain) ═══
+        let isLight = localStorage.getItem('bom_theme_mirror_chain') === 'light';
+        function applyMirrorTheme(light) {
+            isLight = Boolean(light);
+            document.body.classList.toggle('light-mode', isLight);
+            const label = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
+            const dBtn = document.getElementById('themeToggle');
+            const mBtn = document.getElementById('themeToggleMobile');
+            if (dBtn) dBtn.textContent = label;
+            if (mBtn) mBtn.textContent = label;
+        }
+        applyMirrorTheme(isLight);
+        function toggleTheme() {
+            applyMirrorTheme(!isLight);
+            localStorage.setItem('bom_theme_mirror_chain', isLight ? 'light' : 'dark');
+        }
+
+        function navigateTo(url) {
+            try {
+                if (window.self !== window.top && window.parent && typeof window.parent.launchApp === 'function') {
+                    window.parent.launchApp(url);
+                    return;
+                }
+            } catch {}
+            window.location.href = url;
+        }
+
+        // ═══ NEON STATE CONTROLLER (CYAN / FAST TX / RED) ════════
+        function setNeonState(mode) {
+            document.body.classList.remove('state-tx', 'state-error');
+            if (mode === 'tx') document.body.classList.add('state-tx');
+            else if (mode === 'error') document.body.classList.add('state-error');
+        }
+
+        // ═══ MOBILE CURTAIN, TABS & RESPONSIVE MOUNTING ══════════
+        let curtainOpen = false;
+        const mobileCurtain   = document.getElementById('mobileCurtain');
+        const curtainBackdrop = document.getElementById('curtainBackdrop');
+        const curtainHandle   = document.getElementById('curtainHandle');
+        const curtainLabel    = document.getElementById('curtainToggleLabel');
+        const desktopLogMount = document.getElementById('desktopLogMount');
+        const curtainLogMount = document.getElementById('curtainLogMount');
+        const terminalPanel   = document.getElementById('terminalPanel');
+
+        function setCurtainState(open) {
+            curtainOpen = Boolean(open);
+            mobileCurtain.classList.toggle('curtain-open', curtainOpen);
+            curtainBackdrop.classList.toggle('open', curtainOpen);
+            curtainHandle.setAttribute('aria-expanded', String(curtainOpen));
+            curtainLabel.textContent = curtainOpen ? '▲ CLOSE' : '▼ SYS / LOGS';
+        }
+        function closeCurtain() { setCurtainState(false); }
+        function toggleCurtain() { setCurtainState(!curtainOpen); }
+
+        function switchMobileTab(tabName) {
+            document.querySelectorAll('.m-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+            const panelMap = { subnets: 'panelSubnets', deploy: 'panelDeploy', inspect: 'rightCol' };
+            Object.entries(panelMap).forEach(([key, id]) => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('mobile-active', key === tabName);
+            });
+            closeCurtain();
+            if (window.innerWidth <= 768) window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function syncResponsiveLayout() {
+            const isMobile = window.innerWidth <= 768;
+            if (isMobile) {
+                if (terminalPanel.parentNode !== curtainLogMount) curtainLogMount.appendChild(terminalPanel);
+            } else {
+                closeCurtain();
+                if (terminalPanel.parentNode !== desktopLogMount) desktopLogMount.appendChild(terminalPanel);
+            }
+        }
+        window.addEventListener('resize', syncResponsiveLayout);
+
+        (function initCurtainGestures() {
+            let startY = 0;
+            let swiped = false;
+            curtainHandle.addEventListener('touchstart', (e) => {
+                if (!e.touches || !e.touches[0]) return;
+                startY = e.touches[0].clientY;
+                swiped = false;
+            }, { passive: true });
+            curtainHandle.addEventListener('touchmove', (e) => {
+                if (!e.touches || !e.touches[0]) return;
+                const dy = e.touches[0].clientY - startY;
+                if (!curtainOpen && dy > 22) { swiped = true; setCurtainState(true); }
+                else if (curtainOpen && dy < -22) { swiped = true; setCurtainState(false); }
+            }, { passive: true });
+            curtainHandle.addEventListener('click', () => {
+                if (swiped) { swiped = false; return; }
+                toggleCurtain();
+            });
+        })();
+
+        // ═══ SHARED STATE & SUPABASE CLIENT ══════════════════════
+        let sb = null;
+        if (window.supabase && SUPABASE_URL.startsWith('http') && !SUPABASE_PUBLISHABLE_KEY.startsWith('PASTE_')) {
+            sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        }
+
+        window.publicProvider     = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+        window.provider           = null;
+        window.signer             = null;
+        window.walletAddress      = null;
+        window.readContract       = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
+        window.writeContract      = null;
+        window.activeChainId      = null;
+        window.activeChainDetails = null;
+        window.web3Modal          = null;
+        window.isActivatingWallet = false;
+
+        const subnetMetaCache    = new Map(); // chain_id -> Supabase metadata object
+        const sessionVaultKeys   = new Map(); // `${wallet}:${chainId}` -> CryptoKey (RAM only)
+        let latestReceiptData    = null;      // Used for Mobile Print / Download
 
         function escHtml(str) {
-            return String(str ?? '')
+            return String(str === null || str === undefined ? '' : str)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -438,160 +892,452 @@
                 .replace(/'/g, '&#39;');
         }
 
+        async function fetchWithTimeout(url, options, ms) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), ms);
+            try { return await fetch(url, { ...(options || {}), signal: controller.signal }); }
+            finally { clearTimeout(timer); }
+        }
+
+        function logTerminal(msg) {
+            const t = document.getElementById('terminal');
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            if (t) {
+                const line = document.createElement('div');
+                const ts = document.createElement('span');
+                ts.style.color = 'var(--accent-muted)';
+                ts.textContent = `[${time}] `;
+                line.appendChild(ts);
+                line.appendChild(document.createTextNode(String(msg)));
+                t.appendChild(line);
+                t.scrollTop = t.scrollHeight;
+            }
+            const ticker = document.getElementById('curtainTickerText');
+            if (ticker) {
+                ticker.textContent = String(msg).replace(/^>\s*/, '');
+                ticker.style.color = /error|failed|rejected/i.test(msg)
+                    ? 'var(--neon-red)'
+                    : (/success|anchored|unlocked/i.test(msg) ? 'var(--neon-cyan)' : 'var(--accent-main)');
+            }
+        }
+
+        // ═══ OPTION B: REAL WALLET-SIGNATURE AES-256-GCM VAULT ═══
+        function getVaultCacheKey(chainId) {
+            return `${String(window.walletAddress || '').toLowerCase()}:${String(chainId || '').toLowerCase()}`;
+        }
+
+        async function deriveWalletVaultKey(chainId) {
+            if (!window.signer || !window.walletAddress) {
+                throw new Error('Connect your wallet first to derive the encryption key.');
+            }
+            const cacheKey = getVaultCacheKey(chainId);
+            if (sessionVaultKeys.has(cacheKey)) return sessionVaultKeys.get(cacheKey);
+
+            const signPayload = `BOM OS MIRROR CHAIN VAULT KEY\nSubnet: ${String(chainId).toLowerCase()}\nOwner: ${window.walletAddress.toLowerCase()}\nProtocol: AES-256-GCM-V1`;
+            logTerminal('> Requesting wallet signature to derive local AES-256 vault key...');
+            const signature = await window.signer.signMessage(signPayload);
+            const hashBuf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(signature));
+            const aesKey = await window.crypto.subtle.importKey(
+                'raw', hashBuf, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+            );
+            sessionVaultKeys.set(cacheKey, aesKey);
+            logTerminal('> SUCCESS: Local AES-256 vault key unlocked in RAM for this session.');
+            return aesKey;
+        }
+
+        async function encryptWithWalletVault(plaintext, chainId) {
+            const aesKey = await deriveWalletVaultKey(chainId);
+            const iv = window.crypto.getRandomValues(new Uint8Array(12));
+            const cipherBuf = await window.crypto.subtle.encrypt(
+                { name: 'AES-GCM', iv },
+                aesKey,
+                new TextEncoder().encode(plaintext)
+            );
+            const packed = btoa(JSON.stringify({
+                iv: Array.from(iv),
+                ct: Array.from(new Uint8Array(cipherBuf))
+            }));
+            return 'BOM_ENC_V1:' + packed;
+        }
+
+        async function decryptWithWalletVault(encodedPayload, chainId, allowPrompt = false) {
+            if (!String(encodedPayload || '').startsWith('BOM_ENC_V1:')) {
+                return { encrypted: false, unlocked: true, text: String(encodedPayload || '') };
+            }
+            const cacheKey = getVaultCacheKey(chainId);
+            let aesKey = sessionVaultKeys.get(cacheKey);
+            if (!aesKey) {
+                if (!allowPrompt) return { encrypted: true, unlocked: false, text: '' };
+                aesKey = await deriveWalletVaultKey(chainId);
+            }
+            try {
+                const parsed = JSON.parse(atob(encodedPayload.slice('BOM_ENC_V1:'.length)));
+                const plainBuf = await window.crypto.subtle.decrypt(
+                    { name: 'AES-GCM', iv: new Uint8Array(parsed.iv) },
+                    aesKey,
+                    new Uint8Array(parsed.ct)
+                );
+                return { encrypted: true, unlocked: true, text: new TextDecoder().decode(plainBuf) };
+            } catch {
+                return { encrypted: true, unlocked: false, text: '[DECRYPTION FAILED — WRONG WALLET SIGNATURE]' };
+            }
+        }
+
+        async function unlockActiveVault() {
+            if (!window.activeChainId) return;
+            try {
+                await deriveWalletVaultKey(window.activeChainId);
+                await refreshActiveStateHistory();
+            } catch (err) {
+                logTerminal(`> ERROR: Vault unlock cancelled (${err.shortMessage || err.message}).`);
+            }
+        }
+
+        // ═══ SUPABASE bom_l3_mirrors METADATA SYNC ═══════════════
+        async function fetchSupabaseMirrorMeta() {
+            const sbEl = document.getElementById('telSbStatus');
+            if (!sb) {
+                if (sbEl) { sbEl.textContent = 'KEY NEEDED'; sbEl.style.color = 'var(--neon-amber)'; }
+                return;
+            }
+            try {
+                const { data, error } = await sb.from('bom_l3_mirrors').select('*').limit(300);
+                if (error) throw error;
+                (data || []).forEach(row => {
+                    if (row.chain_id) subnetMetaCache.set(String(row.chain_id).toLowerCase(), row.metadata || {});
+                });
+                if (sbEl) { sbEl.textContent = 'SYNCED'; sbEl.style.color = 'var(--neon-cyan)'; }
+            } catch (err) {
+                console.warn('[SUPABASE L3 META]', err.message);
+                if (sbEl) { sbEl.textContent = 'CHECK RLS'; sbEl.style.color = 'var(--neon-amber)'; }
+            }
+        }
+
+        async function saveMirrorMetaToSupabase({ chainId, name, owner, blockNumber, metadata }) {
+            const key = String(chainId || '').toLowerCase();
+            if (!key) return;
+            const merged = { ...(subnetMetaCache.get(key) || {}), ...(metadata || {}) };
+            subnetMetaCache.set(key, merged);
+
+            if (!sb) return;
+            try {
+                await sb.from('bom_l3_mirrors').upsert({
+                    chain_id: key,
+                    name: String(name || ''),
+                    creator: String(owner || '').toLowerCase(),
+                    status: 'ACTIVE',
+                    deployed_block: blockNumber ? Number(blockNumber) : null,
+                    deployed_at: new Date().toISOString(),
+                    metadata: merged,
+                    updated_at: new Date().toISOString()
+                }, { onConflict: 'chain_id' });
+            } catch (err) {
+                console.warn('[SUPABASE L3 UPSERT]', err.message);
+            }
+        }
+
+        async function refreshBlockNumber() {
+            const el = document.getElementById('telBlock');
+            if (!el || !window.publicProvider) return;
+            try {
+                const num = await window.publicProvider.getBlockNumber();
+                el.textContent = '#' + Number(num).toLocaleString();
+                el.style.color = 'var(--accent-main)';
+            } catch {
+                el.textContent = 'RPC RETRY';
+            }
+        }
+
+        // ═══ OWNER-ONLY SUBNET LOADER ════════════════════════════
         window.loadChains = async function() {
-            if (!window.readContract) return;
             const listEl = document.getElementById('chainList');
-            listEl.innerHTML = '<div class="text-center text-xs text-[var(--accent-muted)] mt-4 animate-pulse mono">Scanning Ledger...</div>';
+            const tabBtn = document.getElementById('tabSubnetsBtn');
+            const telSub = document.getElementById('telMySubnets');
+
+            if (!window.walletAddress) {
+                listEl.innerHTML = '<div class="text-center text-xs text-[var(--accent-muted)] py-8 italic">Connect your wallet to view your deployed L3 subnets.</div>';
+                if (tabBtn) tabBtn.textContent = 'MY SUBNETS';
+                if (telSub) telSub.textContent = '0';
+                return;
+            }
+
+            listEl.innerHTML = '<div class="text-center text-xs text-[var(--accent-muted)] py-6 animate-pulse">Scanning Sepolia for your deployed L3s...</div>';
 
             try {
-                const chainIds = await window.readContract.getAllChains();
-                listEl.innerHTML = '';
+                await fetchSupabaseMirrorMeta();
+                const allIds = await window.readContract.getAllChains();
+                const myAddr = window.walletAddress.toLowerCase();
 
-                if (chainIds.length === 0) {
-                    listEl.innerHTML = '<div class="text-center text-xs text-[var(--accent-muted)] mt-10 mono italic">No subnets found. Deploy your first L3.</div>';
+                const entries = await Promise.all(
+                    allIds.map(async (id) => {
+                        try {
+                            const details = await window.readContract.getChainDetails(id);
+                            return { id, details };
+                        } catch {
+                            return null;
+                        }
+                    })
+                );
+
+                // Strictly show ONLY subnets owned by the connected wallet
+                const myChains = entries.filter(
+                    e => e && e.details && String(e.details.owner || '').toLowerCase() === myAddr
+                );
+
+                listEl.innerHTML = '';
+                if (tabBtn) tabBtn.textContent = `MY SUBNETS (${myChains.length})`;
+                if (telSub) telSub.textContent = String(myChains.length);
+
+                if (myChains.length === 0) {
+                    listEl.innerHTML = '<div class="text-center text-xs text-[var(--accent-muted)] py-8 italic">No L3 subnets deployed by this wallet yet. Switch to DEPLOY L3 to launch your first subnet.</div>';
+                    logTerminal(`Scan complete: 0 subnets deployed by ${myAddr.slice(0, 6)}...${myAddr.slice(-4)}.`);
                     return;
                 }
 
-                for (let id of chainIds) {
-                    const details = await window.readContract.getChainDetails(id);
+                myChains.forEach(({ id, details }) => {
+                    const meta = subnetMetaCache.get(String(id).toLowerCase()) || {};
+                    const vis = (meta.visibility || 'PRIVATE').toUpperCase();
+                    const tok = (meta.token || 'SYS').toUpperCase();
+                    const host = (meta.host_chain || 'SEPOLIA').toUpperCase();
 
                     const div = document.createElement('div');
                     div.className = 'chain-item' + (window.activeChainId === id ? ' active' : '');
                     div.id = `sidebar_${id}`;
-                    div.onclick = () => selectChain(id, details);
+                    div.onclick = () => selectChain(id, details, true);
 
                     div.innerHTML = `
-                        <div class="text-xs text-[var(--accent-main)] font-bold mb-1"># ${escHtml(details.name)}</div>
-                        <div class="text-[9px] text-[var(--accent-muted)] mono truncate">ID: ${escHtml(id)}</div>
-                        <div class="text-[9px] text-[var(--accent-main)] mono mt-1">Blocks: ${escHtml(details.blockCount)}</div>
+                        <div class="flex justify-between items-center gap-2 mb-1">
+                            <span class="text-xs font-bold truncate"># ${escHtml(details.name)}</span>
+                            <span class="meta-pill ${vis === 'PRIVATE' ? 'cyan' : 'amber'} shrink-0">${escHtml(vis)}</span>
+                        </div>
+                        <div class="text-[9px] text-[var(--accent-muted)] truncate">ID: ${escHtml(id)}</div>
+                        <div class="flex items-center justify-between gap-2 mt-1.5 text-[9px]">
+                            <span style="color: var(--neon-ice);">Blocks: ${escHtml(details.blockCount)}</span>
+                            <span class="text-[var(--accent-muted)]">${escHtml(tok)} · ${escHtml(host)}</span>
+                        </div>
                     `;
                     listEl.appendChild(div);
-                }
-                logTerminal(`Ledger scan complete. Found ${chainIds.length} active subnets.`);
+                });
+
+                logTerminal(`Loaded ${myChains.length} owned L3 subnet(s) from Sepolia.`);
             } catch (err) {
                 console.error(err);
-                listEl.innerHTML = '<div class="text-xs text-red-500 text-center mt-4 mono">Failed to read from Sepolia.</div>';
+                setNeonState('error');
+                listEl.innerHTML = '<div class="text-xs text-red-400 text-center py-6">Failed to read subnets from Sepolia RPC.</div>';
+                logTerminal(`> ERROR: Sepolia scan failed (${err.shortMessage || err.message}).`);
             }
         };
 
-        function selectChain(id, details) {
+        function selectChain(id, details, jumpToInspectMobile = false) {
             window.activeChainId = id;
+            window.activeChainDetails = details;
+            latestReceiptData = null;
 
             document.querySelectorAll('.chain-item').forEach(el => el.classList.remove('active'));
             const activeEl = document.getElementById(`sidebar_${id}`);
             if (activeEl) activeEl.classList.add('active');
 
-            document.getElementById('inspectorDefault').style.display = 'none';
-            document.getElementById('inspectorActive').style.display = 'flex';
+            document.getElementById('inspectorDefault').classList.add('hidden');
+            const activeBox = document.getElementById('inspectorActive');
+            activeBox.classList.remove('hidden');
+            activeBox.classList.add('flex');
 
-            document.getElementById('insName').innerText = `# ${details.name}`;
-            document.getElementById('insOwner').innerText = `Owner: ${details.owner}`;
-            document.getElementById('insChainId').innerText = id;
+            const meta = subnetMetaCache.get(String(id).toLowerCase()) || {};
+            const vis = (meta.visibility || 'PRIVATE').toUpperCase();
+            const host = (meta.host_chain || 'SEPOLIA').toUpperCase();
+            const tok = (meta.token || 'SYS').toUpperCase();
+            const ind = (meta.industry || 'ENTERPRISE').toUpperCase();
 
-            logTerminal(`Selected Subnet: ${details.name}`);
+            document.getElementById('insName').textContent = `# ${details.name}`;
+            document.getElementById('insOwner').textContent = `Owner: ${details.owner}`;
+            document.getElementById('insChainId').textContent = id;
+
+            const visBadge = document.getElementById('insVisibilityBadge');
+            visBadge.textContent = vis;
+            visBadge.className = 'meta-pill ' + (vis === 'PRIVATE' ? 'cyan' : 'amber');
+            document.getElementById('insHostBadge').textContent = host;
+
+            document.getElementById('insMetaTags').innerHTML = `
+                <span class="meta-pill">TOKEN: ${escHtml(tok)}</span>
+                <span class="meta-pill">TEMPLATE: ${escHtml(ind)}</span>
+                <span class="meta-pill">BLOCKS: ${escHtml(details.blockCount)}</span>
+            `;
+
             document.getElementById('docPreview').classList.add('hidden');
+            logTerminal(`Selected Subnet: ${details.name}`);
+            refreshActiveStateHistory();
+
+            if (jumpToInspectMobile && window.innerWidth <= 768) {
+                switchMobileTab('inspect');
+            }
         }
 
-        // 🔥 HEAVY DEPLOYMENT SEQUENCE
-        async function executeDeployment() {
-            const nameInput  = document.getElementById('newChainName');
-            const tokenInput = document.getElementById('chainToken');
-            const indInput   = document.getElementById('chainIndustry');
-            const privInput  = document.getElementById('chainPrivacy');
-
-            const name     = nameInput.value.trim();
-            const token    = tokenInput.value.trim() || 'SYS';
-            const industry = indInput.value;
-            const privacy  = privInput.value;
-
-            const btn = document.getElementById('btnDeploy');
-
-            if (!name || !window.writeContract) return logTerminal("Connect wallet and specify a Chain Name.");
-
-            btn.disabled = true;
-            btn.innerText = "SPAWNING L3...";
-
-            logTerminal(`> Initiating deployment protocol for [${name}]...`);
-            logTerminal(`> Compiling ${industry} smart contract templates...`);
-            logTerminal(`> Establishing Data Availability nodes (${privacy})...`);
-            logTerminal(`> Configuring Native Gas Token: ${token}...`);
+        async function refreshActiveStateHistory() {
+            if (!window.activeChainId || !window.readContract) return;
+            const listEl = document.getElementById('stateHistoryList');
+            const unlockBtn = document.getElementById('btnUnlockVault');
+            listEl.innerHTML = '<div class="text-xs text-[var(--accent-muted)] animate-pulse">Syncing Sepolia state blocks...</div>';
 
             try {
-                const tx = await window.writeContract.spawnSubnet(name, { gasLimit: 300000 });
-                logTerminal(`> TX Sent: ${tx.hash.substring(0, 12)}... Mining...`);
+                const states = await window.readContract.getChainState(window.activeChainId);
+                if (!states || states.length === 0) {
+                    unlockBtn.classList.add('hidden');
+                    listEl.innerHTML = '<div class="text-xs text-[var(--accent-muted)] italic">No state anchored on this subnet yet.</div>';
+                    return;
+                }
 
-                await tx.wait();
-                logTerminal(`> SUCCESS: L3 Mirror Chain "${name}" securely anchored to Motherchain.`);
+                let hasLockedItems = false;
+                listEl.innerHTML = '';
+
+                // Newest first
+                for (let i = states.length - 1; i >= 0; i--) {
+                    const st = states[i];
+                    const ts = new Date(Number(st.timestamp) * 1000).toLocaleString();
+                    const decoded = await decryptWithWalletVault(st.payload, window.activeChainId, false);
+                    if (decoded.encrypted && !decoded.unlocked) hasLockedItems = true;
+
+                    const card = document.createElement('div');
+                    card.className = 'p-3 border border-[var(--border-color)] bg-black/30 text-[11px]';
+
+                    const badgeHtml = decoded.encrypted
+                        ? (decoded.unlocked
+                            ? '<span class="meta-pill cyan">🔓 DECRYPTED VAULT</span>'
+                            : '<span class="meta-pill amber">🔒 WALLET-ENCRYPTED</span>')
+                        : '<span class="meta-pill">PUBLIC STATE</span>';
+
+                    const bodyText = decoded.encrypted && !decoded.unlocked
+                        ? 'Encrypted AES-256-GCM payload anchored on Sepolia. Tap [ UNLOCK WITH WALLET SIG ] above to decrypt locally.'
+                        : decoded.text;
+
+                    card.innerHTML = `
+                        <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
+                            <span class="font-bold" style="color: var(--neon-ice);">BLOCK #${escHtml(st.blockHeight)}</span>
+                            <div class="flex items-center gap-2">
+                                ${badgeHtml}
+                                <span class="text-[9px] text-[var(--accent-muted)]">${escHtml(ts)}</span>
+                            </div>
+                        </div>
+                        <div class="text-[10.5px] break-all whitespace-pre-wrap text-[var(--accent-main)] opacity-90">${escHtml(bodyText)}</div>
+                    `;
+                    listEl.appendChild(card);
+                }
+
+                unlockBtn.classList.toggle('hidden', !hasLockedItems);
+            } catch (err) {
+                listEl.innerHTML = `<div class="text-xs text-red-400">Failed to load state: ${escHtml(err.shortMessage || err.message)}</div>`;
+            }
+        }
+
+        // ═══ DEPLOY NEW L3 SUBNET (+ SUPABASE METADATA SAVE) ═════
+        async function executeDeployment() {
+            if (!window.writeContract || !window.walletAddress) {
+                return logTerminal('> Connect your wallet first to deploy an L3 subnet.');
+            }
+            const nameInput = document.getElementById('newChainName');
+            const tokenInput = document.getElementById('chainToken');
+            const name       = nameInput.value.trim();
+            const token      = (tokenInput.value.trim() || 'SYS').toUpperCase();
+            const visibility = document.getElementById('chainVisibility').value;
+            const hostChain  = document.getElementById('chainHost').value;
+            const industry   = document.getElementById('chainIndustry').value;
+            const btn        = document.getElementById('btnDeploy');
+
+            if (!name) return logTerminal('> ERROR: Specify a Chain Name / Subnet.');
+
+            btn.disabled = true;
+            btn.textContent = 'SPAWNING L3...';
+            setNeonState('tx');
+
+            logTerminal(`> Initiating L3 deployment [${name}] (${visibility} · ${token} · ${hostChain})...`);
+
+            try {
+                const prevIds = new Set((await window.readContract.getAllChains()).map(x => String(x).toLowerCase()));
+                const tx = await window.writeContract.spawnSubnet(name, { gasLimit: 320000 });
+                logTerminal(`> TX Sent: ${tx.hash.slice(0, 12)}... Mining on Sepolia...`);
+                const receipt = await tx.wait();
+
+                logTerminal(`> SUCCESS: L3 Mirror Chain "${name}" anchored on Sepolia!`);
+
+                // Find newly minted chainId and store Matrix Config in Supabase bom_l3_mirrors
+                const updatedIds = await window.readContract.getAllChains();
+                const newId = updatedIds.find(id => !prevIds.has(String(id).toLowerCase()));
+                if (newId) {
+                    await saveMirrorMetaToSupabase({
+                        chainId: newId,
+                        name,
+                        owner: window.walletAddress,
+                        blockNumber: receipt?.blockNumber,
+                        metadata: { token, visibility, host_chain: hostChain, industry }
+                    });
+                }
 
                 nameInput.value = '';
                 tokenInput.value = '';
-                await window.loadChains();
+                setNeonState('ready');
+                await Promise.all([window.loadChains(), refreshBlockNumber()]);
+                if (window.innerWidth <= 768) switchMobileTab('subnets');
             } catch (err) {
-                console.error(err);
+                setNeonState('error');
                 logTerminal(`> ERROR: Deployment failed (${err.reason || err.shortMessage || err.message || 'rejected'}).`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'INITIATE L3 DEPLOYMENT';
             }
-
-            btn.disabled = false;
-            btn.innerText = "INITIATE L3 DEPLOYMENT";
         }
 
+        // ═══ INJECT & ANCHOR STATE (REAL AES-256-GCM OPTION) ═════
         async function injectPayload() {
-            if (!window.writeContract || !window.activeChainId) return logTerminal("Connect wallet and select a subnet first.");
-
+            if (!window.writeContract || !window.activeChainId) {
+                return logTerminal('> Connect wallet and select one of your subnets first.');
+            }
             const type        = document.getElementById('txType').value;
-            const target      = document.getElementById('txTarget').value || "SYS_ROOT";
-            const rawData     = document.getElementById('txPayload').value || "{}";
+            const target      = document.getElementById('txTarget').value.trim() || 'SYS_ROOT';
+            const rawData     = document.getElementById('txPayload').value.trim() || '{}';
             const isEncrypted = document.getElementById('encryptionToggle').checked;
             const btn         = document.getElementById('btnInject');
 
             btn.disabled = true;
-            btn.innerText = "PROCESSING...";
+            btn.textContent = isEncrypted ? 'SIGNING & ENCRYPTING...' : 'ANCHORING...';
+            setNeonState('tx');
 
-            let finalString = "";
-
-            if (isEncrypted) {
-                logTerminal(`> Initiating RSA-2048 local encryption...`);
-                logTerminal(`> Wrapping payload for Sovereign IPFS Vault...`);
-
-                const fakeHash = "Qm" + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-                finalString = `IPFS_CID:${fakeHash}`;
-
-                setTimeout(async () => {
-                    logTerminal(`> Payload encrypted. CID generated: ${fakeHash}`);
-                    await executeBlockchainTX(finalString, btn);
-                }, 800);
-            } else {
-                finalString = JSON.stringify({ type: type, target: target, data: rawData });
-                logTerminal(`> Preparing raw public payload for ${type}...`);
-                await executeBlockchainTX(finalString, btn);
-            }
-        }
-
-        async function executeBlockchainTX(finalString, btn) {
             try {
-                const tx = await window.writeContract.anchorState(window.activeChainId, finalString, { gasLimit: 250000 });
-                logTerminal(`> TX Sent: ${tx.hash.substring(0, 12)}... Mining...`);
+                let parsedData = rawData;
+                try { parsedData = JSON.parse(rawData); } catch {}
 
+                const structured = JSON.stringify({ type, target, data: parsedData });
+                let finalOnChainPayload = structured;
+
+                if (isEncrypted) {
+                    finalOnChainPayload = await encryptWithWalletVault(structured, window.activeChainId);
+                    logTerminal('> Payload encrypted locally with AES-256-GCM. Sending to Sepolia...');
+                } else {
+                    logTerminal(`> Anchoring public state payload (${type}) to Sepolia...`);
+                }
+
+                btn.textContent = 'MINING TX...';
+                const tx = await window.writeContract.anchorState(window.activeChainId, finalOnChainPayload, { gasLimit: 300000 });
+                logTerminal(`> TX Sent: ${tx.hash.slice(0, 12)}... Mining...`);
                 await tx.wait();
 
                 document.getElementById('txPayload').value = '';
                 document.getElementById('txTarget').value = '';
 
-                logTerminal(`> SUCCESS: State securely anchored to Sepolia.`);
-                await window.loadChains();
+                setNeonState('ready');
+                logTerminal('> SUCCESS: State securely anchored on Sepolia.');
+                await Promise.all([refreshActiveStateHistory(), window.loadChains(), refreshBlockNumber()]);
             } catch (err) {
-                console.error(err);
+                setNeonState('error');
                 logTerminal(`> ERROR: State injection failed (${err.reason || err.shortMessage || err.message || 'rejected'}).`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'INJECT & ANCHOR STATE';
             }
-
-            btn.disabled = false;
-            btn.innerText = "INJECT STATE";
         }
 
-        // 🔥 MOTHER AI × AISA SMART DOCUMENT GENERATOR
-        async function fetchAisaAuditSummary(subnetName, ownerAddr, docType, latestPayload, blockCount) {
+        // ═══ SMART RECEIPT (DESKTOP + MOBILE PRINT & DOWNLOAD) ═══
+        async function fetchAisaAuditSummary(subnetName, ownerAddr, docType, payloadForAi, blockCount) {
             try {
-                const res = await fetch(OVERMIND_API + '/api/aisa/chat', {
+                const res = await fetchWithTimeout(OVERMIND_API + '/api/aisa/chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -609,142 +1355,344 @@
                                     owner: ownerAddr,
                                     record_type: docType,
                                     total_anchored_blocks: blockCount,
-                                    latest_payload: latestPayload
+                                    latest_payload: payloadForAi
                                 })
                             }
                         ]
-                    }),
-                    signal: AbortSignal.timeout(25000)
-                });
+                    })
+                }, 25000);
                 if (!res.ok) return null;
                 const data = await res.json();
-                return data.reply || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || null;
+                return data.reply || data.choices?.[0]?.message?.content || null;
             } catch {
                 return null;
             }
         }
 
+        function buildStandaloneReceiptHtml(rec) {
+            const aiSection = rec.aiSummary ? `
+                <div style="background:#f8fafc;border-left:3px solid #000;padding:12px 14px;margin-bottom:18px;">
+                    <div style="font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;">MOTHER AI × AISA EXECUTIVE AUDIT SUMMARY</div>
+                    <div style="font-size:11px;line-height:1.6;color:#111;">${escHtml(rec.aiSummary)}</div>
+                </div>` : '';
+
+            return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escHtml(rec.name)} — BOM Mirror Chain Receipt</title>
+<style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #000; background: #fff; margin: 0; padding: 20px; font-size: 12px; }
+    .sheet { max-width: 720px; margin: 0 auto; border-top: 4px solid #000; padding-top: 16px; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0 22px; }
+    th, td { padding: 8px 4px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
+    th:last-child, td:last-child { text-align: right; font-family: monospace; word-break: break-all; }
+    .mono { font-family: monospace; font-size: 11px; word-break: break-all; }
+    .actions { display: flex; gap: 10px; margin-top: 20px; }
+    .actions button { flex: 1; background: #000; color: #fff; border: none; padding: 12px; font-weight: 700; cursor: pointer; font-family: monospace; text-transform: uppercase; }
+    @media print { .actions { display: none !important; } body { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px;">
+        <div>
+            <h1 style="font-size:18px;font-weight:900;margin:0;letter-spacing:1px;">${escHtml(rec.name.toUpperCase())}</h1>
+            <div style="font-size:10px;color:#555;margin-top:3px;">${escHtml(rec.visibility)} · ${escHtml(rec.hostChain)} · ${escHtml(rec.privacyLabel)}</div>
+        </div>
+        <div style="text-align:right;">
+            <strong style="font-size:12px;">${escHtml(rec.docType)}</strong><br>
+            <span style="color:#555;font-size:11px;">${escHtml(rec.txTime)}</span>
+        </div>
+    </div>
+    <p style="margin:4px 0;"><strong>Owner Wallet:</strong> <span class="mono">${escHtml(rec.owner)}</span></p>
+    <p style="margin:4px 0;"><strong>Chain ID:</strong> <span class="mono">${escHtml(rec.chainId)}</span></p>
+    <p style="margin:4px 0 16px;"><strong>Keccak-256 Digest:</strong> <span class="mono">${escHtml(rec.stateAnchorHash)}</span></p>
+    ${aiSection}
+    <table>
+        <tr><th>DATA FIELD</th><th>ANCHORED VALUE</th></tr>
+        ${rec.rowsHtml}
+    </table>
+    <div style="text-align:center;color:#555;font-size:10px;border-top:1px dashed #ccc;padding-top:12px;">
+        CRYPTOGRAPHICALLY VERIFIED ON SEPOLIA · BOM PROTOCOL MIRROR CHAIN<br>
+        Total Anchored Blocks: ${escHtml(rec.blockCount)}
+    </div>
+    <div class="actions">
+        <button onclick="window.print()">PRINT / SAVE AS PDF</button>
+    </div>
+</div>
+</body>
+</html>`;
+        }
+
+        function printReceiptMobileSafe() {
+            if (!latestReceiptData) return window.print();
+            const html = buildStandaloneReceiptHtml(latestReceiptData);
+            try {
+                const win = window.open('', '_blank');
+                if (win && win.document) {
+                    win.document.open();
+                    win.document.write(html);
+                    win.document.close();
+                    setTimeout(() => {
+                        try { win.focus(); win.print(); } catch {}
+                    }, 350);
+                    return;
+                }
+            } catch {}
+            // Fallback for popup-blocked mobile webviews
+            window.print();
+        }
+
+        function downloadReceiptFile() {
+            if (!latestReceiptData) return;
+            const html = buildStandaloneReceiptHtml(latestReceiptData);
+            const safeName = latestReceiptData.name.replace(/[^a-z0-9_-]/gi, '_').toLowerCase() || 'mirror_receipt';
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `BOM_L3_${safeName}_receipt.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            logTerminal(`> Downloaded printable receipt: BOM_L3_${safeName}_receipt.html`);
+        }
+
         async function generateBusinessDoc() {
-            if (!window.activeChainId || !window.readContract) return logTerminal("Select a subnet first.");
+            if (!window.activeChainId || !window.readContract) return logTerminal('> Select one of your subnets first.');
 
-            const name     = document.getElementById('insName').innerText.replace('# ', '') || 'Enterprise';
-            const ownerRaw = document.getElementById('insOwner').innerText.replace('Owner: ', '');
+            const name     = document.getElementById('insName').textContent.replace(/^#\s*/, '') || 'Enterprise';
+            const ownerRaw = document.getElementById('insOwner').textContent.replace(/^Owner:\s*/, '');
+            const meta     = subnetMetaCache.get(String(window.activeChainId).toLowerCase()) || {};
             const docBox   = document.getElementById('docPreview');
+            const btn      = document.getElementById('btnGenDoc');
 
+            btn.disabled = true;
+            setNeonState('tx');
             docBox.classList.remove('hidden');
-            docBox.innerHTML = '<div class="animate-pulse p-4 font-bold text-center">Fetching Sepolia state &amp; generating Mother AI × AIsa audit summary...</div>';
+            docBox.innerHTML = '<div class="animate-pulse p-4 font-bold text-center">Fetching Sepolia state &amp; compiling printable receipt...</div>';
 
             try {
                 const stateHistory = await window.readContract.getChainState(window.activeChainId);
-
-                let latestPayload    = "No state injected yet.";
-                let txTime           = new Date().toLocaleDateString();
-                let docType          = "INITIALIZATION RECORD";
-                let formattedPayload = "";
-                const blockCount     = stateHistory ? stateHistory.length : 0;
+                let latestRaw    = 'No state injected yet.';
+                let txTime       = new Date().toLocaleString();
+                let docType      = 'INITIALIZATION RECORD';
+                const blockCount = stateHistory ? stateHistory.length : 0;
 
                 if (stateHistory && stateHistory.length > 0) {
-                    const lastState = stateHistory[stateHistory.length - 1];
-                    latestPayload = lastState.payload;
-                    txTime        = new Date(Number(lastState.timestamp) * 1000).toLocaleString();
-                    docType       = "ON-CHAIN STATE RECEIPT";
+                    const last = stateHistory[stateHistory.length - 1];
+                    latestRaw = last.payload;
+                    txTime    = new Date(Number(last.timestamp) * 1000).toLocaleString();
+                    docType   = 'ON-CHAIN STATE RECEIPT';
                 }
 
+                // Attempt local decryption if encrypted
+                const decoded = await decryptWithWalletVault(latestRaw, window.activeChainId, true);
+                const displayPayload = decoded.encrypted
+                    ? (decoded.unlocked ? decoded.text : '[ENCRYPTED VAULT RECORD — KECCAK PROOF ONLY]')
+                    : decoded.text;
+
+                let rowsHtml = '';
                 try {
-                    const parsed = JSON.parse(latestPayload);
+                    const parsed = JSON.parse(displayPayload);
                     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-                        for (const [key, value] of Object.entries(parsed)) {
-                            const displayVal = typeof value === 'object' ? JSON.stringify(value) : String(value);
-                            formattedPayload += `
-                            <tr>
-                                <td style="padding: 8px 0; border-bottom: 1px solid #eee; text-transform: uppercase;"><strong>${escHtml(key)}</strong></td>
-                                <td style="text-align: right; padding: 8px 0; border-bottom: 1px solid #eee; font-family: monospace; word-break: break-all;">${escHtml(displayVal)}</td>
-                            </tr>`;
+                        for (const [k, v] of Object.entries(parsed)) {
+                            const valStr = typeof v === 'object' ? JSON.stringify(v) : String(v);
+                            rowsHtml += `<tr><td style="padding:8px 4px;border-bottom:1px solid #e5e7eb;text-transform:uppercase;"><strong>${escHtml(k)}</strong></td><td style="text-align:right;padding:8px 4px;border-bottom:1px solid #e5e7eb;font-family:monospace;word-break:break-all;">${escHtml(valStr)}</td></tr>`;
                         }
                     } else {
                         throw new Error('Primitive');
                     }
-                } catch (e) {
-                    formattedPayload = `
-                    <tr>
-                        <td style="padding: 12px 0; font-family: monospace; word-break: break-all;" colspan="2">${escHtml(latestPayload)}</td>
-                    </tr>`;
+                } catch {
+                    rowsHtml = `<tr><td style="padding:10px 4px;font-family:monospace;word-break:break-all;" colspan="2">${escHtml(displayPayload)}</td></tr>`;
                 }
 
-                // Real cryptographic anchor digest via Keccak-256
                 const stateAnchorHash = ethers.keccak256(
-                    ethers.toUtf8Bytes(`${window.activeChainId}|${latestPayload}|${txTime}`)
+                    ethers.toUtf8Bytes(`${window.activeChainId}|${latestRaw}|${txTime}`)
                 );
 
-                logTerminal(`> Requesting AIsa executive audit summary for ${name}...`);
-                const aiSummary = await fetchAisaAuditSummary(name, ownerRaw, docType, latestPayload, blockCount);
+                // Privacy boundary: keep encrypted vault data off AI servers unless explicitly opted in
+                const allowAiOnPrivate = document.getElementById('allowAiEncryptedToggle').checked;
+                let aiSummary = null;
+                if (!decoded.encrypted || (decoded.unlocked && allowAiOnPrivate)) {
+                    logTerminal(`> Generating Mother AI × AIsa audit summary for ${name}...`);
+                    aiSummary = await fetchAisaAuditSummary(name, ownerRaw, docType, displayPayload, blockCount);
+                } else {
+                    logTerminal(`> Local Zero-Leak Receipt generated (encrypted payload stayed on-device).`);
+                }
+
+                latestReceiptData = {
+                    name,
+                    owner: ownerRaw,
+                    chainId: window.activeChainId,
+                    docType,
+                    txTime,
+                    blockCount,
+                    stateAnchorHash,
+                    rowsHtml,
+                    aiSummary,
+                    visibility: (meta.visibility || 'PRIVATE').toUpperCase(),
+                    hostChain: (meta.host_chain || 'SEPOLIA').toUpperCase(),
+                    privacyLabel: decoded.encrypted ? 'AES-256 VAULT' : 'PUBLIC RECORD'
+                };
 
                 const aiSummaryBlock = aiSummary ? `
-                    <div style="background:#f8f9fa; border-left:3px solid #000; padding:12px 14px; margin-bottom:20px;">
-                        <div style="font-size:9px; font-weight:800; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px;">MOTHER AI × AISA EXECUTIVE AUDIT SUMMARY</div>
+                    <div style="background:#f8fafc; border-left:3px solid #000; padding:10px 12px; margin-bottom:16px;">
+                        <div style="font-size:9px; font-weight:800; letter-spacing:1px; text-transform:uppercase; margin-bottom:5px;">MOTHER AI × AISA EXECUTIVE AUDIT SUMMARY</div>
                         <div style="font-size:11px; line-height:1.6; color:#222;">${escHtml(aiSummary)}</div>
                     </div>` : '';
 
                 docBox.innerHTML = `
-                    <button onclick="document.getElementById('docPreview').classList.add('hidden')" style="position:absolute; top:15px; right:20px; background:none; border:none; font-size:16px; font-weight:bold; cursor:pointer;">X</button>
-                    
-                    <div style="display:flex; justify-content:space-between; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom:15px;">
-                        <h1 style="font-size: 18px; font-weight: 900; margin:0; letter-spacing:1px;">${escHtml(name.toUpperCase())}</h1>
+                    <button class="no-print" onclick="document.getElementById('docPreview').classList.add('hidden')" style="position:absolute;top:12px;right:14px;background:none;border:none;font-size:16px;font-weight:bold;cursor:pointer;">✕</button>
+                    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px;padding-right:24px;">
+                        <h1 style="font-size:16px;font-weight:900;margin:0;letter-spacing:1px;">${escHtml(name.toUpperCase())}</h1>
                         <div style="text-align:right;">
-                            <strong style="font-size: 14px;">${escHtml(docType)}</strong><br>
-                            <span style="color:#666;">Date: ${escHtml(txTime)}</span>
+                            <strong style="font-size:12px;">${escHtml(docType)}</strong><br>
+                            <span style="color:#555;font-size:10px;">${escHtml(txTime)}</span>
                         </div>
                     </div>
-                    
-                    <p style="margin-bottom: 5px;"><strong>Owner Wallet:</strong> <span style="font-family:monospace; font-size:11px; word-break:break-all;">${escHtml(ownerRaw)}</span></p>
-                    <p style="margin-bottom: 20px;"><strong>Keccak-256 State Digest:</strong> <span style="font-family:monospace; font-size:11px; word-break:break-all;">${escHtml(stateAnchorHash)}</span></p>
-
+                    <p style="margin-bottom:4px;"><strong>Owner Wallet:</strong> <span style="font-family:monospace;font-size:10.5px;word-break:break-all;">${escHtml(ownerRaw)}</span></p>
+                    <p style="margin-bottom:14px;"><strong>Keccak-256 Digest:</strong> <span style="font-family:monospace;font-size:10.5px;word-break:break-all;">${escHtml(stateAnchorHash)}</span></p>
                     ${aiSummaryBlock}
-
-                    <table style="width: 100%; text-align: left; border-collapse: collapse; margin-bottom: 25px;">
-                        <tr style="border-bottom: 1px solid #ccc;">
-                            <th style="padding: 8px 0;">DATA FIELD</th>
-                            <th style="text-align: right; padding: 8px 0;">ANCHORED VALUE</th>
+                    <table style="width:100%;text-align:left;border-collapse:collapse;margin-bottom:18px;">
+                        <tr style="border-bottom:1px solid #ccc;">
+                            <th style="padding:6px 4px;">DATA FIELD</th>
+                            <th style="text-align:right;padding:6px 4px;">ANCHORED VALUE</th>
                         </tr>
-                        ${formattedPayload}
+                        ${rowsHtml}
                     </table>
-
-                    <div style="text-align:center; color:#666; font-size:9px; border-top: 1px dashed #ccc; padding-top: 15px; margin-bottom: 15px;">
-                        VERIFIED CRYPTOGRAPHICALLY BY BOM PROTOCOL MOTHER AI × AISA<br>
-                        <em>On-chain Sepolia state record (${blockCount} anchored block${blockCount === 1 ? '' : 's'}).</em>
+                    <div style="text-align:center;color:#555;font-size:9px;border-top:1px dashed #ccc;padding-top:12px;margin-bottom:14px;">
+                        VERIFIED ON SEPOLIA · BOM PROTOCOL MIRROR CHAIN (${escHtml(blockCount)} BLOCK${blockCount === 1 ? '' : 'S'})
                     </div>
-                    
-                    <button onclick="window.print()" style="width:100%; background:#000; color:#fff; border:none; padding:12px; cursor:pointer; font-weight:bold; font-family:'JetBrains Mono', monospace; text-transform:uppercase; letter-spacing:1px; transition:0.2s;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='#000'">🖨️ PRINT RECORD</button>
+                    <div class="no-print" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                        <button onclick="printReceiptMobileSafe()" style="background:#000;color:#fff;border:none;padding:11px 8px;cursor:pointer;font-weight:800;font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;">🖨️ PRINT / SAVE PDF</button>
+                        <button onclick="downloadReceiptFile()" style="background:#fff;color:#000;border:2px solid #000;padding:11px 8px;cursor:pointer;font-weight:800;font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;">⬇ DOWNLOAD RECEIPT</button>
+                    </div>
                 `;
 
-                logTerminal(aiSummary
-                    ? `> Mother AI × AIsa generated audited smart receipt for ${name}.`
-                    : `> Generated on-chain smart receipt for ${name}.`);
-                docBox.scrollIntoView({ behavior: 'smooth', block: 'end' });
-
+                setNeonState('ready');
+                docBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             } catch (err) {
-                console.error(err);
-                docBox.innerHTML = '<div class="text-red-500 font-bold p-4">Error fetching state from ledger.</div>';
-                logTerminal(`> ERROR: Failed to retrieve chain state for document generation.`);
+                setNeonState('error');
+                docBox.innerHTML = `<div class="text-red-600 font-bold p-4">Error compiling receipt: ${escHtml(err.shortMessage || err.message)}</div>`;
+                logTerminal(`> ERROR: Smart receipt failed (${err.shortMessage || err.message}).`);
+            } finally {
+                btn.disabled = false;
             }
         }
 
-        function logTerminal(msg) {
-            const t = document.getElementById('terminal');
-            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
-            const line = document.createElement('div');
-            const ts = document.createElement('span');
-            ts.className = 'text-[var(--accent-muted)]';
-            ts.textContent = `[${time}] `;
-            line.appendChild(ts);
-            line.appendChild(document.createTextNode(String(msg)));
-            t.appendChild(line);
-            t.scrollTop = t.scrollHeight;
+        // ═══ WALLET ACTIVATION + SEPOLIA AUTO-SWITCH ═════════════
+        async function ensureSepolia(rawProvider) {
+            if (!rawProvider || typeof rawProvider.request !== 'function') return;
+            const currentHex = await rawProvider.request({ method: 'eth_chainId' });
+            if (Number(currentHex) === SEPOLIA_CHAIN_ID) return;
+            logTerminal('> Switching wallet to Sepolia...');
+            try {
+                await rawProvider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: SEPOLIA_CHAIN_HEX }] });
+            } catch (switchErr) {
+                if (switchErr.code === 4902) {
+                    await rawProvider.request({
+                        method: 'wallet_addEthereumChain',
+                        params: [{
+                            chainId: SEPOLIA_CHAIN_HEX,
+                            chainName: 'Sepolia Testnet',
+                            nativeCurrency: { name: 'Sepolia ETH', symbol: 'ETH', decimals: 18 },
+                            rpcUrls: [SEPOLIA_RPC],
+                            blockExplorerUrls: ['https://sepolia.etherscan.io']
+                        }]
+                    });
+                } else {
+                    throw switchErr;
+                }
+            }
         }
 
-        // Load public L3 subnets immediately without requiring wallet connection
-        window.addEventListener('DOMContentLoaded', () => {
+        window.activateWallet = async function(rawProvider) {
+            if (window.isActivatingWallet) return;
+            window.isActivatingWallet = true;
+            try {
+                await ensureSepolia(rawProvider);
+                const nextProvider = new ethers.BrowserProvider(rawProvider);
+                const nextSigner   = await nextProvider.getSigner();
+                const nextAddress  = await nextSigner.getAddress();
+
+                if (nextAddress.toLowerCase() === String(window.walletAddress || '').toLowerCase() && window.writeContract) return;
+
+                sessionVaultKeys.clear();
+                window.provider      = nextProvider;
+                window.signer        = nextSigner;
+                window.walletAddress = nextAddress;
+                window.readContract  = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
+                window.writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, nextSigner);
+                window.activeChainId = null;
+
+                document.getElementById('inspectorActive').classList.add('hidden');
+                document.getElementById('inspectorActive').classList.remove('flex');
+                document.getElementById('inspectorDefault').classList.remove('hidden');
+
+                try { localStorage.setItem('bom_active_wallet', nextAddress); } catch {}
+                document.getElementById('walletStatus').textContent = `${nextAddress.slice(0, 6)}...${nextAddress.slice(-4)}`;
+                document.getElementById('btnConnect').textContent = 'WALLET';
+
+                const telW = document.getElementById('telWallet');
+                if (telW) { telW.textContent = 'CONNECTED'; telW.style.color = 'var(--neon-cyan)'; }
+
+                setNeonState('ready');
+                logTerminal(`> Auth Success: ${nextAddress.slice(0, 6)}...${nextAddress.slice(-4)}`);
+                await window.loadChains();
+            } catch (err) {
+                setNeonState('error');
+                logTerminal(`> Wallet Error: ${err.shortMessage || err.message || err}`);
+            } finally {
+                window.isActivatingWallet = false;
+            }
+        };
+
+        window.handleWalletDisconnect = function() {
+            sessionVaultKeys.clear();
+            window.provider      = null;
+            window.signer        = null;
+            window.walletAddress = null;
+            window.writeContract = null;
+            window.activeChainId = null;
+
+            document.getElementById('walletStatus').textContent = 'DISCONNECTED';
+            document.getElementById('btnConnect').textContent = 'CONNECT';
+            const telW = document.getElementById('telWallet');
+            if (telW) { telW.textContent = 'DISCONNECTED'; telW.style.color = 'var(--accent-muted)'; }
+
+            document.getElementById('inspectorActive').classList.add('hidden');
+            document.getElementById('inspectorActive').classList.remove('flex');
+            document.getElementById('inspectorDefault').classList.remove('hidden');
             window.loadChains();
+            logTerminal('> Wallet Disconnected. Vault keys wiped from RAM.');
+        };
+
+        window.connectWallet = async function() {
+            if (window.web3Modal) {
+                try { await window.web3Modal.open(); return; } catch {}
+            }
+            if (window.ethereum) {
+                try {
+                    await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    await window.activateWallet(window.ethereum);
+                } catch (err) {
+                    logTerminal(`> Connect cancelled: ${err.shortMessage || err.message}`);
+                }
+            } else {
+                logTerminal('> No wallet detected. Open inside MetaMask or HTTPS browser.');
+            }
+        };
+
+        // ═══ BOOT SEQUENCE ═══════════════════════════════════════
+        window.addEventListener('DOMContentLoaded', () => {
+            syncResponsiveLayout();
+            refreshBlockNumber();
+            fetchSupabaseMirrorMeta();
+            setInterval(refreshBlockNumber, 20000);
         });
     </script>
 
@@ -756,7 +1704,6 @@
             );
 
             const projectId = 'd65d88be7db5eea531c3155b49449719';
-
             const sepolia = {
                 chainId: 11155111,
                 name: 'Sepolia Testnet',
@@ -769,83 +1716,43 @@
                 ? window.location.origin
                 : 'https://aisa.bom.ae';
 
-            const metadata = {
-                name: 'Mirror Chain',
-                description: 'BOM Protocol L3 Orchestrator',
-                url: safeOrigin,
-                icons: [safeOrigin + '/icon.png']
-            };
-
-            const ethersConfig = defaultConfig({
-                metadata,
-                enableEIP6963: true,
-                enableInjected: true,
-                enableCoinbase: true,
-                auth: { email: true, showWallets: true, walletFeatures: true }
-            });
-
             const modal = createWeb3Modal({
-                ethersConfig,
+                ethersConfig: defaultConfig({
+                    metadata: {
+                        name: 'Mirror Chain',
+                        description: 'BOM Protocol L3 Orchestrator',
+                        url: safeOrigin,
+                        icons: [safeOrigin + '/icon.png']
+                    },
+                    enableEIP6963: true,
+                    enableInjected: true,
+                    enableCoinbase: true,
+                    auth: { email: true, showWallets: true, walletFeatures: true }
+                }),
                 chains: [sepolia],
                 projectId,
                 themeMode: 'dark',
                 themeVariables: {
-                    '--w3m-accent': '#ffffff',
+                    '--w3m-accent': '#00e5ff',
                     '--w3m-font-family': 'JetBrains Mono, monospace',
                     '--w3m-border-radius-master': '0px'
                 }
             });
 
-            window.connectWallet = () => {
-                modal.open();
-            };
+            window.web3Modal = modal;
 
             modal.subscribeProvider(async (state) => {
-                if (state.isConnected && state.address) {
-                    try {
-                        const walletProvider = state.provider || modal.getWalletProvider();
-                        window.provider = new ethers.BrowserProvider(walletProvider);
-                        window.signer = await window.provider.getSigner();
-                        window.walletAddress = await window.signer.getAddress();
-
-                        window.readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
-                        window.writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.signer);
-
-                        document.getElementById('walletStatus').innerText = `${window.walletAddress.substring(0,6)}...${window.walletAddress.substring(38)}`;
-                        document.getElementById('btnConnect').style.display = 'none';
-
-                        if (typeof logTerminal === "function") {
-                            logTerminal(`Auth Success: ${window.walletAddress}`);
-                            logTerminal(`Connected to Master Contract: ${CONTRACT_ADDRESS}`);
-                        }
-
-                        if (window.loadChains) {
-                            await window.loadChains();
-                        }
-                    } catch (err) {
-                        console.error("Setup Error:", err);
-                    }
-                } else {
-                    window.walletAddress = null;
-                    window.writeContract = null;
-                    window.readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
-
-                    document.getElementById('walletStatus').innerText = "DISCONNECTED";
-                    document.getElementById('btnConnect').style.display = 'inline-block';
+                if (state.isConnected) {
+                    const walletProvider = state.provider || modal.getWalletProvider();
+                    if (walletProvider) await window.activateWallet(walletProvider);
+                } else if (state.isConnected === false && window.walletAddress) {
+                    const stillConn = typeof modal.getIsConnected === 'function' && modal.getIsConnected();
+                    if (!stillConn) window.handleWalletDisconnect();
                 }
             });
         } catch (err) {
-            console.warn('WalletConnect CDN failed:', err);
-            window.connectWallet = async () => {
-                if (!window.ethereum) return alert('No wallet detected.');
-                await window.ethereum.request({ method: 'eth_requestAccounts' });
-                window.provider = new ethers.BrowserProvider(window.ethereum);
-                window.signer = await window.provider.getSigner();
-                window.walletAddress = await window.signer.getAddress();
-                window.writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.signer);
-                document.getElementById('walletStatus').innerText = `${window.walletAddress.substring(0,6)}...${window.walletAddress.substring(38)}`;
-                document.getElementById('btnConnect').style.display = 'none';
-            };
+            console.warn('WalletConnect CDN failed, MetaMask direct fallback active:', err);
+            logTerminal('> WalletConnect CDN offline. Direct wallet fallback active.');
         }
     </script>
 </body>

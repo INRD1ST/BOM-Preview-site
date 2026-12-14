@@ -511,7 +511,6 @@
             flex-shrink: 0;
         }
         .elite-trigger-text {
-            truncate: true;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -707,6 +706,187 @@
                 padding-top: 16px;
             }
         }
+        /* ═══ DESKTOP PRO COMMAND COCKPIT (≥769px — MOBILE UNTOUCHED) ═══ */
+        #desktopStageTabs,
+        #desktopDeployMount { display: none; }
+
+        @media (min-width: 769px) {
+            .omni-bg::after {
+                content: '';
+                position: fixed;
+                top: -110px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 740px;
+                height: 260px;
+                background: radial-gradient(ellipse, rgba(0, 229, 255, 0.085) 0%, transparent 70%);
+                pointer-events: none;
+            }
+            body.light-mode .omni-bg::after {
+                background: radial-gradient(ellipse, rgba(2, 132, 199, 0.06) 0%, transparent 70%);
+            }
+
+            #mirrorHeader {
+                height: 54px !important;
+                padding: 0 24px !important;
+            }
+
+            #workspace {
+                padding-bottom: 38px !important; /* Clears bottom Command HUD bar */
+            }
+
+            #leftSidebar {
+                width: 330px !important;
+                border-top: none !important;
+                border-bottom: none !important;
+            }
+            #panelSubnets {
+                padding: 18px !important;
+                border: none !important;
+                background: transparent !important;
+                height: 100% !important;
+            }
+            #panelSubnets > div:first-child {
+                padding-bottom: 12px;
+                margin-bottom: 12px !important;
+                border-bottom: 1px solid var(--border-color);
+            }
+
+            /* Desktop Stage Tab Bar at top of Right Column */
+            #desktopStageTabs {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 12px 24px;
+                border-bottom: 1px solid var(--border-color);
+                background: var(--panel-bg);
+                backdrop-filter: blur(18px);
+                -webkit-backdrop-filter: blur(18px);
+                position: sticky;
+                top: 0;
+                z-index: 15;
+                flex-shrink: 0;
+            }
+
+            .d-stage-tab {
+                padding: 8px 16px;
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 10px;
+                font-weight: 800;
+                letter-spacing: 0.9px;
+                text-transform: uppercase;
+                background: transparent;
+                color: var(--accent-muted);
+                border: 1px solid var(--border-color);
+                cursor: pointer;
+                transition: all 0.18s ease;
+            }
+            .d-stage-tab:hover {
+                color: var(--accent-main);
+                border-color: var(--neon-cyan);
+            }
+            .d-stage-tab.active {
+                color: var(--neon-cyan);
+                border-color: var(--neon-cyan);
+                background: rgba(0, 229, 255, 0.1);
+                box-shadow: inset 0 -2px 0 var(--neon-cyan);
+            }
+
+            /* Right Column Deploy Tab Mode */
+            #rightCol.mode-deploy #inspectorDefault,
+            #rightCol.mode-deploy #inspectorActive {
+                display: none !important;
+            }
+            #rightCol.mode-deploy #desktopDeployMount {
+                display: flex !important;
+                justify-content: center;
+                align-items: flex-start;
+                padding: 26px 28px;
+            }
+            #desktopDeployMount #panelDeploy {
+                width: min(680px, 100%);
+                padding: 24px !important;
+                border: 1px solid var(--border-color) !important;
+                border-top: 2px solid var(--neon-cyan) !important;
+                box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+            }
+            body.light-mode #desktopDeployMount #panelDeploy {
+                box-shadow: 0 14px 36px rgba(6, 19, 31, 0.08);
+            }
+
+            #desktopLogMount,
+            #curtainBackdrop {
+                display: none !important;
+            }
+
+            /* Collapsible Bottom Command HUD (Reuses #mobileCurtain cleanly) */
+            #mobileCurtain {
+                display: flex !important;
+                flex-direction: column-reverse !important;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                width: 100%;
+                z-index: 60;
+            }
+
+            #curtainHandle {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+                height: 38px;
+                padding: 0 24px;
+                background: var(--header-bg);
+                border-top: 1px solid var(--border-color);
+                position: relative;
+                cursor: pointer;
+                user-select: none;
+                box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.42);
+            }
+            body.light-mode #curtainHandle {
+                box-shadow: 0 -6px 20px rgba(6, 19, 31, 0.08);
+            }
+            #curtainHandle .curtain-grip-pill { top: 5px; }
+            #curtainHandle .neon-rail { top: 0; bottom: auto; }
+
+            #curtainBody {
+                display: grid !important;
+                grid-template-columns: 340px 1fr;
+                gap: 16px;
+                background: var(--curtain-bg);
+                backdrop-filter: blur(24px);
+                -webkit-backdrop-filter: blur(24px);
+                border-top: 1px solid transparent;
+                max-height: 0;
+                overflow: hidden;
+                opacity: 0;
+                padding: 0 24px;
+                pointer-events: none;
+                transition: max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, padding 0.26s ease;
+            }
+            #mobileCurtain.curtain-open #curtainBody {
+                max-height: 290px;
+                opacity: 1;
+                padding: 16px 24px 18px;
+                border-top-color: var(--border-color);
+                pointer-events: auto;
+            }
+            #curtainBody > .grid { display: none !important; } /* Hide mobile-only buttons */
+            #curtainBody > .glass-panel {
+                margin-bottom: 0 !important;
+                padding: 14px 16px !important;
+            }
+            #curtainLogMount #terminalPanel {
+                padding: 14px 16px !important;
+                height: 100%;
+            }
+            #curtainLogMount .terminal-output {
+                height: 175px !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -868,6 +1048,17 @@
 
         <!-- RIGHT COLUMN: Inspector, Payload Injector, State History, Smart Docs & Desktop Logs -->
         <div id="rightCol" class="m-panel flex-1 bg-black/30 relative flex flex-col min-h-0 overflow-y-auto">
+            <!-- DESKTOP-ONLY COCKPIT STAGE TABS -->
+            <div id="desktopStageTabs">
+                <div class="flex items-center gap-2">
+                    <button type="button" class="d-stage-tab active" data-dtab="inspect" onclick="switchDesktopTab('inspect')">[ 01 ] SUBNET INSPECTOR &amp; VAULT</button>
+                    <button type="button" class="d-stage-tab" data-dtab="deploy" onclick="switchDesktopTab('deploy')">[ 02 ] DEPLOY NEW L3</button>
+                </div>
+                <div class="text-[9px] font-bold uppercase tracking-widest" style="color: var(--neon-cyan);">ELECTRIC CYAN · SEPOLIA L3</div>
+            </div>
+
+            <!-- Desktop Deploy Panel Mount (auto-relocates #panelDeploy here on ≥769px) -->
+            <div id="desktopDeployMount"></div>
 
             <!-- Empty Selection State -->
             <div id="inspectorDefault" class="flex-1 flex flex-col items-center justify-center text-center p-8 opacity-70 min-h-[260px]">
@@ -1185,6 +1376,18 @@
             return aesKey;
         }
 
+        function bytesToBase64(bytes) {
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin);
+        }
+        function base64ToBytes(b64) {
+            const bin = atob(b64);
+            const out = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+            return out;
+        }
+
         async function encryptWithWalletVault(plaintext, chainId) {
             const aesKey = await deriveWalletVaultKey(chainId);
             const iv = window.crypto.getRandomValues(new Uint8Array(12));
@@ -1193,16 +1396,19 @@
                 aesKey,
                 new TextEncoder().encode(plaintext)
             );
-            const packed = btoa(JSON.stringify({
-                iv: Array.from(iv),
-                ct: Array.from(new Uint8Array(cipherBuf))
-            }));
-            return 'BOM_ENC_V1:' + packed;
+            const ct = new Uint8Array(cipherBuf);
+            const packed = new Uint8Array(12 + ct.length);
+            packed.set(iv, 0);
+            packed.set(ct, 12);
+            return 'BOM_ENC_V2:' + bytesToBase64(packed);
         }
 
         async function decryptWithWalletVault(encodedPayload, chainId, allowPrompt = false) {
-            if (!String(encodedPayload || '').startsWith('BOM_ENC_V1:')) {
-                return { encrypted: false, unlocked: true, text: String(encodedPayload || '') };
+            const raw = String(encodedPayload || '');
+            const isV2 = raw.startsWith('BOM_ENC_V2:');
+            const isV1 = raw.startsWith('BOM_ENC_V1:');
+            if (!isV2 && !isV1) {
+                return { encrypted: false, unlocked: true, text: raw };
             }
             const cacheKey = getVaultCacheKey(chainId);
             let aesKey = sessionVaultKeys.get(cacheKey);
@@ -1211,12 +1417,17 @@
                 aesKey = await deriveWalletVaultKey(chainId);
             }
             try {
-                const parsed = JSON.parse(atob(encodedPayload.slice('BOM_ENC_V1:'.length)));
-                const plainBuf = await window.crypto.subtle.decrypt(
-                    { name: 'AES-GCM', iv: new Uint8Array(parsed.iv) },
-                    aesKey,
-                    new Uint8Array(parsed.ct)
-                );
+                let iv, ct;
+                if (isV2) {
+                    const bytes = base64ToBytes(raw.slice('BOM_ENC_V2:'.length));
+                    iv = bytes.slice(0, 12);
+                    ct = bytes.slice(12);
+                } else {
+                    const parsed = JSON.parse(atob(raw.slice('BOM_ENC_V1:'.length)));
+                    iv = new Uint8Array(parsed.iv);
+                    ct = new Uint8Array(parsed.ct);
+                }
+                const plainBuf = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, ct);
                 return { encrypted: true, unlocked: true, text: new TextDecoder().decode(plainBuf) };
             } catch {
                 return { encrypted: true, unlocked: false, text: '[DECRYPTION FAILED — WRONG WALLET SIGNATURE]' };
@@ -1491,16 +1702,20 @@
             logTerminal(`> Initiating L3 deployment [${name}] (${visibility} · ${token} · ${hostChain})...`);
 
             try {
-                const prevIds = new Set((await window.readContract.getAllChains()).map(x => String(x).toLowerCase()));
-                const tx = await window.writeContract.spawnSubnet(name, { gasLimit: 320000 });
+               const prevIds = new Set((await window.writeContract.getAllChains()).map(x => String(x).toLowerCase()));
+                let deployOverrides = {};
+                try {
+                    const est = await window.writeContract.spawnSubnet.estimateGas(name);
+                    deployOverrides = { gasLimit: (est * 120n) / 100n };
+                } catch {}
+                const tx = await window.writeContract.spawnSubnet(name, deployOverrides);
                 logTerminal(`> TX Sent: ${tx.hash.slice(0, 12)}... Mining on Sepolia...`);
                 const receipt = await tx.wait();
 
                 logTerminal(`> SUCCESS: L3 Mirror Chain "${name}" anchored on Sepolia!`);
 
-                // Find newly minted chainId and store Matrix Config in Supabase bom_l3_mirrors
-                const updatedIds = await window.readContract.getAllChains();
-                const newId = updatedIds.find(id => !prevIds.has(String(id).toLowerCase()));
+                const updatedIds = await window.writeContract.getAllChains();
+                const newId = updatedIds.find(id => !prevIds.has(String(id).toLowerCase())) || updatedIds[updatedIds.length - 1];
                 if (newId) {
                     await saveMirrorMetaToSupabase({
                         chainId: newId,
@@ -1555,7 +1770,12 @@
                 }
 
                 btn.textContent = 'MINING TX...';
-                const tx = await window.writeContract.anchorState(window.activeChainId, finalOnChainPayload, { gasLimit: 300000 });
+                let anchorOverrides = {};
+                try {
+                    const est = await window.writeContract.anchorState.estimateGas(window.activeChainId, finalOnChainPayload);
+                    anchorOverrides = { gasLimit: (est * 120n) / 100n };
+                } catch {}
+                const tx = await window.writeContract.anchorState(window.activeChainId, finalOnChainPayload, anchorOverrides);
                 logTerminal(`> TX Sent: ${tx.hash.slice(0, 12)}... Mining...`);
                 await tx.wait();
 
@@ -2083,6 +2303,78 @@
 
             window.addEventListener('DOMContentLoaded', () => window.upgradeEliteSelects());
         })();
+
+        // ═══ DESKTOP PRO COMMAND COCKPIT CONTROLLER ══════════════
+        let neonErrorTimer = null;
+        const _baseSetNeonState = setNeonState;
+        setNeonState = function(mode) {
+            if (neonErrorTimer) { clearTimeout(neonErrorTimer); neonErrorTimer = null; }
+            _baseSetNeonState(mode);
+            if (mode === 'error') {
+                neonErrorTimer = setTimeout(() => document.body.classList.remove('state-error'), 4500);
+            }
+        };
+
+        function syncHudLabel() {
+            const isDesktop = window.innerWidth > 768;
+            curtainLabel.textContent = curtainOpen
+                ? (isDesktop ? '▼ MINIMIZE HUD' : '▲ CLOSE')
+                : (isDesktop ? '▲ TELEMETRY & LOGS' : '▼ SYS / LOGS');
+        }
+
+        const _baseSetCurtainState = setCurtainState;
+        setCurtainState = function(open) {
+            _baseSetCurtainState(open);
+            syncHudLabel();
+        };
+
+        function switchDesktopTab(tabName) {
+            const isDeploy = tabName === 'deploy';
+            document.querySelectorAll('.d-stage-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.dtab === tabName);
+            });
+            const rightCol = document.getElementById('rightCol');
+            if (rightCol) rightCol.classList.toggle('mode-deploy', isDeploy);
+            if (isDeploy && window.upgradeEliteSelects) window.upgradeEliteSelects();
+        }
+
+        const _baseSelectChain = selectChain;
+        selectChain = function(id, details, jumpToInspectMobile = false) {
+            _baseSelectChain(id, details, jumpToInspectMobile);
+            if (window.innerWidth > 768) switchDesktopTab('inspect');
+        };
+
+        let _lastIsMobile = null;
+        syncResponsiveLayout = function() {
+            const isMobile = window.innerWidth <= 768;
+            const leftSidebar = document.getElementById('leftSidebar');
+            const panelDeploy = document.getElementById('panelDeploy');
+            const panelSubnets = document.getElementById('panelSubnets');
+            const desktopDeployMount = document.getElementById('desktopDeployMount');
+            const rightCol = document.getElementById('rightCol');
+
+            if (terminalPanel.parentNode !== curtainLogMount) {
+                curtainLogMount.appendChild(terminalPanel);
+            }
+
+            if (isMobile) {
+                if (panelDeploy && leftSidebar && panelDeploy.parentNode !== leftSidebar) {
+                    leftSidebar.insertBefore(panelDeploy, panelSubnets);
+                }
+                if (rightCol) rightCol.classList.remove('mode-deploy');
+            } else {
+                if (panelDeploy && desktopDeployMount && panelDeploy.parentNode !== desktopDeployMount) {
+                    desktopDeployMount.appendChild(panelDeploy);
+                }
+            }
+
+            if (_lastIsMobile !== null && _lastIsMobile !== isMobile) {
+                closeCurtain();
+            }
+            _lastIsMobile = isMobile;
+            syncHudLabel();
+            if (window.upgradeEliteSelects) window.upgradeEliteSelects();
+        };
 
         // ═══ BOOT SEQUENCE ═══════════════════════════════════════
         window.addEventListener('DOMContentLoaded', () => {

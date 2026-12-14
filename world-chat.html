@@ -471,6 +471,123 @@
                 overflow-y: auto;
             }
         }
+        /* ═══ ELITE TACTICAL SELECTOR (VIOLET / LAVENDER EDITION) ═══ */
+        .elite-select-native { display: none !important; }
+        .elite-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--accent-main);
+            padding: 9px 11px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+        .elite-trigger:hover,
+        .elite-trigger.open {
+            border-color: var(--neon-violet);
+            box-shadow: 0 0 14px rgba(168, 85, 247, 0.24);
+            background: rgba(168, 85, 247, 0.06);
+        }
+        .elite-trigger-main { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+        .elite-trigger-dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: var(--neon-lavender);
+            box-shadow: 0 0 8px var(--neon-violet);
+            flex-shrink: 0;
+        }
+        .elite-trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .elite-trigger-tag {
+            font-size: 8.5px; font-weight: 800; padding: 1px 5px;
+            border: 1px solid var(--border-color); color: var(--neon-lavender);
+            text-transform: uppercase; letter-spacing: 0.5px; flex-shrink: 0;
+        }
+        .elite-chevron { font-size: 10px; color: var(--neon-lavender); transition: transform 0.22s ease; flex-shrink: 0; }
+        .elite-trigger.open .elite-chevron { transform: rotate(180deg); }
+
+        /* z-index > 10000 so it renders cleanly above #channelModal */
+        #eliteSelectBackdrop {
+            position: fixed; inset: 0; z-index: 10050;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+            opacity: 0; visibility: hidden; pointer-events: none;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+        }
+        #eliteSelectBackdrop.open { opacity: 1; visibility: visible; pointer-events: auto; }
+
+        #eliteSelectPanel {
+            position: fixed; z-index: 10060;
+            background: var(--curtain-bg);
+            border: 1px solid var(--border-color);
+            border-top: 2px solid var(--neon-violet);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.68), 0 0 22px rgba(168, 85, 247, 0.2);
+            backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+            opacity: 0; visibility: hidden; pointer-events: none;
+            transform: translateY(-6px);
+            transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s;
+            display: flex; flex-direction: column; max-height: 290px;
+        }
+        #eliteSelectPanel.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); }
+
+        .elite-sheet-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 14px; border-bottom: 1px solid var(--border-color);
+            background: rgba(168, 85, 247, 0.06); flex-shrink: 0;
+        }
+        .elite-sheet-title { font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--neon-lavender); }
+        .elite-sheet-close {
+            background: transparent; border: 1px solid var(--border-color); color: var(--accent-muted);
+            font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 800; padding: 2px 8px; cursor: pointer;
+        }
+        .elite-sheet-list {
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+            padding: 6px; display: flex; flex-direction: column; gap: 5px;
+        }
+        .elite-opt {
+            width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 10px 12px; background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color); color: var(--accent-main);
+            font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+            text-align: left; cursor: pointer; transition: all 0.16s ease;
+        }
+        body.light-mode .elite-opt { background: rgba(124, 58, 237, 0.03); }
+        .elite-opt:hover:not(:disabled) { border-color: var(--neon-violet); background: rgba(168, 85, 247, 0.1); }
+        .elite-opt.selected {
+            border-color: var(--neon-violet); border-left: 3px solid var(--neon-lavender);
+            background: rgba(168, 85, 247, 0.16);
+            box-shadow: inset 0 0 16px rgba(168, 85, 247, 0.1);
+        }
+        .elite-opt:disabled { opacity: 0.46; cursor: not-allowed; border-style: dashed; }
+        .elite-opt-badge {
+            font-size: 8.5px; font-weight: 800; padding: 2px 6px;
+            border: 1px solid var(--border-color); text-transform: uppercase; letter-spacing: 0.6px;
+            flex-shrink: 0; color: var(--accent-muted);
+        }
+        .elite-opt.selected .elite-opt-badge { border-color: var(--neon-violet); color: var(--neon-lavender); }
+
+        @media (max-width: 768px) {
+            #eliteSelectPanel {
+                left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
+                width: 100% !important; max-height: 70dvh;
+                border-left: none; border-right: none; border-bottom: none;
+                transform: translateY(100%);
+                padding-bottom: max(54px, env(safe-area-inset-bottom));
+            }
+            #eliteSelectPanel.open { transform: translateY(0); }
+            .elite-opt { padding: 13px 14px; font-size: 12px; }
+            .elite-sheet-head { position: relative; padding-top: 16px; }
+            .elite-sheet-head::before {
+                content: ''; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+                width: 36px; height: 3px; background: var(--border-color); border-radius: 2px;
+            }
+        }
     </style>
 </head>
 <body class="flex flex-col h-full overflow-hidden">
@@ -1320,12 +1437,13 @@
             defaultOpt.textContent = `${defaultHandle} (Custom/Auto)`;
             select.appendChild(defaultOpt);
 
-            (window.userAliases || []).forEach(a => {
+           (window.userAliases || []).forEach(a => {
                 const opt = document.createElement('option');
                 opt.value = a;
                 opt.textContent = `${a} (✓ FNS)`;
                 select.appendChild(opt);
             });
+            if (window.upgradeEliteSelects) window.upgradeEliteSelects();
         };
 
         // ═══ CHANNELS, PRIVATE ENCLAVES & DMs ════════════════════
@@ -1641,6 +1759,167 @@
             await loadUserAliasesAndFns(window.walletAddress);
             window.renderActiveChannel();
         };
+        // ═══ ELITE TACTICAL SELECTOR ENGINE (VIOLET / LAVENDER) ═══
+        (function initEliteSelectors() {
+            const parseLabel = (raw) => {
+                const text = String(raw || '').trim();
+                const m = text.match(/^(.+?)\s*\(([^)]+)\)$/);
+                return m ? { main: m[1].trim(), tag: m[2].trim() } : { main: text, tag: '' };
+            };
+
+            let backdrop = document.getElementById('eliteSelectBackdrop');
+            let panel    = document.getElementById('eliteSelectPanel');
+            if (!backdrop) {
+                backdrop = document.createElement('div');
+                backdrop.id = 'eliteSelectBackdrop';
+                document.body.appendChild(backdrop);
+            }
+            if (!panel) {
+                panel = document.createElement('div');
+                panel.id = 'eliteSelectPanel';
+                panel.innerHTML = `
+                    <div class="elite-sheet-head">
+                        <span class="elite-sheet-title" id="eliteSheetTitle">[ SELECT OPTION ]</span>
+                        <button type="button" class="elite-sheet-close" id="eliteSheetClose">✕</button>
+                    </div>
+                    <div class="elite-sheet-list" id="eliteSheetList" role="listbox"></div>
+                `;
+                document.body.appendChild(panel);
+            }
+
+            let activeSelect  = null;
+            let activeTrigger = null;
+
+            function closeEliteSelect() {
+                backdrop.classList.remove('open');
+                panel.classList.remove('open');
+                if (activeTrigger) {
+                    activeTrigger.classList.remove('open');
+                    activeTrigger.setAttribute('aria-expanded', 'false');
+                }
+                activeSelect = null;
+                activeTrigger = null;
+            }
+
+            backdrop.addEventListener('click', closeEliteSelect);
+            document.getElementById('eliteSheetClose').addEventListener('click', closeEliteSelect);
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEliteSelect(); });
+
+            function syncTrigger(sel, trig) {
+                const chosen = sel.options[sel.selectedIndex] || sel.options[0];
+                const { main, tag } = parseLabel(chosen ? chosen.textContent : 'Select...');
+                trig.innerHTML = `
+                    <span class="elite-trigger-main">
+                        <span class="elite-trigger-dot"></span>
+                        <span class="elite-trigger-text">${escHtml(main)}</span>
+                        ${tag ? `<span class="elite-trigger-tag">${escHtml(tag)}</span>` : ''}
+                    </span>
+                    <span class="elite-chevron">▾</span>
+                `;
+            }
+
+            function openEliteSelect(sel, trig, title) {
+                if (activeSelect === sel && panel.classList.contains('open')) {
+                    closeEliteSelect();
+                    return;
+                }
+                if (activeTrigger) {
+                    activeTrigger.classList.remove('open');
+                    activeTrigger.setAttribute('aria-expanded', 'false');
+                }
+                activeSelect = sel;
+                activeTrigger = trig;
+                trig.classList.add('open');
+                trig.setAttribute('aria-expanded', 'true');
+
+                document.getElementById('eliteSheetTitle').textContent = `[ ${title} ]`;
+                const listEl = document.getElementById('eliteSheetList');
+                listEl.innerHTML = '';
+
+                Array.from(sel.options).forEach((opt) => {
+                    const { main, tag } = parseLabel(opt.textContent);
+                    const isSelected = opt.value === sel.value;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.setAttribute('role', 'option');
+                    btn.setAttribute('aria-selected', String(isSelected));
+                    btn.className = 'elite-opt' + (isSelected ? ' selected' : '');
+                    btn.disabled = opt.disabled;
+
+                    const badgeText = opt.disabled
+                        ? (tag || 'LOCKED')
+                        : (isSelected ? 'ACTIVE ✓' : (tag || 'SELECT'));
+
+                    btn.innerHTML = `
+                        <span class="flex items-center gap-2.5 min-w-0">
+                            <span style="font-size:10px; color:${isSelected ? 'var(--neon-lavender)' : 'var(--accent-muted)'};">
+                                ${isSelected ? '●' : '○'}
+                            </span>
+                            <span class="truncate">${escHtml(main)}</span>
+                        </span>
+                        <span class="elite-opt-badge">${escHtml(badgeText)}</span>
+                    `;
+
+                    if (!opt.disabled) {
+                        btn.addEventListener('click', () => {
+                            sel.value = opt.value;
+                            sel.dispatchEvent(new Event('change', { bubbles: true }));
+                            syncTrigger(sel, trig);
+                            closeEliteSelect();
+                        });
+                    }
+                    listEl.appendChild(btn);
+                });
+
+                if (window.innerWidth > 768) {
+                    const r = trig.getBoundingClientRect();
+                    const spaceBelow = window.innerHeight - r.bottom;
+                    panel.style.width = Math.max(r.width, 230) + 'px';
+                    panel.style.left  = Math.min(r.left, window.innerWidth - Math.max(r.width, 230) - 12) + 'px';
+                    if (spaceBelow < 220 && r.top > 220) {
+                        panel.style.top = 'auto';
+                        panel.style.bottom = (window.innerHeight - r.top + 6) + 'px';
+                    } else {
+                        panel.style.bottom = 'auto';
+                        panel.style.top = (r.bottom + 6) + 'px';
+                    }
+                } else {
+                    panel.style.top = '';
+                    panel.style.left = '';
+                    panel.style.bottom = '';
+                    panel.style.width = '';
+                }
+
+                backdrop.classList.add('open');
+                panel.classList.add('open');
+            }
+
+            window.upgradeEliteSelects = function() {
+                document.querySelectorAll('select.input-dark').forEach((sel) => {
+                    if (sel.dataset.eliteInit) {
+                        if (sel._eliteTrigger) syncTrigger(sel, sel._eliteTrigger);
+                        return;
+                    }
+                    sel.dataset.eliteInit = '1';
+                    sel.classList.add('elite-select-native');
+
+                    const labelEl = sel.parentElement ? sel.parentElement.querySelector('label') : null;
+                    const title = labelEl ? labelEl.textContent.trim().toUpperCase() : 'SELECT OPTION';
+
+                    const trig = document.createElement('button');
+                    trig.type = 'button';
+                    trig.className = 'elite-trigger';
+                    trig.setAttribute('aria-haspopup', 'listbox');
+                    trig.setAttribute('aria-expanded', 'false');
+                    sel.insertAdjacentElement('afterend', trig);
+                    sel._eliteTrigger = trig;
+
+                    syncTrigger(sel, trig);
+                    trig.addEventListener('click', () => openEliteSelect(sel, trig, title));
+                    sel.addEventListener('change', () => syncTrigger(sel, trig));
+                });
+            };
+        })();
 
         // ═══ BOOT SEQUENCE ═══════════════════════════════════════
         syncResponsiveLayout();

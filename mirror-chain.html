@@ -711,20 +711,6 @@
         #desktopDeployMount { display: none; }
 
         @media (min-width: 769px) {
-            .omni-bg::after {
-                content: '';
-                position: fixed;
-                top: -110px;
-                left: 50%;
-                transform: translateX(-50%);
-                width: 740px;
-                height: 260px;
-                background: radial-gradient(ellipse, rgba(0, 229, 255, 0.085) 0%, transparent 70%);
-                pointer-events: none;
-            }
-            body.light-mode .omni-bg::after {
-                background: radial-gradient(ellipse, rgba(2, 132, 199, 0.06) 0%, transparent 70%);
-            }
             
             #mirrorHeader {
                 height: 54px !important;

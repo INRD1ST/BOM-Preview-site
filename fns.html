@@ -16,29 +16,41 @@
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Orbitron:wght@700;900&display=swap');
 
         :root {
-            --bg-dark: #050505;
-            --header-bg: #000000;
-            --border-color: #333333;
-            --accent-main: #ffffff;
-            --accent-muted: #888888;
-            --accent-green: #00e575;
+            --bg-dark: #06080b;
+            --header-bg: #0a0d12;
+            --panel-bg: rgba(13, 17, 23, 0.9);
+            --curtain-bg: rgba(9, 12, 17, 0.97);
+            --surface-inset: rgba(148, 163, 184, 0.055);
+            --input-bg: #05070a;
+            --terminal-bg: #030508;
+            --border-color: #293240;
+            --accent-main: #f1f5f9;
+            --accent-muted: #8494a7;
+            --neon-platinum: #e2e8f0;
+            --neon-silver: #94a3b8;
+            --neon-chrome: #ffffff;
+            --neon-red: #ff2e4c;
+            --accent-green: #10b981;
             --accent-amber: #f59e0b;
-            --accent-cyan: #38bdf8;
-            --panel-bg: rgba(10, 10, 12, 0.9);
-            --curtain-bg: rgba(7, 7, 10, 0.96);
         }
 
         body.light-mode {
-            --bg-dark: #f0f0f5;
-            --header-bg: #ffffff;
-            --border-color: #cccccc;
-            --accent-main: #000000;
-            --accent-muted: #666666;
+            --bg-dark: #e8edf3;
+            --header-bg: #f4f7fa;
+            --panel-bg: rgba(244, 247, 250, 0.93);
+            --curtain-bg: rgba(238, 243, 248, 0.98);
+            --surface-inset: rgba(15, 23, 42, 0.045);
+            --input-bg: #f8fafc;
+            --terminal-bg: #dfe6ef;
+            --border-color: #bcc8d6;
+            --accent-main: #0f172a;
+            --accent-muted: #526275;
+            --neon-platinum: #334155;
+            --neon-silver: #64748b;
+            --neon-chrome: #0f172a;
+            --neon-red: #dc2626;
             --accent-green: #059669;
-            --accent-amber: #d97706;
-            --accent-cyan: #0284c7;
-            --panel-bg: rgba(255, 255, 255, 0.94);
-            --curtain-bg: rgba(248, 250, 252, 0.97);
+            --accent-amber: #b45309;
         }
 
         body.light-mode #emptyRoutingWarning {
@@ -58,23 +70,24 @@
             font-family: 'JetBrains Mono', monospace;
             margin: 0;
             height: 100vh;
+            height: 100dvh;
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            transition: background-color 0.4s, color 0.4s;
+            transition: background-color 0.35s, color 0.35s;
         }
 
         .omni-bg {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            position: fixed; inset: 0; z-index: -1; pointer-events: none;
             background-image:
-                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+                linear-gradient(rgba(203, 213, 225, 0.038) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(203, 213, 225, 0.038) 1px, transparent 1px);
             background-size: 40px 40px;
         }
         body.light-mode .omni-bg {
             background-image:
-                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+                linear-gradient(rgba(51, 65, 85, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(51, 65, 85, 0.05) 1px, transparent 1px);
         }
 
         .orbitron { font-family: 'Orbitron', sans-serif; }
@@ -85,43 +98,52 @@
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             border-radius: 0px;
-            transition: background 0.4s, border-color 0.4s;
+            transition: background 0.35s, border-color 0.35s;
+        }
+
+        .surface-inset {
+            background: var(--surface-inset);
+            border: 1px solid var(--border-color);
+            transition: background 0.25s, border-color 0.25s;
+        }
+        .surface-inset:hover {
+            border-color: var(--neon-silver);
         }
 
         .input-dark {
-            background: var(--bg-dark);
+            background: var(--input-bg);
             border: 1px solid var(--border-color);
             color: var(--accent-main);
             border-radius: 0px;
-            padding: 12px;
+            padding: 11px 12px;
             width: 100%;
-            transition: 0.3s;
+            transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
             font-family: 'JetBrains Mono', monospace;
             font-size: 13px;
         }
         .input-dark:focus {
             outline: none;
-            border-color: var(--accent-main);
-            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+            border-color: var(--neon-platinum);
+            box-shadow: 0 0 14px rgba(226, 232, 240, 0.16);
         }
         body.light-mode .input-dark:focus {
-            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 0 12px rgba(51, 65, 85, 0.16);
         }
         .input-dark::placeholder {
             font-size: 11px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             color: var(--accent-muted);
-            opacity: 0.7;
+            opacity: 0.72;
         }
 
         .btn-primary {
             background: var(--accent-main);
             color: var(--bg-dark);
             font-weight: 800;
-            padding: 12px 24px;
+            padding: 11px 22px;
             border-radius: 0px;
-            transition: 0.3s;
+            transition: 0.22s;
             cursor: pointer;
             text-align: center;
             letter-spacing: 1px;
@@ -133,13 +155,17 @@
         .btn-primary:hover {
             background: transparent;
             color: var(--accent-main);
-            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 18px rgba(226, 232, 240, 0.22);
             transform: translateY(-1px);
         }
+        body.light-mode .btn-primary:hover {
+            box-shadow: 0 0 14px rgba(15, 23, 42, 0.16);
+        }
         .btn-primary:disabled {
-            opacity: 0.55;
+            opacity: 0.5;
             cursor: not-allowed;
             transform: none;
+            box-shadow: none;
         }
 
         .btn-secondary {
@@ -147,8 +173,8 @@
             color: var(--accent-main);
             border: 1px solid var(--border-color);
             font-weight: 800;
-            padding: 8px 16px;
-            transition: 0.3s;
+            padding: 7px 14px;
+            transition: 0.22s;
             cursor: pointer;
             text-align: center;
             letter-spacing: 1px;
@@ -159,6 +185,7 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            white-space: nowrap;
         }
         .btn-secondary:hover {
             background: var(--accent-main);
@@ -167,28 +194,97 @@
         }
 
         .terminal-box {
-            background: #000;
+            background: var(--terminal-bg);
             border: 1px solid var(--border-color);
             border-radius: 0px;
-            padding: 14px;
+            padding: 13px;
             font-size: 11px;
             color: var(--accent-muted);
             height: 170px;
             overflow-y: auto;
             line-height: 1.6;
         }
-        body.light-mode .terminal-box { background: #f5f5f7; color: #333; }
+        body.light-mode .terminal-box { color: #334155; }
 
-        .pulse-dot {
-            width: 7px; height: 7px;
-            background: var(--accent-green);
+        /* ═══ TITANIUM PLATINUM / FROST SILVER ORB & NEON RAIL ══ */
+        .neon-orb {
+            width: 8px; height: 8px;
+            background: var(--neon-platinum);
             border-radius: 50%;
             display: inline-block;
             flex-shrink: 0;
-            box-shadow: 0 0 8px var(--accent-green);
-            animation: pulse 2s infinite;
+            box-shadow: 0 0 9px var(--neon-platinum), 0 0 16px rgba(226, 232, 240, 0.6);
+            animation: orbPulse 2.2s ease-in-out infinite;
         }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.35; } 100% { opacity: 1; } }
+        body.light-mode .neon-orb {
+            box-shadow: 0 0 7px rgba(51, 65, 85, 0.45);
+        }
+        body.state-tx .neon-orb {
+            background: var(--neon-chrome);
+            box-shadow: 0 0 12px var(--neon-chrome), 0 0 22px rgba(255, 255, 255, 0.9);
+            animation: orbPulse 0.6s ease-in-out infinite;
+        }
+        body.light-mode.state-tx .neon-orb {
+            background: #0f172a;
+            box-shadow: 0 0 10px rgba(15, 23, 42, 0.65);
+        }
+        body.state-error .neon-orb {
+            background: var(--neon-red);
+            box-shadow: 0 0 10px var(--neon-red), 0 0 18px rgba(255, 46, 76, 0.75);
+            animation: orbPulse 0.85s ease-in-out infinite;
+        }
+        @keyframes orbPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.86); }
+        }
+
+        .neon-rail {
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            height: 2px;
+            background: rgba(203, 213, 225, 0.16);
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .neon-runner {
+            position: absolute;
+            top: 0; left: -45%;
+            width: 45%; height: 100%;
+            background: linear-gradient(90deg, transparent 0%, #94a3b8 32%, #ffffff 52%, #cbd5e1 72%, transparent 100%);
+            box-shadow: 0 0 12px rgba(226, 232, 240, 0.8), 0 0 22px rgba(148, 163, 184, 0.55);
+            animation: neonSweep 2.6s ease-in-out infinite;
+        }
+        body.light-mode .neon-rail {
+            background: rgba(51, 65, 85, 0.14);
+        }
+        body.light-mode .neon-runner {
+            background: linear-gradient(90deg, transparent 0%, #64748b 35%, #0f172a 52%, #64748b 72%, transparent 100%);
+            box-shadow: 0 0 8px rgba(51, 65, 85, 0.55);
+        }
+        body.state-tx .neon-rail { background: rgba(255, 255, 255, 0.28); }
+        body.state-tx .neon-runner {
+            background: linear-gradient(90deg, transparent 0%, #cbd5e1 25%, #ffffff 50%, #e2e8f0 75%, transparent 100%);
+            box-shadow: 0 0 14px #ffffff, 0 0 26px rgba(226, 232, 240, 0.95);
+            animation: neonSweep 0.85s linear infinite;
+        }
+        body.light-mode.state-tx .neon-rail { background: rgba(15, 23, 42, 0.22); }
+        body.light-mode.state-tx .neon-runner {
+            background: linear-gradient(90deg, transparent 0%, #475569 25%, #0f172a 50%, #475569 75%, transparent 100%);
+            box-shadow: 0 0 10px rgba(15, 23, 42, 0.65);
+            animation: neonSweep 0.85s linear infinite;
+        }
+        body.state-error .neon-rail,
+        body.light-mode.state-error .neon-rail { background: rgba(255, 46, 76, 0.24); }
+        body.state-error .neon-runner,
+        body.light-mode.state-error .neon-runner {
+            background: linear-gradient(90deg, transparent 0%, var(--neon-red) 40%, #ff9aae 55%, var(--neon-red) 75%, transparent 100%);
+            box-shadow: 0 0 12px var(--neon-red), 0 0 22px rgba(255, 46, 76, 0.85);
+            animation: neonSweep 1.2s linear infinite;
+        }
+        @keyframes neonSweep {
+            0%   { left: -45%; }
+            100% { left: 105%; }
+        }
 
         .tel-row {
             display: flex;
@@ -205,8 +301,12 @@
 
         .pill-routed {
             font-size: 9px; font-weight: 800; padding: 2px 6px;
-            color: var(--accent-green); border: 1px solid var(--accent-green);
+            color: var(--neon-platinum); border: 1px solid var(--neon-silver);
+            background: rgba(226, 232, 240, 0.08);
             letter-spacing: 0.5px; text-transform: uppercase;
+        }
+        body.light-mode .pill-routed {
+            background: rgba(51, 65, 85, 0.08);
         }
         .pill-unrouted {
             font-size: 9px; font-weight: 800; padding: 2px 6px;
@@ -230,40 +330,6 @@
             min-height: 0;
         }
 
-        /* ═══ NEON RUNNING LIGHT BAR ═══════════════════════════════ */
-        .neon-rail {
-            position: absolute;
-            left: 0; right: 0; bottom: 0;
-            height: 2px;
-            background: rgba(0, 229, 117, 0.16);
-            overflow: hidden;
-            pointer-events: none;
-        }
-        .neon-runner {
-            position: absolute;
-            top: 0; left: -45%;
-            width: 45%; height: 100%;
-            background: linear-gradient(90deg, transparent 0%, var(--accent-green) 45%, #a7ffcb 55%, var(--accent-green) 70%, transparent 100%);
-            box-shadow: 0 0 10px var(--accent-green), 0 0 18px rgba(0, 229, 117, 0.7);
-            animation: neonSweep 2.6s ease-in-out infinite;
-        }
-        body.light-mode .neon-runner {
-            background: linear-gradient(90deg, transparent 0%, #059669 45%, #34d399 55%, #059669 70%, transparent 100%);
-            box-shadow: 0 0 8px rgba(5, 150, 105, 0.8);
-        }
-        #curtainHandle.tx-active .neon-rail {
-            background: rgba(245, 158, 11, 0.22);
-        }
-        #curtainHandle.tx-active .neon-runner {
-            background: linear-gradient(90deg, transparent 0%, #f59e0b 40%, #fde047 55%, #f59e0b 75%, transparent 100%);
-            box-shadow: 0 0 12px #f59e0b, 0 0 22px rgba(245, 158, 11, 0.85);
-            animation: neonSweep 0.9s linear infinite;
-        }
-        @keyframes neonSweep {
-            0%   { left: -45%; }
-            100% { left: 105%; }
-        }
-
         /* ═══ MOBILE OVERHAUL (PULL-DOWN CURTAIN + 3 TABS) ═════════ */
         @media (max-width: 768px) {
             html, body {
@@ -279,7 +345,6 @@
                 padding-top: 134px !important; /* 52px header + 38px neon handle + 44px tab bar */
             }
 
-            /* 1-Row Slim Header */
             #fnsHeader {
                 position: fixed !important;
                 top: 0; left: 0; right: 0;
@@ -297,11 +362,11 @@
                 z-index: 70 !important;
             }
 
-            #desktopHeaderActions {
+            #desktopHeaderActions,
+            #headerNeonRail {
                 display: none !important;
             }
 
-            /* Dimmed Backdrop when Curtain is Open */
             #curtainBackdrop {
                 position: fixed;
                 inset: 0;
@@ -310,16 +375,11 @@
                 backdrop-filter: blur(4px);
                 -webkit-backdrop-filter: blur(4px);
             }
-            #curtainBackdrop.open {
-                display: block;
-            }
+            #curtainBackdrop.open { display: block; }
 
-            /* Top Pull-Down Curtain Wrapper (reuses #sysColumn with zero duplicate IDs) */
             #sysColumn {
                 position: fixed !important;
-                top: 52px;
-                left: 0;
-                right: 0;
+                top: 52px; left: 0; right: 0;
                 width: 100% !important;
                 z-index: 60;
                 gap: 0 !important;
@@ -338,15 +398,15 @@
                 padding: 0 14px;
                 gap: 12px;
                 pointer-events: none;
-                transition: max-height 0.36s cubic-bezier(0.19, 1, 0.22, 1), opacity 0.22s ease, padding 0.25s ease;
+                transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, padding 0.28s ease;
             }
 
             #sysColumn.curtain-open #curtainBody {
-                max-height: 68vh;
-                max-height: 68dvh;
+                max-height: min(64dvh, calc(100dvh - 190px));
                 overflow-y: auto;
                 -webkit-overflow-scrolling: touch;
                 overscroll-behavior: contain;
+                touch-action: pan-y;
                 opacity: 1;
                 padding: 14px;
                 border-bottom-color: var(--border-color);
@@ -359,15 +419,9 @@
                 gap: 10px;
             }
 
-            #sysColumn .glass-panel {
-                padding: 14px !important;
-            }
+            #sysColumn .glass-panel { padding: 14px !important; }
+            .terminal-box { height: 130px !important; }
 
-            .terminal-box {
-                height: 130px !important;
-            }
-
-            /* Neon Pull Handle Bar (bottom edge of curtain) */
             #curtainHandle {
                 display: flex;
                 align-items: center;
@@ -380,7 +434,7 @@
                 position: relative;
                 cursor: pointer;
                 user-select: none;
-                touch-action: none; /* Prevents native pull-to-refresh when dragging handle */
+                touch-action: none;
                 box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
             }
 
@@ -395,16 +449,13 @@
                 border-radius: 2px;
             }
 
-            /* Mobile 3-Tab Strip (Locked directly beneath neon handle) */
             #mobileTabBar {
                 display: grid !important;
                 grid-template-columns: repeat(3, minmax(0, 1fr));
                 background: var(--panel-bg);
                 border-bottom: 1px solid var(--border-color);
                 position: fixed !important;
-                top: 90px;
-                left: 0;
-                right: 0;
+                top: 90px; left: 0; right: 0;
                 width: 100%;
                 height: 44px;
                 z-index: 40;
@@ -432,37 +483,27 @@
                 text-overflow: ellipsis;
             }
             .m-tab-btn.active {
-                color: var(--accent-green);
-                border-bottom-color: var(--accent-green);
-                background: rgba(0, 229, 117, 0.06);
+                color: var(--neon-platinum);
+                border-bottom-color: var(--neon-platinum);
+                background: rgba(226, 232, 240, 0.08);
+            }
+            body.light-mode .m-tab-btn.active {
+                background: rgba(51, 65, 85, 0.08);
             }
 
-            /* Main Workspace */
             #workspace {
                 flex-direction: column !important;
                 padding: 14px !important;
-                padding-bottom: 110px !important; /* Clearance for Dashboard's bottom AIsa drawer */
+                padding-bottom: 110px !important;
                 gap: 16px !important;
                 overflow: visible !important;
                 height: auto !important;
             }
 
-            #leftPanelsCol {
-                overflow: visible !important;
-                padding-right: 0 !important;
-            }
-
-            .fns-tab-panel {
-                display: none;
-            }
-            .fns-tab-panel.mobile-active {
-                display: block;
-            }
-
-            #panelPortfolio #portfolioList {
-                max-height: none !important;
-            }
-
+            #leftPanelsCol { overflow: visible !important; padding-right: 0 !important; }
+            .fns-tab-panel { display: none; }
+            .fns-tab-panel.mobile-active { display: block; }
+            #panelPortfolio #portfolioList { max-height: none !important; }
             #btnMint, #btnUpdate, #btnTransfer { width: 100% !important; justify-content: center; }
 
             .input-dark { padding: 11px 12px !important; font-size: 13px !important; }
@@ -517,21 +558,27 @@
     <!-- Mobile Curtain Dim Backdrop -->
     <div id="curtainBackdrop" onclick="closeCurtain()"></div>
 
-    <!-- HEADER (1 Compact Row on Mobile, Full Bar on Desktop) -->
-    <header id="fnsHeader" class="border-b border-[var(--border-color)] shrink-0 glass-panel flex items-center justify-between px-4 md:px-8 h-16 z-20 relative">
+    <!-- HEADER (1 Compact Row on Mobile, Full Bar with Platinum Neon Rail on Desktop) -->
+    <header id="fnsHeader" class="border-b border-[var(--border-color)] shrink-0 glass-panel flex items-center justify-between px-4 md:px-8 h-16 z-20 relative" style="background: var(--header-bg);">
 
-        <div class="flex items-center gap-2 md:gap-4">
-            <h1 class="text-sm md:text-lg font-black orbitron tracking-widest text-[var(--accent-main)]">BOM FNS</h1>
-            <div class="text-[9px] md:text-[10px] text-[var(--accent-muted)] border border-[var(--border-color)] px-2 py-0.5 font-bold">[ CORE ]</div>
+        <div class="flex items-center gap-2.5 md:gap-3.5 min-w-0">
+            <span class="neon-orb"></span>
+            <h1 class="text-sm md:text-lg font-black orbitron tracking-widest text-[var(--accent-main)] truncate">BOM FNS</h1>
+            <div class="text-[9px] md:text-[10px] text-[var(--accent-muted)] border border-[var(--border-color)] px-2 py-0.5 font-bold shrink-0">[ CORE ]</div>
         </div>
 
-        <div class="flex items-center gap-2 md:gap-4">
-            <div id="desktopHeaderActions" class="flex items-center gap-3 mr-2">
-                <a href="mother-ai.html" class="btn-secondary text-[10px] px-2.5 py-1.5 font-bold">[ MOTHER AI ]</a>
+        <div class="flex items-center gap-2 md:gap-4 shrink-0">
+            <div id="desktopHeaderActions" class="flex items-center gap-3 mr-1">
+                <button onclick="navigateTo('mother-ai.html')" class="btn-secondary text-[10px] px-2.5 py-1.5 font-bold">[ MOTHER AI ]</button>
                 <button id="themeToggle" onclick="toggleTheme()" class="btn-secondary text-[10px] px-2.5 py-1.5 font-bold">[ LIGHT MODE ]</button>
             </div>
             <div id="walletStatus" class="text-[10px] md:text-xs text-[var(--accent-muted)] font-bold truncate max-w-[92px] md:max-w-none">DISCONNECTED</div>
             <button id="btnConnect" onclick="connectWallet()" class="btn-primary py-1.5 px-2.5 md:py-1.5 md:px-3 text-[9px] md:text-[11px]">CONNECT</button>
+        </div>
+
+        <!-- Desktop Titanium Platinum Neon Running Light -->
+        <div id="headerNeonRail" class="neon-rail">
+            <div class="neon-runner"></div>
         </div>
 
     </header>
@@ -553,16 +600,16 @@
             <div id="panelMint" class="glass-panel p-5 md:p-6 fns-tab-panel mobile-active">
                 <div class="flex justify-between items-center mb-5">
                     <h2 class="text-xs font-bold uppercase tracking-widest flex items-center gap-2">
-                        <span class="text-[var(--accent-muted)]">[ 01 ]</span> MINT NAMESPACE
+                        <span style="color: var(--neon-silver);">[ 01 ]</span> MINT NAMESPACE
                     </h2>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <div>
                         <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-2 block">Target String</label>
-                        <input type="text" id="mintName" class="input-dark" enterkeyhint="next" placeholder="e.g. logistics or have.a.nice.day" autocomplete="off" onkeydown="return event.key === 'Enter' || /^[a-zA-Z0-9.\-]$/.test(event.key) || event.ctrlKey || event.metaKey || event.key === 'Backspace' || event.key === 'Delete' || event.key.startsWith('Arrow')">
+                        <input type="text" id="mintName" class="input-dark" enterkeyhint="next" placeholder="e.g. logistics or have.a.nice.day" autocomplete="off" autocapitalize="none" spellcheck="false" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9.\-]/g, '')">
                     </div>
                     <div>
-                        <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-2 block">Spatial URI <span class="text-yellow-500 font-bold tracking-widest ml-1">(OPTIONAL)</span></label>
+                        <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-2 block">Spatial URI <span style="color: var(--accent-amber);" class="font-bold tracking-widest ml-1">(OPTIONAL)</span></label>
                         <input type="text" id="mintURI" class="input-dark" enterkeyhint="done" placeholder="https://... or ipfs://... (blank to reserve)" autocomplete="off">
                     </div>
                 </div>
@@ -573,24 +620,24 @@
             <div id="panelResolve" class="glass-panel p-5 md:p-6 fns-tab-panel">
                 <div class="flex justify-between items-center mb-5">
                     <h2 class="text-xs font-bold uppercase tracking-widest flex items-center gap-2">
-                        <span class="text-[var(--accent-muted)]">[ 02 ]</span> RESOLVE &amp; EDIT ROUTING
+                        <span style="color: var(--neon-silver);">[ 02 ]</span> RESOLVE &amp; EDIT ROUTING
                     </h2>
                 </div>
                 <div class="flex gap-2 md:gap-4 mb-4">
-                    <input type="search" id="resolveName" class="input-dark flex-1 min-w-0" enterkeyhint="search" placeholder="Query namespace..." autocomplete="off">
+                    <input type="search" id="resolveName" class="input-dark flex-1 min-w-0" enterkeyhint="search" placeholder="Query namespace..." autocomplete="off" autocapitalize="none" spellcheck="false">
                     <button onclick="executeResolve()" class="btn-primary shrink-0 md:w-32" id="btnResolve">QUERY</button>
                 </div>
 
-                <div id="resolveResult" class="hidden mt-4 p-4 border border-[var(--border-color)] bg-black/20">
-                    <div id="emptyRoutingWarning" class="hidden bg-yellow-500/10 border border-yellow-500/50 text-yellow-500 p-3 text-xs mb-4 uppercase tracking-widest font-bold">
+                <div id="resolveResult" class="hidden mt-4 p-4 surface-inset">
+                    <div id="emptyRoutingWarning" class="hidden bg-amber-500/10 border border-amber-500/50 text-amber-400 p-3 text-xs mb-4 uppercase tracking-widest font-bold">
                         ⚠️ ROUTING REQUIRED: This namespace is secured but currently unrouted.
                     </div>
 
                     <div class="text-[10px] text-[var(--accent-muted)] mb-1 uppercase font-bold tracking-widest">Owner Address:</div>
-                    <div class="text-xs text-[var(--accent-main)] mono mb-4 break-all" id="resOwner">0x...</div>
+                    <div class="text-xs text-[var(--accent-main)] mb-4 break-all" id="resOwner">0x...</div>
 
                     <div class="text-[10px] text-[var(--accent-muted)] mb-1 uppercase font-bold tracking-widest">Current Spatial URI:</div>
-                    <div class="text-xs text-[var(--accent-main)] mono mb-4 break-all" id="resURI">ipfs://...</div>
+                    <div class="text-xs text-[var(--accent-main)] mb-4 break-all" id="resURI">ipfs://...</div>
 
                     <div class="pt-4 border-t border-[var(--border-color)] mt-2">
                         <label class="text-[10px] text-[var(--accent-main)] font-bold uppercase mb-2 block">Update Spatial Routing</label>
@@ -600,7 +647,7 @@
                         </div>
                     </div>
                     <div class="pt-4 border-t border-[var(--border-color)] mt-4">
-                        <label class="text-[10px] text-amber-400 font-bold uppercase mb-2 block">Transfer Namespace Ownership</label>
+                        <label class="text-[10px] font-bold uppercase mb-2 block" style="color: var(--accent-amber);">Transfer Namespace Ownership</label>
                         <div class="flex flex-col sm:flex-row gap-2">
                             <input type="text" id="transferTo" class="input-dark flex-1 min-w-0" enterkeyhint="done" placeholder="Recipient 0x wallet address..." autocomplete="off">
                             <button onclick="executeTransfer()" class="btn-primary shrink-0" id="btnTransfer">TRANSFER</button>
@@ -614,32 +661,32 @@
             <div id="panelPortfolio" class="glass-panel p-5 md:p-6 fns-tab-panel">
                 <div class="flex justify-between items-center mb-4">
                     <h2 class="text-xs font-bold uppercase tracking-widest flex items-center gap-2">
-                        <span class="text-[var(--accent-muted)]">[ 03 ]</span> MY SOVEREIGN PORTFOLIO
+                        <span style="color: var(--neon-silver);">[ 03 ]</span> MY SOVEREIGN PORTFOLIO
                     </h2>
                     <button onclick="fetchPortfolio()" class="btn-secondary text-[9px] py-1 px-3">REFRESH</button>
                 </div>
                 <div class="text-[11px] text-[var(--accent-muted)] mb-3">Namespaces registered by connected wallet (tap ★ to set Primary ID):</div>
                 <div id="portfolioList" class="flex flex-col gap-2 max-h-40 overflow-y-auto pr-1">
-                    <div class="text-xs text-[var(--accent-muted)] italic mono">Connect wallet to load portfolio...</div>
+                    <div class="text-xs text-[var(--accent-muted)] italic">Connect wallet to load portfolio...</div>
                 </div>
             </div>
 
         </div>
 
         <!-- RIGHT ON DESKTOP / TOP PULL-DOWN CURTAIN ON MOBILE -->
-        <div id="sysColumn" class="w-96 flex flex-col gap-6 shrink-0">
+        <div id="sysColumn" class="w-96 flex flex-col gap-6 shrink-0 min-h-0">
 
             <div id="curtainBody">
                 <!-- Mobile-Only Quick Actions Inside Curtain -->
                 <div id="mobileCurtainActions">
-                    <a href="mother-ai.html" class="btn-secondary py-2.5 text-[10px]">[ MOTHER AI ]</a>
+                    <button onclick="navigateTo('mother-ai.html')" class="btn-secondary py-2.5 text-[10px]">[ MOTHER AI ]</button>
                     <button id="themeToggleMobile" onclick="toggleTheme()" class="btn-secondary py-2.5 text-[10px]">[ LIGHT MODE ]</button>
                 </div>
 
-                <!-- [ SYS ] TELEMETRY (Upgraded Live Sepolia Telemetry) -->
-                <div class="glass-panel p-6">
+                <!-- [ SYS ] TELEMETRY -->
+                <div class="glass-panel p-6 shrink-0">
                     <h2 class="text-xs font-bold uppercase tracking-widest flex items-center gap-2 mb-4">
-                        <span class="text-[var(--accent-muted)]">[ SYS ]</span> TELEMETRY
+                        <span style="color: var(--neon-silver);">[ SYS ]</span> TELEMETRY
                     </h2>
                     <div class="flex flex-col gap-2.5">
                         <div class="tel-row">
@@ -652,55 +699,55 @@
                         </div>
                         <div class="tel-row">
                             <span class="tel-label">BALANCE</span>
-                            <span class="tel-val mono" id="telBalance">—</span>
+                            <span class="tel-val" id="telBalance">—</span>
                         </div>
                         <div class="tel-row">
                             <span class="tel-label">SEPOLIA BLOCK</span>
-                            <span class="tel-val mono flex items-center gap-1.5 justify-end" id="telBlock">
-                                <span class="pulse-dot"></span> SYNCING...
+                            <span class="tel-val flex items-center gap-1.5 justify-end" id="telBlock">
+                                <span class="neon-orb"></span> SYNCING...
                             </span>
                         </div>
                         <div class="tel-row">
                             <span class="tel-label">OWNED / ROUTED</span>
-                            <span class="tel-val mono" id="telOwnedRouted">—</span>
+                            <span class="tel-val" id="telOwnedRouted">—</span>
                         </div>
                         <div class="tel-row">
                             <span class="tel-label">OVERMIND NODE</span>
-                            <span class="tel-val mono" data-overmind-status>CHECKING...</span>
+                            <span class="tel-val" data-overmind-status>CHECKING...</span>
                         </div>
                         <div class="tel-row">
                             <span class="tel-label">TARGET LAYER</span>
-                            <span class="tel-val mono" style="color: var(--accent-amber);">SEPOLIA TESTNET</span>
+                            <span class="tel-val" style="color: var(--accent-amber);">SEPOLIA TESTNET</span>
                         </div>
                         <div class="tel-row">
                             <span class="tel-label">ROUTING</span>
-                            <span class="tel-val mono">KECCAK-256</span>
+                            <span class="tel-val">KECCAK-256</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- [ LOG ] OUTPUT STREAM -->
-                <div class="glass-panel p-6 flex-1 flex flex-col">
-                    <h2 class="text-xs font-bold uppercase tracking-widest flex items-center gap-2 mb-4">
-                        <span class="text-[var(--accent-muted)]">[ LOG ]</span> OUTPUT STREAM
+                <div class="glass-panel p-6 flex-1 flex flex-col min-h-0">
+                    <h2 class="text-xs font-bold uppercase tracking-widest flex items-center gap-2 mb-4 shrink-0">
+                        <span style="color: var(--neon-silver);">[ LOG ]</span> OUTPUT STREAM
                     </h2>
-                    <div class="terminal-box flex-1" id="terminal">
+                    <div class="terminal-box flex-1 min-h-0" id="terminal">
                         <div>&gt; FNS Engine Initialized.</div>
                         <div>&gt; Sepolia Read-Only RPC Active. Connect wallet to mint or update.</div>
                     </div>
                 </div>
             </div>
 
-            <!-- MOBILE-ONLY PULL HANDLE BAR WITH NEON RUNNING LIGHT -->
+            <!-- MOBILE-ONLY PULL HANDLE BAR WITH TITANIUM PLATINUM NEON LIGHT -->
             <div id="curtainHandle" role="button" aria-expanded="false" aria-label="Toggle System Curtain">
                 <div class="curtain-grip-pill"></div>
                 <div class="flex items-center gap-2 min-w-0 flex-1 pt-0.5">
-                    <span class="pulse-dot" id="curtainStatusDot"></span>
+                    <span class="neon-orb" id="curtainStatusDot"></span>
                     <span id="curtainTickerText" class="text-[10px] truncate text-[var(--accent-muted)] font-bold">
                         FNS READY · SEPOLIA RPC ACTIVE
                     </span>
                 </div>
-                <span id="curtainToggleLabel" class="text-[9px] font-extrabold tracking-widest shrink-0 pt-0.5" style="color: var(--accent-green);">
+                <span id="curtainToggleLabel" class="text-[9px] font-extrabold tracking-widest shrink-0 pt-0.5" style="color: var(--neon-platinum);">
                     ▼ SYS / LOGS
                 </span>
                 <div class="neon-rail">
@@ -713,8 +760,8 @@
     </div>
 
     <script>
-        // ═══ INDEPENDENT PERSISTENT THEME ENGINE ═════════════════
-        let isLight = (localStorage.getItem('bom_theme_fns') || localStorage.getItem('bom_theme')) === 'light';
+        // ═══ INDEPENDENT PERSISTENT THEME ENGINE (bom_theme_fns) ═
+        let isLight = localStorage.getItem('bom_theme_fns') === 'light';
 
         function applyFnsTheme(light) {
             isLight = Boolean(light);
@@ -733,6 +780,16 @@
             localStorage.setItem('bom_theme_fns', isLight ? 'light' : 'dark');
         }
 
+        function navigateTo(url) {
+            try {
+                if (window.parent && window.parent !== window && typeof window.parent.launchApp === 'function') {
+                    window.parent.launchApp(url);
+                    return;
+                }
+            } catch {}
+            window.location.href = url;
+        }
+
         // ═══ MOBILE CURTAIN + SWIPE GESTURE ENGINE ═══════════════
         let curtainOpen = false;
         const sysColumn       = document.getElementById('sysColumn');
@@ -748,15 +805,9 @@
             curtainLabel.textContent = curtainOpen ? '▲ CLOSE' : '▼ SYS / LOGS';
         }
 
-        function toggleCurtain() {
-            setCurtainState(!curtainOpen);
-        }
+        function toggleCurtain() { setCurtainState(!curtainOpen); }
+        function closeCurtain()  { setCurtainState(false); }
 
-        function closeCurtain() {
-            setCurtainState(false);
-        }
-
-        // Tap + vertical swipe directly on the neon handle bar (avoids browser pull-to-refresh)
         (function initCurtainGestures() {
             let touchStartY = 0;
             let didSwipe = false;
@@ -785,9 +836,18 @@
             });
         })();
 
-        function setTxPulse(active) {
-            if (!curtainHandle) return;
-            curtainHandle.classList.toggle('tx-active', Boolean(active));
+        let neonResetTimer = null;
+        function setNeonState(mode) {
+            if (neonResetTimer) { clearTimeout(neonResetTimer); neonResetTimer = null; }
+            document.body.classList.remove('state-tx', 'state-error');
+            if (mode === 'tx') {
+                document.body.classList.add('state-tx');
+            } else if (mode === 'error') {
+                document.body.classList.add('state-error');
+                neonResetTimer = setTimeout(() => {
+                    document.body.classList.remove('state-error');
+                }, 4500);
+            }
         }
 
         // ═══ MOBILE 3-TAB CONTROLLER ═════════════════════════════
@@ -828,6 +888,7 @@
         window.writeContract      = null;
         window.web3Modal          = null;
         window.isActivatingWallet = false;
+        let resolveSeq            = 0;
 
         function escHtml(str) {
             return String(str ?? '')
@@ -850,20 +911,13 @@
             if (ticker) {
                 ticker.textContent = msg;
                 ticker.style.color = /error|failed|denied/i.test(msg)
-                    ? '#ef4444'
-                    : (/success|auth success|secured|updated/i.test(msg) ? 'var(--accent-green)' : 'var(--accent-main)');
+                    ? 'var(--neon-red)'
+                    : (/success|auth success|secured|updated|transferred/i.test(msg) ? 'var(--neon-platinum)' : 'var(--accent-main)');
             }
         }
 
         function openInSearch(domain) {
-            const target = 'search.html?q=' + encodeURIComponent(domain);
-            try {
-                if (window.parent && window.parent !== window && typeof window.parent.launchApp === 'function') {
-                    window.parent.launchApp(target);
-                    return;
-                }
-            } catch {}
-            window.location.href = target;
+            navigateTo('search.html?q=' + encodeURIComponent(domain));
         }
 
         // ═══ LIVE TELEMETRY HELPERS (BLOCK, BALANCE, PRIMARY ID) ═
@@ -882,7 +936,7 @@
             const saved = localStorage.getItem(getPrimaryKey(window.walletAddress));
             if (saved) {
                 el.textContent = saved.toUpperCase();
-                el.style.color = 'var(--accent-cyan)';
+                el.style.color = 'var(--neon-platinum)';
             } else {
                 el.textContent = 'UNSET';
                 el.style.color = 'var(--accent-muted)';
@@ -902,7 +956,7 @@
             if (!el || !window.publicProvider) return;
             try {
                 const blockNum = await window.publicProvider.getBlockNumber();
-                el.innerHTML = `<span class="pulse-dot"></span> #${Number(blockNum).toLocaleString()}`;
+                el.innerHTML = `<span class="neon-orb"></span> #${Number(blockNum).toLocaleString()}`;
                 el.style.color = 'var(--accent-main)';
             } catch {
                 el.textContent = 'RPC RETRY...';
@@ -994,15 +1048,17 @@
                 const telWallet = document.getElementById('telWallet');
                 if (telWallet) {
                     telWallet.textContent = 'CONNECTED';
-                    telWallet.style.color = 'var(--accent-green)';
+                    telWallet.style.color = 'var(--neon-platinum)';
                 }
 
+                setNeonState('ready');
                 updatePrimaryIdDisplay();
                 refreshWalletBalance();
                 logTerminal(`Auth Success: ${nextAddress.slice(0, 6)}...${nextAddress.slice(-4)}`);
                 fetchPortfolio();
             } catch (err) {
                 console.error("Setup Error:", err);
+                setNeonState('error');
                 logTerminal(`Wallet Error: ${err.shortMessage || err.message || err}`);
             } finally {
                 window.isActivatingWallet = false;
@@ -1038,7 +1094,7 @@
             const ownedEl = document.getElementById('telOwnedRouted');
             const tabBtn = document.getElementById('tabPortfolioBtn');
 
-            listEl.innerHTML = '<div class="text-xs text-[var(--accent-muted)] animate-pulse mono">Querying ledger for owned names...</div>';
+            listEl.innerHTML = '<div class="text-xs text-[var(--accent-muted)] animate-pulse">Querying ledger for owned names...</div>';
 
             try {
                 const domains = await window.readContract.getUserDomains(window.walletAddress);
@@ -1047,12 +1103,11 @@
                 if (tabBtn) tabBtn.textContent = `PORTFOLIO (${domains.length})`;
 
                 if (domains.length === 0) {
-                    listEl.innerHTML = '<div class="text-xs text-[var(--accent-muted)] mono">No namespaces registered yet.</div>';
+                    listEl.innerHTML = '<div class="text-xs text-[var(--accent-muted)]">No namespaces registered yet.</div>';
                     if (ownedEl) ownedEl.textContent = '0 / 0';
                     return;
                 }
 
-                // Resolve each owned domain in parallel to calculate exact Owned / Routed counts
                 const statuses = await Promise.all(
                     domains.map(async (d) => {
                         try {
@@ -1072,7 +1127,7 @@
                 statuses.forEach(({ domain, routed }) => {
                     const isPrimary = currentPrimary.toLowerCase() === domain.toLowerCase();
                     const row = document.createElement('div');
-                    row.className = 'flex justify-between items-center bg-black/30 border border-[var(--border-color)] p-2.5 text-xs mono gap-2';
+                    row.className = 'flex justify-between items-center surface-inset p-2.5 text-xs gap-2';
                     row.innerHTML = `
                         <div class="flex items-center gap-2 min-w-0">
                             <span class="text-[var(--accent-main)] font-bold truncate">${escHtml(domain)}</span>
@@ -1082,7 +1137,7 @@
                             <button data-domain="${escHtml(domain)}" onclick="setPrimaryId(this.dataset.domain)"
                                 title="${isPrimary ? 'Primary ID' : 'Pin as Primary ID'}"
                                 class="text-[11px] cursor-pointer bg-transparent border-none p-0"
-                                style="color: ${isPrimary ? 'var(--accent-cyan)' : 'var(--accent-muted)'};">${isPrimary ? '★' : '☆'}</button>
+                                style="color: ${isPrimary ? 'var(--neon-platinum)' : 'var(--accent-muted)'};">${isPrimary ? '★' : '☆'}</button>
                             <button data-domain="${escHtml(domain)}" onclick="openInSearch(this.dataset.domain)" class="text-[9px] text-[var(--accent-muted)] hover:text-[var(--accent-main)] underline uppercase cursor-pointer bg-transparent border-none">Search</button>
                             <button data-domain="${escHtml(domain)}" onclick="manageFromPortfolio(this.dataset.domain)" class="text-[9px] text-[var(--accent-muted)] hover:text-[var(--accent-main)] underline uppercase cursor-pointer bg-transparent border-none">Manage</button>
                         </div>
@@ -1090,7 +1145,7 @@
                     listEl.appendChild(row);
                 });
             } catch (err) {
-                listEl.innerHTML = '<div class="text-xs text-red-500 mono">Failed to load portfolio.</div>';
+                listEl.innerHTML = '<div class="text-xs text-red-500">Failed to load portfolio.</div>';
                 logTerminal(`Portfolio Error: ${err.shortMessage || err.message}`);
             }
         }
@@ -1102,7 +1157,7 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // ═══ CORE OPERATIONS (MINT / RESOLVE / UPDATE) ═══════════
+        // ═══ CORE OPERATIONS (MINT / RESOLVE / UPDATE / TRANSFER) ═
         async function executeMint() {
             if (!window.writeContract) return logTerminal("Connect wallet first.");
             const rawName = document.getElementById('mintName').value.trim().toLowerCase();
@@ -1118,21 +1173,22 @@
             }
 
             btn.disabled = true; btn.innerText = "MINTING...";
-            setTxPulse(true);
+            setNeonState('tx');
             logTerminal(`Hashing '${rawName}' via Keccak-256...`);
 
             try {
                 const tx = await window.writeContract.registerFNS(rawName, uri);
                 logTerminal(`TX Sent: ${tx.hash.substring(0, 14)}... Mining...`);
                 await tx.wait();
+                setNeonState('ready');
                 logTerminal(`SUCCESS: '${rawName}' secured on Sepolia.`);
                 document.getElementById('mintName').value = '';
                 document.getElementById('mintURI').value = '';
                 await Promise.all([fetchPortfolio(), refreshWalletBalance(), refreshBlockNumber()]);
             } catch (err) {
+                setNeonState('error');
                 logTerminal(`ERROR: ${err.reason || err.shortMessage || err.message || "Execution failed."}`);
             } finally {
-                setTxPulse(false);
                 btn.disabled = false; btn.innerText = "INITIATE REGISTRATION";
             }
         }
@@ -1144,9 +1200,11 @@
             if (!name) return;
             inputEl.blur();
 
+            const seq = ++resolveSeq;
             logTerminal(`Querying Sepolia for '${name}'...`);
             try {
                 const { owner, uri } = await resolveNameSafe(name);
+                if (seq !== resolveSeq) return;
                 const resBox = document.getElementById('resolveResult');
                 resBox.querySelectorAll('.overmind-meta').forEach(el => el.remove());
 
@@ -1160,15 +1218,15 @@
 
                     if (!uri) {
                         overmindResolve(name).then(data => {
-                            if (!data) return;
+                            if (!data || seq !== resolveSeq) return;
                             let extra = '';
                             if (data.businessName) extra += '<br><b>Business:</b> ' + escHtml(data.businessName);
                             if (data.category)     extra += ' &nbsp;|&nbsp; <b>Category:</b> ' + escHtml(data.category);
                             if (data.tags && data.tags.length) extra += '<br><b>Tags:</b> ' + escHtml(data.tags.join(', '));
                             if (extra) {
                                 const m = document.createElement('div');
-                                m.className = 'overmind-meta';
-                                m.style.cssText = 'margin-top:10px;font-size:11px;padding:8px;background:rgba(0,163,255,0.05);border:1px solid rgba(0,163,255,0.2);border-radius:4px;';
+                                m.className = 'overmind-meta surface-inset';
+                                m.style.cssText = 'margin-top:10px;font-size:11px;padding:8px;';
                                 m.innerHTML = '[ OVERMIND METADATA ]' + extra;
                                 resBox.appendChild(m);
                             }
@@ -1193,19 +1251,20 @@
 
             if (!uri) return;
             btn.disabled = true; btn.innerText = "UPDATING...";
-            setTxPulse(true);
+            setNeonState('tx');
 
             try {
                 const tx = await window.writeContract.updateSpatialURI(name, uri);
                 logTerminal(`Updating URI... TX: ${tx.hash.substring(0, 12)}...`);
                 await tx.wait();
+                setNeonState('ready');
                 logTerminal(`SUCCESS: Routing updated for '${name}'.`);
                 document.getElementById('updateURI').value = '';
                 await Promise.all([executeResolve(), fetchPortfolio(), refreshWalletBalance(), refreshBlockNumber()]);
             } catch (err) {
+                setNeonState('error');
                 logTerminal(`ERROR: ${err.reason || err.shortMessage || err.message || "Failed."}`);
             } finally {
-                setTxPulse(false);
                 btn.disabled = false; btn.innerText = "UPDATE";
             }
         }
@@ -1228,20 +1287,21 @@
             if (!confirm(`Transfer "${name.toUpperCase()}" permanently to ${newOwner}?`)) return;
 
             btn.disabled = true; btn.innerText = "TRANSFERRING...";
-            setTxPulse(true);
+            setNeonState('tx');
             logTerminal(`Transferring '${name}' to ${newOwner.slice(0, 6)}...${newOwner.slice(-4)}...`);
 
             try {
                 const tx = await window.writeContract.transferFNS(name, newOwner);
                 logTerminal(`TX Sent: ${tx.hash.substring(0, 12)}... Mining...`);
                 await tx.wait();
+                setNeonState('ready');
                 logTerminal(`SUCCESS: '${name}' transferred to ${newOwner.slice(0, 6)}...${newOwner.slice(-4)}.`);
                 document.getElementById('transferTo').value = '';
                 await Promise.all([executeResolve(), fetchPortfolio(), refreshWalletBalance(), refreshBlockNumber()]);
             } catch (err) {
+                setNeonState('error');
                 logTerminal(`ERROR: ${err.reason || err.shortMessage || err.message || "Transfer failed (check contract ABI)."}`);
             } finally {
-                setTxPulse(false);
                 btn.disabled = false; btn.innerText = "TRANSFER";
             }
         }
@@ -1251,14 +1311,13 @@
             const node = await initOvermind();
             if (node) {
                 logTerminal('[OVERMIND] Cloud Node Online & Synced');
-                if (statusEl) { statusEl.textContent = 'ONLINE'; statusEl.style.color = 'var(--accent-green)'; }
+                if (statusEl) { statusEl.textContent = 'ONLINE'; statusEl.style.color = 'var(--neon-platinum)'; }
             } else {
                 logTerminal('[OVERMIND] Ledger-Only Mode Active');
                 if (statusEl) { statusEl.textContent = 'OFFLINE'; statusEl.style.color = 'var(--accent-muted)'; }
             }
         }
 
-        // Enter-key support on Resolve box
         document.getElementById('resolveName').addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.keyCode === 13) {
                 e.preventDefault();
@@ -1333,7 +1392,7 @@
                 projectId,
                 themeMode: 'dark',
                 themeVariables: {
-                    '--w3m-accent': '#ffffff',
+                    '--w3m-accent': '#cbd5e1',
                     '--w3m-font-family': 'JetBrains Mono, monospace',
                     '--w3m-border-radius-master': '0px'
                 }
@@ -1368,6 +1427,8 @@
                     document.getElementById('telBalance').textContent = '—';
                     document.getElementById('telOwnedRouted').textContent = '—';
                     document.getElementById('tabPortfolioBtn').textContent = 'PORTFOLIO';
+                    document.getElementById('portfolioList').innerHTML =
+                        '<div class="text-xs text-[var(--accent-muted)] italic">Connect wallet to load portfolio...</div>';
                     updatePrimaryIdDisplay();
                     logTerminal('Wallet Disconnected.');
                 }

@@ -482,6 +482,117 @@
                 padding-bottom: 7px !important;
             }
         }
+        /* ═══ DESKTOP PRO COMMAND COCKPIT (≥769px — MOBILE UNTOUCHED) ═══ */
+        #desktopHeaderWallet { display: none; }
+
+        @media (min-width: 769px) {
+            #motherHeader {
+                height: 54px !important;
+                padding: 0 24px !important;
+            }
+            #desktopHeaderWallet { display: inline-flex; }
+
+            /* Full-Width Centered Reading Stage */
+            #chatSection {
+                width: 100%;
+                padding-bottom: 38px; /* Clears bottom Overmind HUD bar */
+            }
+            #chatHistory {
+                padding: 24px max(28px, calc(50% - 460px)) !important;
+            }
+            #quickChips {
+                padding: 9px max(28px, calc(50% - 460px)) !important;
+            }
+            #chatDock {
+                padding: 10px max(28px, calc(50% - 460px)) !important;
+                gap: 8px !important;
+            }
+            #chatInput {
+                height: 38px !important;
+                font-size: 12.5px !important;
+            }
+            #sendBtn {
+                height: 38px !important;
+                padding: 0 20px !important;
+            }
+            .ai-message { max-width: 82%; }
+            .user-message { max-width: 76%; }
+
+            /* Collapsible Bottom Overmind HUD (Reuses #sysColumn cleanly) */
+            #curtainBackdrop,
+            #mobileCurtainActions {
+                display: none !important;
+            }
+
+            #sysColumn {
+                position: fixed !important;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                width: 100% !important;
+                height: auto !important;
+                border-right: none !important;
+                background: transparent !important;
+                z-index: 60 !important;
+                display: flex !important;
+                flex-direction: column-reverse !important;
+            }
+
+            #curtainHandle {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+                height: 38px;
+                padding: 0 24px;
+                background: var(--header-bg);
+                border-top: 1px solid var(--border-color);
+                position: relative;
+                cursor: pointer;
+                user-select: none;
+                box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.38);
+            }
+            body.light-mode #curtainHandle {
+                box-shadow: 0 -6px 20px rgba(7, 26, 16, 0.08);
+            }
+            #curtainHandle .curtain-grip-pill { top: 5px; }
+            #curtainHandle .neon-rail { top: 0; bottom: auto; }
+
+            #curtainBody {
+                display: grid !important;
+                grid-template-columns: 220px 1fr 1fr 1.15fr;
+                gap: 14px;
+                align-items: start;
+                background: var(--curtain-bg);
+                backdrop-filter: blur(24px);
+                -webkit-backdrop-filter: blur(24px);
+                border-top: 1px solid transparent;
+                max-height: 0;
+                height: auto !important;
+                overflow: hidden;
+                opacity: 0;
+                padding: 0 24px;
+                pointer-events: none;
+                transition: max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, padding 0.26s ease;
+            }
+
+            #sysColumn.curtain-open #curtainBody {
+                max-height: 295px;
+                overflow-y: auto;
+                opacity: 1;
+                padding: 16px 24px 18px;
+                border-top-color: var(--border-color);
+                pointer-events: auto;
+            }
+
+            #curtainBody > div:not(#mobileCurtainActions) {
+                border: 1px solid var(--border-color) !important;
+                background: var(--panel-bg);
+                padding: 12px 14px !important;
+                margin: 0 !important;
+                height: 100%;
+            }
+        }
     </style>
 </head>
 <body tabindex="-1" class="flex flex-col h-full overflow-hidden select-none">
@@ -500,6 +611,7 @@
         <div class="flex items-center gap-2 shrink-0">
             <button onclick="window.clearChat()" class="btn-ctrl">[ CLEAR ]</button>
             <button id="desktopHeaderTheme" onclick="window.toggleTheme()" class="btn-ctrl">[ LIGHT MODE ]</button>
+            <button id="desktopHeaderWallet" onclick="window.connectWallet()" class="btn-ctrl">[ CONNECT ]</button>
         </div>
         <!-- Desktop Neon Running Light Rail -->
         <div id="headerNeonRail" class="neon-rail">
@@ -1200,6 +1312,44 @@
                 chatInput.focus();
             }
         }
+        // ═══ DESKTOP PRO COMMAND COCKPIT CONTROLLER ══════════════
+        function syncHudLabel() {
+            const isDesktop = window.innerWidth > 768;
+            curtainLabel.textContent = curtainOpen
+                ? (isDesktop ? '▼ MINIMIZE HUD' : '▲ CLOSE')
+                : (isDesktop ? '▲ OVERMIND & TELEMETRY' : '▼ SYS / DB');
+        }
+
+        const _baseSetCurtainState = setCurtainState;
+        setCurtainState = function(open) {
+            _baseSetCurtainState(open);
+            syncHudLabel();
+        };
+
+        const _baseProcessLogin = window.processLogin;
+        window.processLogin = async function(address) {
+            await _baseProcessLogin(address);
+            const hw = document.getElementById('desktopHeaderWallet');
+            if (hw) {
+                hw.textContent = walletBtn.textContent;
+                hw.style.borderColor = walletBtn.style.borderColor;
+                hw.style.color = walletBtn.style.color;
+            }
+        };
+
+        const _baseHandleDisconnect = window.handleDisconnect;
+        window.handleDisconnect = function() {
+            _baseHandleDisconnect();
+            const hw = document.getElementById('desktopHeaderWallet');
+            if (hw) {
+                hw.textContent = '[ CONNECT ]';
+                hw.style.borderColor = 'var(--border-color)';
+                hw.style.color = 'var(--text-main)';
+            }
+        };
+
+        window.addEventListener('resize', syncHudLabel);
+        syncHudLabel();
     </script>
 
     <!-- ═══ WALLETCONNECT ENGINE (OPTIONAL FOR GUEST MODE) ═══ -->

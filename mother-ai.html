@@ -295,22 +295,47 @@
             overflow-y: auto;
         }
 
+        /* Compact ENTER DIRECTIVE & EXECUTE bar on both desktop and mobile */
+        #chatDock {
+            padding: 8px 12px !important;
+            gap: 6px !important;
+            align-items: center;
+        }
+        #chatInput {
+            font-size: 12px !important;
+            padding: 7px 10px !important;
+            height: 34px !important;
+        }
+        #sendBtn {
+            height: 34px !important;
+            padding: 0 14px !important;
+            font-size: 10px !important;
+            letter-spacing: 0.8px !important;
+        }
+
         /* ═══ MOBILE TOP PULL-DOWN CURTAIN + CLEARANCE ══════════ */
         @media (max-width: 768px) {
             #motherHeader {
-                position: fixed !important;
-                top: 0; left: 0; right: 0;
-                height: 52px !important;
-                padding: 0 14px !important;
+                position: relative !important;
+                height: 48px !important;
+                padding: 0 12px !important;
                 z-index: 70 !important;
             }
             #desktopHeaderTheme { display: none !important; }
             #headerNeonRail { display: none !important; }
 
+            main {
+                flex: 1 1 auto !important;
+                min-height: 0 !important;
+                flex-direction: column !important;
+                position: relative !important;
+                overflow: hidden !important;
+            }
+
             #curtainBackdrop {
-                position: fixed;
+                position: absolute;
                 inset: 0;
-                z-index: 50;
+                z-index: 40;
                 background: rgba(0, 0, 0, 0.72);
                 backdrop-filter: blur(4px);
                 -webkit-backdrop-filter: blur(4px);
@@ -318,8 +343,8 @@
             #curtainBackdrop.open { display: block; }
 
             #sysColumn {
-                position: fixed !important;
-                top: 52px;
+                position: absolute !important;
+                top: 0;
                 left: 0;
                 right: 0;
                 width: 100% !important;
@@ -332,25 +357,26 @@
             }
 
             #curtainBody {
+                display: block !important;
                 background: var(--curtain-bg);
                 backdrop-filter: blur(22px);
                 -webkit-backdrop-filter: blur(22px);
                 border-bottom: 1px solid transparent;
                 max-height: 0;
-                height: auto;
+                height: auto !important;
                 overflow: hidden;
                 opacity: 0;
                 padding: 0 14px;
                 pointer-events: none;
-                transition: max-height 0.36s cubic-bezier(0.19, 1, 0.22, 1), opacity 0.22s ease, padding 0.25s ease;
+                transition: max-height 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, padding 0.3s ease;
             }
 
             #sysColumn.curtain-open #curtainBody {
-                max-height: 68vh;
-                max-height: 68dvh;
-                overflow-y: auto;
+                max-height: min(56dvh, calc(100dvh - 205px));
+                overflow-y: auto !important;
                 -webkit-overflow-scrolling: touch;
                 overscroll-behavior: contain;
+                touch-action: pan-y;
                 opacity: 1;
                 padding: 14px;
                 border-bottom-color: var(--border-color);
@@ -369,15 +395,15 @@
                 align-items: center;
                 justify-content: space-between;
                 gap: 10px;
-                height: 38px;
-                padding: 0 14px;
+                height: 36px;
+                padding: 0 12px;
                 background: var(--header-bg);
                 border-bottom: 1px solid var(--border-color);
                 position: relative;
                 cursor: pointer;
                 user-select: none;
                 touch-action: none;
-                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
             }
 
             .curtain-grip-pill {
@@ -391,35 +417,51 @@
                 border-radius: 2px;
             }
 
-            main {
-                margin-top: 90px !important; /* 52px header + 38px neon handle */
-                height: calc(100dvh - 90px) !important;
-                flex-direction: column !important;
+            #chatSection {
+                padding-top: 36px; /* Clears closed 36px neon handle */
             }
 
             #chatHistory {
-                padding: 12px !important;
-            }
-
-            #chatInput {
-                font-size: 14px !important;
                 padding: 10px 12px !important;
             }
 
-            #sendBtn {
-                padding: 0 14px !important;
+            #quickChips {
+                padding: 6px 10px !important;
+            }
+
+            #chatDock {
+                padding: 7px 10px !important;
+            }
+
+            #chatInput {
                 font-size: 11px !important;
+                padding: 6px 10px !important;
+                height: 32px !important;
+            }
+
+            #sendBtn {
+                padding: 0 12px !important;
+                height: 32px !important;
+                font-size: 10px !important;
             }
 
             .ai-message, .user-message {
                 max-width: 96%;
-                padding: 11px 12px;
-                font-size: 12px;
+                padding: 10px 12px;
+                font-size: 11.5px;
             }
 
-            /* Clearance for Dashboard's bottom closed 40px expandable AIsa bar */
+            /* Clearance for Dashboard's closed 40px bottom AIsa drawer */
             body.in-dashboard #chatDock {
-                padding-bottom: 50px !important;
+                padding-bottom: 46px !important;
+            }
+
+            /* Shrink bottom clearance while keyboard is open so content stays in view */
+            body.keyboard-open #quickChips {
+                display: none !important;
+            }
+            body.keyboard-open.in-dashboard #chatDock {
+                padding-bottom: 7px !important;
             }
         }
     </style>
@@ -427,8 +469,7 @@
 <body tabindex="-1" class="flex flex-col h-full overflow-hidden select-none">
 
     <div class="neural-grid"></div>
-    <div id="curtainBackdrop" onclick="closeCurtain()"></div>
-
+    
     <!-- HEADER -->
     <header id="motherHeader" class="h-[57px] flex justify-between items-center px-4 sm:px-6 border-b relative z-20 flex-shrink-0"
         style="border-color: var(--border-color); background: var(--header-bg);">
@@ -449,7 +490,8 @@
     </header>
 
     <!-- MAIN LOCKED VIEWPORT -->
-    <main class="flex-1 flex flex-row overflow-hidden min-h-0 w-full relative z-10">
+    <main class="flex-1 flex flex-row overflow-hidden min-h-0 w-full relative">
+        <div id="curtainBackdrop" onclick="closeCurtain()"></div>
 
         <!-- LEFT SIDEBAR ON DESKTOP / TOP PULL-DOWN CURTAIN ON MOBILE -->
         <aside id="sysColumn" class="w-80 flex-shrink-0 border-r h-full select-text"

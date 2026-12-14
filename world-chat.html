@@ -123,10 +123,7 @@
             color: var(--accent-main);
             box-shadow: 0 0 16px rgba(168, 85, 247, 0.25);
         }
-        .btn-primary:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
+        .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 
         .btn-secondary {
             background: transparent;
@@ -249,16 +246,8 @@
             background: var(--header-bg);
             flex-shrink: 0;
         }
-        #msgInput {
-            height: 34px;
-            padding: 6px 10px;
-            font-size: 12px;
-        }
-        #sendBtn {
-            height: 34px;
-            padding: 0 16px;
-            font-size: 10px;
-        }
+        #msgInput { height: 34px; padding: 6px 10px; font-size: 12px; }
+        #sendBtn { height: 34px; padding: 0 16px; font-size: 10px; }
 
         .custom-modal {
             display: none;
@@ -276,201 +265,6 @@
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: var(--border-color); }
 
-        /* Desktop defaults for mobile-only curtain elements */
-        #curtainBackdrop,
-        #mobileCurtain,
-        #mobileCurtainActions,
-        #btnAisaBriefMobile {
-            display: none;
-        }
-
-        /* ═══ MOBILE TOP PULL-DOWN CURTAIN (≤768px) ═════════════ */
-        @media (max-width: 768px) {
-            html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; width: 0 !important; }
-            html, body { scrollbar-width: none !important; -ms-overflow-style: none !important; }
-
-            #earthHeader {
-                position: fixed !important;
-                top: 0; left: 0; right: 0;
-                height: 52px !important;
-                min-height: 52px !important;
-                padding: 0 12px !important;
-                border-top: none !important;
-                border-left: none !important;
-                border-right: none !important;
-                z-index: 70 !important;
-            }
-            #desktopHeaderControls,
-            #headerNeonRail,
-            #desktopRoomHeader {
-                display: none !important;
-            }
-            #btnAisaBriefMobile {
-                display: inline-flex;
-            }
-
-            #curtainBackdrop {
-                position: fixed;
-                inset: 0;
-                z-index: 50;
-                background: rgba(0, 0, 0, 0.72);
-                backdrop-filter: blur(4px);
-                -webkit-backdrop-filter: blur(4px);
-            }
-            #curtainBackdrop.open { display: block; }
-
-            #mobileCurtain {
-                display: flex;
-                flex-direction: column;
-                position: fixed;
-                top: 52px; left: 0; right: 0;
-                width: 100%;
-                z-index: 60;
-            }
-
-            #curtainBody {
-                background: var(--curtain-bg);
-                backdrop-filter: blur(22px);
-                -webkit-backdrop-filter: blur(22px);
-                border-bottom: 1px solid transparent;
-                max-height: 0;
-                overflow: hidden;
-                opacity: 0;
-                padding: 0 12px;
-                pointer-events: none;
-                transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, padding 0.28s ease;
-            }
-            #mobileCurtain.curtain-open #curtainBody {
-                max-height: min(62dvh, calc(100dvh - 195px));
-                overflow-y: auto;
-                -webkit-overflow-scrolling: touch;
-                overscroll-behavior: contain;
-                touch-action: pan-y;
-                opacity: 1;
-                padding: 12px;
-                border-bottom-color: var(--border-color);
-                pointer-events: auto;
-            }
-
-            .curtain-tab-bar {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                border: 1px solid var(--border-color);
-                margin-bottom: 10px;
-                background: var(--bg-dark);
-            }
-            .curtain-tab-btn {
-                padding: 8px 6px;
-                font-family: 'JetBrains Mono', monospace;
-                font-size: 10px;
-                font-weight: 800;
-                letter-spacing: 0.7px;
-                text-transform: uppercase;
-                background: transparent;
-                color: var(--accent-muted);
-                border: none;
-                border-bottom: 2px solid transparent;
-                cursor: pointer;
-            }
-            .curtain-tab-btn.active {
-                color: var(--neon-lavender);
-                border-bottom-color: var(--neon-violet);
-                background: rgba(168, 85, 247, 0.12);
-            }
-
-            #mobileCurtainActions {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 8px;
-                margin-bottom: 10px;
-            }
-
-            /* Mounted panels inside curtain become full-width clean blocks */
-            #curtainMount #leftPanel,
-            #curtainMount #rightPanel {
-                display: none !important;
-                width: 100% !important;
-                max-width: 100% !important;
-                border: 1px solid var(--border-color);
-                padding: 0 !important;
-                height: auto !important;
-            }
-            #curtainMount #leftPanel.tab-visible,
-            #curtainMount #rightPanel.tab-visible {
-                display: flex !important;
-            }
-            #curtainMount #rightPanel.tab-visible {
-                padding: 14px !important;
-            }
-            #curtainMount #channelsList,
-            #curtainMount #dmList {
-                max-height: 200px !important;
-            }
-
-            #curtainHandle {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 10px;
-                height: 36px;
-                padding: 0 12px;
-                background: var(--header-bg);
-                border-bottom: 1px solid var(--border-color);
-                position: relative;
-                cursor: pointer;
-                user-select: none;
-                touch-action: none;
-                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
-            }
-            .curtain-grip-pill {
-                position: absolute;
-                top: 4px;
-                left: 50%;
-                transform: translateX(-50%);
-                width: 34px;
-                height: 3px;
-                background: var(--border-color);
-                border-radius: 2px;
-            }
-
-            #desktopMain {
-                margin-top: 88px !important; /* 52px header + 36px neon handle */
-                height: calc(100dvh - 88px) !important;
-                padding: 0 !important;
-                gap: 0 !important;
-            }
-
-            #centerPanel {
-                border: none !important;
-            }
-
-            #chatBox {
-                padding: 12px !important;
-            }
-
-            #broadcastDock {
-                padding: 7px 10px !important;
-            }
-            #msgInput {
-                height: 32px !important;
-                font-size: 11.5px !important;
-            }
-            #sendBtn {
-                height: 32px !important;
-                padding: 0 12px !important;
-                font-size: 10px !important;
-            }
-
-            /* Clearance for Dashboard's closed 40px bottom AIsa drawer */
-            body.in-dashboard #broadcastDock {
-                padding-bottom: 46px !important;
-            }
-
-            .custom-modal .glass-panel {
-                max-height: 88dvh;
-                overflow-y: auto;
-            }
-        }
         /* ═══ ELITE TACTICAL SELECTOR (VIOLET / LAVENDER EDITION) ═══ */
         .elite-select-native { display: none !important; }
         .elite-trigger {
@@ -493,8 +287,8 @@
         .elite-trigger:hover,
         .elite-trigger.open {
             border-color: var(--neon-violet);
-            box-shadow: 0 0 14px rgba(168, 85, 247, 0.24);
-            background: rgba(168, 85, 247, 0.06);
+            box-shadow: 0 0 14px rgba(168, 85, 247, 0.28);
+            background: rgba(168, 85, 247, 0.08);
         }
         .elite-trigger-main { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
         .elite-trigger-dot {
@@ -506,13 +300,12 @@
         .elite-trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .elite-trigger-tag {
             font-size: 8.5px; font-weight: 800; padding: 1px 5px;
-            border: 1px solid var(--border-color); color: var(--neon-lavender);
+            border: 1px solid var(--neon-violet); color: var(--neon-lavender);
             text-transform: uppercase; letter-spacing: 0.5px; flex-shrink: 0;
         }
         .elite-chevron { font-size: 10px; color: var(--neon-lavender); transition: transform 0.22s ease; flex-shrink: 0; }
         .elite-trigger.open .elite-chevron { transform: rotate(180deg); }
 
-        /* z-index > 10000 so it renders cleanly above #channelModal */
         #eliteSelectBackdrop {
             position: fixed; inset: 0; z-index: 10050;
             background: rgba(0, 0, 0, 0.72);
@@ -527,7 +320,7 @@
             background: var(--curtain-bg);
             border: 1px solid var(--border-color);
             border-top: 2px solid var(--neon-violet);
-            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.68), 0 0 22px rgba(168, 85, 247, 0.2);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72), 0 0 24px rgba(168, 85, 247, 0.28);
             backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
             opacity: 0; visibility: hidden; pointer-events: none;
             transform: translateY(-6px);
@@ -539,7 +332,7 @@
         .elite-sheet-head {
             display: flex; align-items: center; justify-content: space-between;
             padding: 10px 14px; border-bottom: 1px solid var(--border-color);
-            background: rgba(168, 85, 247, 0.06); flex-shrink: 0;
+            background: rgba(168, 85, 247, 0.09); flex-shrink: 0;
         }
         .elite-sheet-title { font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--neon-lavender); }
         .elite-sheet-close {
@@ -552,17 +345,17 @@
         }
         .elite-opt {
             width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-            padding: 10px 12px; background: rgba(255, 255, 255, 0.02);
+            padding: 10px 12px; background: rgba(168, 85, 247, 0.03);
             border: 1px solid var(--border-color); color: var(--accent-main);
             font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
             text-align: left; cursor: pointer; transition: all 0.16s ease;
         }
-        body.light-mode .elite-opt { background: rgba(124, 58, 237, 0.03); }
-        .elite-opt:hover:not(:disabled) { border-color: var(--neon-violet); background: rgba(168, 85, 247, 0.1); }
+        body.light-mode .elite-opt { background: rgba(124, 58, 237, 0.04); }
+        .elite-opt:hover:not(:disabled) { border-color: var(--neon-violet); background: rgba(168, 85, 247, 0.12); }
         .elite-opt.selected {
             border-color: var(--neon-violet); border-left: 3px solid var(--neon-lavender);
-            background: rgba(168, 85, 247, 0.16);
-            box-shadow: inset 0 0 16px rgba(168, 85, 247, 0.1);
+            background: rgba(168, 85, 247, 0.2);
+            box-shadow: inset 0 0 18px rgba(168, 85, 247, 0.14);
         }
         .elite-opt:disabled { opacity: 0.46; cursor: not-allowed; border-style: dashed; }
         .elite-opt-badge {
@@ -572,7 +365,125 @@
         }
         .elite-opt.selected .elite-opt-badge { border-color: var(--neon-violet); color: var(--neon-lavender); }
 
+        /* Desktop defaults for mobile-only curtain elements */
+        #curtainBackdrop,
+        #mobileCurtain,
+        #mobileCurtainActions,
+        #btnAisaBriefMobile { display: none; }
+
+        /* ═══ MOBILE TOP PULL-DOWN CURTAIN + BOTTOM SHEET (≤768px) ═ */
         @media (max-width: 768px) {
+            html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; width: 0 !important; }
+            html, body { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+
+            #earthHeader {
+                position: fixed !important;
+                top: 0; left: 0; right: 0;
+                height: 52px !important;
+                min-height: 52px !important;
+                padding: 0 12px !important;
+                border-top: none !important;
+                border-left: none !important;
+                border-right: none !important;
+                z-index: 70 !important;
+            }
+            #desktopHeaderControls,
+            #headerNeonRail,
+            #desktopRoomHeader { display: none !important; }
+            #btnAisaBriefMobile { display: inline-flex; }
+
+            #curtainBackdrop {
+                position: fixed; inset: 0; z-index: 50;
+                background: rgba(0, 0, 0, 0.72);
+                backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+            }
+            #curtainBackdrop.open { display: block; }
+
+            #mobileCurtain {
+                display: flex; flex-direction: column;
+                position: fixed; top: 52px; left: 0; right: 0;
+                width: 100%; z-index: 60;
+            }
+
+            #curtainBody {
+                background: var(--curtain-bg);
+                backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+                border-bottom: 1px solid transparent;
+                max-height: 0; overflow: hidden; opacity: 0; padding: 0 12px;
+                pointer-events: none;
+                transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, padding 0.28s ease;
+            }
+            #mobileCurtain.curtain-open #curtainBody {
+                max-height: min(62dvh, calc(100dvh - 195px));
+                overflow-y: auto; -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain; touch-action: pan-y;
+                opacity: 1; padding: 12px;
+                border-bottom-color: var(--border-color);
+                pointer-events: auto;
+            }
+
+            .curtain-tab-bar {
+                display: grid; grid-template-columns: 1fr 1fr;
+                border: 1px solid var(--border-color);
+                margin-bottom: 10px; background: var(--bg-dark);
+            }
+            .curtain-tab-btn {
+                padding: 8px 6px; font-family: 'JetBrains Mono', monospace;
+                font-size: 10px; font-weight: 800; letter-spacing: 0.7px;
+                text-transform: uppercase; background: transparent;
+                color: var(--accent-muted); border: none;
+                border-bottom: 2px solid transparent; cursor: pointer;
+            }
+            .curtain-tab-btn.active {
+                color: var(--neon-lavender);
+                border-bottom-color: var(--neon-violet);
+                background: rgba(168, 85, 247, 0.12);
+            }
+
+            #mobileCurtainActions {
+                display: grid; grid-template-columns: 1fr 1fr;
+                gap: 8px; margin-bottom: 10px;
+            }
+
+            #curtainMount #leftPanel,
+            #curtainMount #rightPanel {
+                display: none !important;
+                width: 100% !important; max-width: 100% !important;
+                border: 1px solid var(--border-color); padding: 0 !important; height: auto !important;
+            }
+            #curtainMount #leftPanel.tab-visible,
+            #curtainMount #rightPanel.tab-visible { display: flex !important; }
+            #curtainMount #rightPanel.tab-visible { padding: 14px !important; }
+            #curtainMount #channelsList,
+            #curtainMount #dmList { max-height: 200px !important; }
+
+            #curtainHandle {
+                display: flex; align-items: center; justify-content: space-between; gap: 10px;
+                height: 36px; padding: 0 12px;
+                background: var(--header-bg); border-bottom: 1px solid var(--border-color);
+                position: relative; cursor: pointer; user-select: none; touch-action: none;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+            }
+            .curtain-grip-pill {
+                position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+                width: 34px; height: 3px; background: var(--border-color); border-radius: 2px;
+            }
+
+            #desktopMain {
+                margin-top: 88px !important;
+                height: calc(100dvh - 88px) !important;
+                padding: 0 !important; gap: 0 !important;
+            }
+            #centerPanel { border: none !important; }
+            #chatBox { padding: 12px !important; }
+            #broadcastDock { padding: 7px 10px !important; }
+            #msgInput { height: 32px !important; font-size: 11.5px !important; }
+            #sendBtn { height: 32px !important; padding: 0 12px !important; font-size: 10px !important; }
+
+            body.in-dashboard #broadcastDock { padding-bottom: 46px !important; }
+            .custom-modal .glass-panel { max-height: 88dvh; overflow-y: auto; }
+
+            /* Slide-up Bottom Sheet on Mobile */
             #eliteSelectPanel {
                 left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
                 width: 100% !important; max-height: 70dvh;
@@ -585,7 +496,7 @@
             .elite-sheet-head { position: relative; padding-top: 16px; }
             .elite-sheet-head::before {
                 content: ''; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
-                width: 36px; height: 3px; background: var(--border-color); border-radius: 2px;
+                width: 36px; height: 3px; background: var(--neon-violet); border-radius: 2px; opacity: 0.65;
             }
         }
     </style>
@@ -685,10 +596,8 @@
             <div class="text-[9px] text-[var(--accent-muted)] border border-[var(--border-color)] px-2 py-0.5 font-bold hidden sm:block">[ SUPABASE RELAY ]</div>
         </div>
 
-        <!-- Mobile-only AIsa Brief button in header -->
         <button id="btnAisaBriefMobile" onclick="requestAisaBrief()" class="btn-secondary text-[9px] px-2.5 py-1">[ AISA BRIEF ]</button>
 
-        <!-- Desktop header controls -->
         <div id="desktopHeaderControls" class="flex items-center gap-3 shrink-0">
             <button onclick="navigateTo('fns.html')" class="btn-secondary">[ FNS TERMINAL ]</button>
             <button id="themeToggle" onclick="toggleTheme()" class="btn-secondary">[ LIGHT MODE ]</button>
@@ -699,7 +608,6 @@
             </div>
         </div>
 
-        <!-- Desktop Violet/Lavender Neon Running Light -->
         <div id="headerNeonRail" class="neon-rail">
             <div class="neon-runner"></div>
         </div>
@@ -718,11 +626,9 @@
                 <button id="cTabIdentity" class="curtain-tab-btn" onclick="switchCurtainTab('identity')">IDENTITY &amp; SYS</button>
             </div>
 
-            <!-- #leftPanel and #rightPanel mount cleanly here on mobile (zero duplicate IDs) -->
             <div id="curtainMount"></div>
         </div>
 
-        <!-- VIOLET / LAVENDER NEON PULL HANDLE BAR -->
         <div id="curtainHandle" role="button" aria-expanded="false" aria-label="Toggle Earth Chat Curtain">
             <div class="curtain-grip-pill"></div>
             <div class="flex items-center gap-2 min-w-0 flex-1 pt-0.5">
@@ -844,10 +750,8 @@
     </main>
 
     <script>
-        // ═══ SUPABASE PUBLIC CONFIG (PASTE YOUR 2 PUBLIC VALUES) ═
-        // 1. Project Settings -> Data API -> API URL
+        // ═══ SUPABASE PUBLIC CONFIG ══════════════════════════════
         const SUPABASE_URL = "https://ofvppvlnmmfrmurpmbca.supabase.co";
-        // 2. Project Settings -> API Keys -> Publishable key (sb_publishable_...) or legacy anon key
         const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_EzlrxTggr2fxCL3Aa-EjKQ_CcQWGnRG";
 
         // ═══ PROTOCOL CONSTANTS ══════════════════════════════════
@@ -856,7 +760,6 @@
         const FNS_CONTRACT = "0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff";
         const FNS_ABI      = ["function getUserDomains(address user) public view returns (string[] memory)"];
 
-        // Detect Dashboard iframe for mobile bottom clearance
         let isInDashboard = false;
         try { isInDashboard = (window.self !== window.top); } catch { isInDashboard = true; }
         if (isInDashboard) document.body.classList.add('in-dashboard');
@@ -889,7 +792,7 @@
         }
 
         // ═══ VIOLET / LAVENDER NEON STATE CONTROLLER ═════════════
-        let relayState = 'connecting'; // 'online' | 'offline' | 'connecting'
+        let relayState = 'connecting';
         let isBriefing = false;
 
         function syncNeonState() {
@@ -985,8 +888,8 @@
         window.currentChannelId = localStorage.getItem('bom_active_channel_id') || 'global';
         window.currentChannelName = localStorage.getItem('bom_active_channel_name') || '# GLOBAL COMM-LINK';
         window.allCloudChannels = [];
-        window.activeRoomMessages = []; // messages for current room only
-        window.activeDMs = new Map();   // thread_key -> display label
+        window.activeRoomMessages = [];
+        window.activeDMs = new Map();
         window.joinedPrivateNetworks = JSON.parse(localStorage.getItem('bom_private_networks') || '[]');
         window.unreadChannels = new Set();
 
@@ -1041,7 +944,7 @@
             }
         };
 
-        // ═══ SUPABASE ENGINE (CHANNELS + MESSAGES + DMs + ALIAS) ═
+        // ═══ SUPABASE ENGINE ═════════════════════════════════════
         function initSupabaseClient() {
             if (!window.supabase || !SUPABASE_URL.startsWith('http') || SUPABASE_PUBLISHABLE_KEY.startsWith('PASTE_')) {
                 relayState = 'offline';
@@ -1049,7 +952,7 @@
                 document.getElementById('chatBox').innerHTML =
                     `<div class="glass-panel p-4 text-xs" style="border-left: 2px solid var(--neon-red);">
                         <div class="font-bold mb-1" style="color: var(--neon-red);">[ SUPABASE CONFIG REQUIRED ]</div>
-                        <div style="color: var(--accent-muted);">Paste your <b>SUPABASE_URL</b> and <b>SUPABASE_PUBLISHABLE_KEY</b> at the top of <code>world-chat.html</code> to activate live Realtime chat, Private Enclaves, and Direct Messages.</div>
+                        <div style="color: var(--accent-muted);">Paste your <b>SUPABASE_URL</b> and <b>SUPABASE_PUBLISHABLE_KEY</b> at the top of <code>world-chat.html</code>.</div>
                     </div>`;
                 return false;
             }
@@ -1084,14 +987,14 @@
                     .from('bom_direct_messages')
                     .select('*')
                     .eq('thread_key', chId)
-                    .order('created_at', { ascending: true })
+                    .order('created_at', { ascending: false })
                     .limit(150);
 
                 if (error) {
                     cb.innerHTML = `<div class="text-red-400">Failed to load DM thread: ${escHtml(error.message)}</div>`;
                     return;
                 }
-                window.activeRoomMessages = (data || []).map(row => ({
+                window.activeRoomMessages = (data || []).reverse().map(row => ({
                     id: 'dm_' + row.id,
                     channel_id: row.thread_key,
                     sender_raw_address: row.sender_wallet,
@@ -1106,14 +1009,14 @@
                     .from('world_chat_messages')
                     .select('*')
                     .eq('channel_id', chId)
-                    .order('created_at', { ascending: true })
+                    .order('created_at', { ascending: false })
                     .limit(150);
 
                 if (error) {
                     cb.innerHTML = `<div class="text-red-400">Failed to load messages: ${escHtml(error.message)}</div>`;
                     return;
                 }
-                window.activeRoomMessages = data || [];
+                window.activeRoomMessages = (data || []).reverse();
             }
 
             updateNodeCounter();
@@ -1122,7 +1025,6 @@
 
         async function loadMyDirectLinks() {
             if (!sb || !window.walletAddress) return;
-            const myId = window.walletAddress.toLowerCase();
             const myIdentifiers = getMyIdentifiers();
 
             const { data, error } = await sb
@@ -1238,11 +1140,8 @@
                     }
                 })
                 .subscribe((status) => {
-                    if (status === 'SUBSCRIBED') {
-                        relayState = 'online';
-                    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-                        relayState = 'offline';
-                    }
+                    if (status === 'SUBSCRIBED') relayState = 'online';
+                    else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') relayState = 'offline';
                     syncNeonState();
                 });
         }
@@ -1305,7 +1204,7 @@
             }
         };
 
-        // ═══ AISA BRIEF (PUBLIC ROOM SUMMARY) ════════════════════
+        // ═══ AISA BRIEF ══════════════════════════════════════════
         async function requestAisaBrief() {
             if (!isCurrentChannelPublic()) return;
 
@@ -1383,6 +1282,7 @@
         // ═══ MODALS & IDENTITY CONTROLS ══════════════════════════
         function openChannelModal() {
             closeCurtain();
+            if (window.upgradeEliteSelects) window.upgradeEliteSelects();
             document.getElementById('channelModal').style.display = 'flex';
         }
         function openDmModal() {
@@ -1437,7 +1337,7 @@
             defaultOpt.textContent = `${defaultHandle} (Custom/Auto)`;
             select.appendChild(defaultOpt);
 
-           (window.userAliases || []).forEach(a => {
+            (window.userAliases || []).forEach(a => {
                 const opt = document.createElement('option');
                 opt.value = a;
                 opt.textContent = `${a} (✓ FNS)`;
@@ -1759,6 +1659,7 @@
             await loadUserAliasesAndFns(window.walletAddress);
             window.renderActiveChannel();
         };
+
         // ═══ ELITE TACTICAL SELECTOR ENGINE (VIOLET / LAVENDER) ═══
         (function initEliteSelectors() {
             const parseLabel = (raw) => {
@@ -1902,6 +1803,7 @@
                     }
                     sel.dataset.eliteInit = '1';
                     sel.classList.add('elite-select-native');
+                    sel.style.setProperty('display', 'none', 'important');
 
                     const labelEl = sel.parentElement ? sel.parentElement.querySelector('label') : null;
                     const title = labelEl ? labelEl.textContent.trim().toUpperCase() : 'SELECT OPTION';
@@ -1922,16 +1824,25 @@
         })();
 
         // ═══ BOOT SEQUENCE ═══════════════════════════════════════
-        syncResponsiveLayout();
-        document.getElementById('chatHeaderTitle').textContent = window.currentChannelName;
-        document.getElementById('curtainRoomLabel').textContent = window.currentChannelName;
-        window.updateAisaBriefVisibility();
+        function bootEarthChat() {
+            syncResponsiveLayout();
+            window.upgradeEliteSelects();
+            document.getElementById('chatHeaderTitle').textContent = window.currentChannelName;
+            document.getElementById('curtainRoomLabel').textContent = window.currentChannelName;
+            window.updateAisaBriefVisibility();
 
-        if (initSupabaseClient()) {
-            loadChannelsFromSupabase().then(() => {
-                loadMessagesForCurrentChannel();
-                subscribeToRealtime();
-            });
+            if (initSupabaseClient()) {
+                loadChannelsFromSupabase().then(() => {
+                    loadMessagesForCurrentChannel();
+                    subscribeToRealtime();
+                });
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', bootEarthChat);
+        } else {
+            bootEarthChat();
         }
     </script>
 

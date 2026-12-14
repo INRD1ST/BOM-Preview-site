@@ -2,19 +2,52 @@
 <html lang="en" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>BOM OS // MOTHER AI × AISA</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.11.1/dist/ethers.umd.min.js"></script>
+    <script>
+        if (typeof ethers === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"><\/script>');
+        }
+    </script>
     <link rel="icon" type="image/png" href="icon.png">
     <style>
-        /* ═══ BRUTALIST BASE ════════════════════════════════════ */
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Orbitron:wght@700;900&display=swap');
+
         :root {
-            --bg-dark: #000000;
-            --text-dark: #ffffff;
-            --border-dark: #333333;
-            --accent-muted: #888888;
+            --bg-dark: #040406;
+            --header-bg: #08080b;
+            --panel-bg: #07070a;
+            --curtain-bg: rgba(7, 7, 11, 0.97);
+            --text-main: #f5f5f7;
+            --border-color: #2b2b32;
+            --accent-muted: #8a8a96;
+            --neon-green: #00e575;
+            --neon-red: #ff2e4c;
+            --neon-cyan: #38bdf8;
+            --neon-amber: #f59e0b;
         }
+
+        body.light-mode {
+            --bg-dark: #f0f2f5;
+            --header-bg: #ffffff;
+            --panel-bg: #ffffff;
+            --curtain-bg: rgba(248, 250, 252, 0.98);
+            --text-main: #09090b;
+            --border-color: #d1d5db;
+            --accent-muted: #64748b;
+            --neon-green: #059669;
+            --neon-red: #dc2626;
+            --neon-cyan: #0284c7;
+            --neon-amber: #d97706;
+        }
+
+        * { box-sizing: border-box; }
+        .hidden { display: none !important; }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); }
 
         html, body {
             height: 100%;
@@ -23,156 +56,563 @@
             padding: 0;
             overflow: hidden;
             background-color: var(--bg-dark);
-            color: var(--text-dark);
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            transition: background-color 0.3s, color 0.3s;
+            outline: none;
         }
 
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #333; }
+        .orbitron { font-family: 'Orbitron', sans-serif; }
+
+        /* Subtle neural grid background */
+        .neural-grid {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(0, 229, 117, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 117, 0.025) 1px, transparent 1px);
+            background-size: 38px 38px;
+        }
+        body.light-mode .neural-grid {
+            background-image:
+                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+        }
 
         button:active {
-            transform: scale(0.97) !important;
-            opacity: 0.8;
+            transform: scale(0.97);
+            opacity: 0.85;
         }
 
-        /* ═══ LIGHT MODE OVERRIDES ══════════════════════════════ */
-        body.light-mode { background-color: #f0f2f5; color: #000000; }
-        body.light-mode .border-custom { border-color: #d1d5db !important; }
-        body.light-mode .bg-custom-panel { background-color: #ffffff !important; }
-        body.light-mode .text-muted { color: #6b7280 !important; }
-        body.light-mode .ai-message { border-color: #000000; }
-        body.light-mode .user-message { background-color: #000000; color: #ffffff; }
-        body.light-mode .sys-message { color: #000000; }
-        body.light-mode .hover-invert:hover { background-color: #000000 !important; color: #ffffff !important; }
-        body.light-mode .owner-text { color: #000000 !important; }
-        body.light-mode #statMinted,
-        body.light-mode #statRouted,
-        body.light-mode #statMirror {
-            color: #000000 !important;
+        .btn-ctrl {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-main);
+            padding: 6px 10px;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .btn-ctrl:hover {
+            background: var(--text-main);
+            color: var(--bg-dark);
+            border-color: var(--text-main);
         }
 
-        /* ═══ CHAT BUBBLES ══════════════════════════════════════ */
-        .ai-message { border: 1px solid #333; padding: 14px; margin-bottom: 12px; width: 90%; white-space: pre-wrap; word-break: break-word; }
-        .user-message { background-color: #ffffff; color: #000000; padding: 14px; margin-bottom: 12px; width: 90%; margin-left: auto; white-space: pre-wrap; word-break: break-word; }
-        .sys-message { padding: 8px 14px; margin-bottom: 12px; color: var(--accent-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
-        .blink { animation: blinker 1s linear infinite; }
-        @keyframes blinker { 50% { opacity: 0.3; } }
+        /* ═══ NEURAL ORB + 3-STATE NEON RUNNING LIGHT ═══════════ */
+        .neural-orb {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+            background: var(--neon-amber);
+            box-shadow: 0 0 10px var(--neon-amber);
+            animation: orbPulse 2s ease-in-out infinite;
+        }
+        .state-online .neural-orb {
+            background: var(--neon-green);
+            box-shadow: 0 0 10px var(--neon-green), 0 0 18px rgba(0, 229, 117, 0.55);
+        }
+        .state-offline .neural-orb {
+            background: var(--neon-red);
+            box-shadow: 0 0 10px var(--neon-red), 0 0 18px rgba(255, 46, 76, 0.6);
+            animation: orbPulse 0.9s ease-in-out infinite;
+        }
+        .state-thinking .neural-orb {
+            background: var(--neon-cyan);
+            box-shadow: 0 0 12px var(--neon-cyan), 0 0 20px rgba(56, 189, 248, 0.65);
+            animation: orbPulse 0.7s ease-in-out infinite;
+        }
+        @keyframes orbPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+        }
 
-        /* ═══ MOTHER AI MOBILE OVERHAUL ═════════════════════════ */
+        .neon-rail {
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            height: 2px;
+            background: rgba(245, 158, 11, 0.2);
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .neon-runner {
+            position: absolute;
+            top: 0; left: -45%;
+            width: 45%; height: 100%;
+            background: linear-gradient(90deg, transparent 0%, var(--neon-amber) 45%, #fde68a 55%, var(--neon-amber) 70%, transparent 100%);
+            box-shadow: 0 0 10px var(--neon-amber);
+            animation: neonSweep 2.4s ease-in-out infinite;
+        }
+
+        /* ONLINE = NEON GREEN */
+        .state-online .neon-rail { background: rgba(0, 229, 117, 0.16); }
+        .state-online .neon-runner {
+            background: linear-gradient(90deg, transparent 0%, var(--neon-green) 42%, #b6ffd8 55%, var(--neon-green) 72%, transparent 100%);
+            box-shadow: 0 0 10px var(--neon-green), 0 0 20px rgba(0, 229, 117, 0.75);
+            animation: neonSweep 2.6s ease-in-out infinite;
+        }
+
+        /* OFFLINE = NEON RED */
+        .state-offline .neon-rail { background: rgba(255, 46, 76, 0.22); }
+        .state-offline .neon-runner {
+            background: linear-gradient(90deg, transparent 0%, var(--neon-red) 40%, #ff9aae 55%, var(--neon-red) 75%, transparent 100%);
+            box-shadow: 0 0 12px var(--neon-red), 0 0 22px rgba(255, 46, 76, 0.85);
+            animation: neonSweep 1.25s linear infinite;
+        }
+
+        /* THINKING = FAST NEON CYAN */
+        .state-thinking .neon-rail { background: rgba(56, 189, 248, 0.22); }
+        .state-thinking .neon-runner {
+            background: linear-gradient(90deg, transparent 0%, var(--neon-cyan) 40%, #bae6fd 55%, var(--neon-cyan) 75%, transparent 100%);
+            box-shadow: 0 0 12px var(--neon-cyan), 0 0 22px rgba(56, 189, 248, 0.85);
+            animation: neonSweep 0.85s linear infinite;
+        }
+
+        @keyframes neonSweep {
+            0%   { left: -45%; }
+            100% { left: 105%; }
+        }
+
+        /* ═══ CHAT BUBBLES & ACTION CHIPS ═══════════════════════ */
+        .ai-message {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-left: 2px solid var(--neon-green);
+            padding: 13px 15px;
+            margin-bottom: 12px;
+            max-width: 90%;
+            width: fit-content;
+            min-width: 220px;
+            font-size: 12px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        body.light-mode .ai-message {
+            background: #ffffff;
+        }
+        .ai-message.err-bubble {
+            border-left-color: var(--neon-red);
+        }
+
+        .user-message {
+            background-color: var(--text-main);
+            color: var(--bg-dark);
+            padding: 12px 15px;
+            margin-bottom: 12px;
+            max-width: 86%;
+            width: fit-content;
+            margin-left: auto;
+            font-size: 12px;
+            line-height: 1.6;
+            font-weight: 700;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .sys-message {
+            padding: 7px 10px;
+            margin-bottom: 12px;
+            color: var(--accent-muted);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .quick-chip {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            padding: 5px 9px;
+            border: 1px solid var(--border-color);
+            background: var(--panel-bg);
+            color: var(--accent-muted);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+        .quick-chip:hover {
+            border-color: var(--neon-green);
+            color: var(--neon-green);
+        }
+
+        .inline-action-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 10px;
+            margin-right: 6px;
+            padding: 5px 10px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            background: transparent;
+            cursor: pointer;
+        }
+        .inline-action-btn:hover {
+            background: var(--neon-green);
+            color: #000;
+        }
+
+        .tel-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            padding: 4px 0;
+        }
+        .tel-label { color: var(--accent-muted); }
+        .tel-val { font-weight: 800; text-align: right; }
+
+        /* Desktop defaults for mobile-only curtain UI */
+        #curtainBackdrop,
+        #curtainHandle,
+        #mobileCurtainActions {
+            display: none;
+        }
+
+        #curtainBody {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        /* ═══ MOBILE TOP PULL-DOWN CURTAIN + CLEARANCE ══════════ */
         @media (max-width: 768px) {
-            main { flex-direction: column !important; }
-            aside {
+            #motherHeader {
+                position: fixed !important;
+                top: 0; left: 0; right: 0;
+                height: 52px !important;
+                padding: 0 14px !important;
+                z-index: 70 !important;
+            }
+            #desktopHeaderTheme { display: none !important; }
+            #headerNeonRail { display: none !important; }
+
+            #curtainBackdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 50;
+                background: rgba(0, 0, 0, 0.72);
+                backdrop-filter: blur(4px);
+                -webkit-backdrop-filter: blur(4px);
+            }
+            #curtainBackdrop.open { display: block; }
+
+            #sysColumn {
+                position: fixed !important;
+                top: 52px;
+                left: 0;
+                right: 0;
                 width: 100% !important;
                 height: auto !important;
-                max-height: 45vh !important;
                 border-right: none !important;
-                border-bottom: 1px solid var(--border-dark) !important;
-                padding: 12px 16px !important;
+                border-bottom: none !important;
+                background: transparent !important;
+                z-index: 60 !important;
+                overflow: visible !important;
             }
-            aside .mb-6 { margin-bottom: 12px !important; }
-            aside .pt-4 { padding-top: 10px !important; }
-            aside .flex-1.justify-end {
-                flex: none !important;
-                justify-content: flex-start !important;
+
+            #curtainBody {
+                background: var(--curtain-bg);
+                backdrop-filter: blur(22px);
+                -webkit-backdrop-filter: blur(22px);
+                border-bottom: 1px solid transparent;
+                max-height: 0;
+                height: auto;
+                overflow: hidden;
+                opacity: 0;
+                padding: 0 14px;
+                pointer-events: none;
+                transition: max-height 0.36s cubic-bezier(0.19, 1, 0.22, 1), opacity 0.22s ease, padding 0.25s ease;
             }
-            #chatInput { font-size: 16px !important; padding: 12px !important; }
-            #sendBtn { padding: 0 16px !important; font-size: 12px !important; }
-            .ai-message, .user-message { width: 95%; padding: 10px; font-size: 12px; }
+
+            #sysColumn.curtain-open #curtainBody {
+                max-height: 68vh;
+                max-height: 68dvh;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+                opacity: 1;
+                padding: 14px;
+                border-bottom-color: var(--border-color);
+                pointer-events: auto;
+            }
+
+            #mobileCurtainActions {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                margin-bottom: 12px;
+            }
+
+            #curtainHandle {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                height: 38px;
+                padding: 0 14px;
+                background: var(--header-bg);
+                border-bottom: 1px solid var(--border-color);
+                position: relative;
+                cursor: pointer;
+                user-select: none;
+                touch-action: none;
+                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+            }
+
+            .curtain-grip-pill {
+                position: absolute;
+                top: 4px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 34px;
+                height: 3px;
+                background: var(--border-color);
+                border-radius: 2px;
+            }
+
+            main {
+                margin-top: 90px !important; /* 52px header + 38px neon handle */
+                height: calc(100dvh - 90px) !important;
+                flex-direction: column !important;
+            }
+
+            #chatHistory {
+                padding: 12px !important;
+            }
+
+            #chatInput {
+                font-size: 14px !important;
+                padding: 10px 12px !important;
+            }
+
+            #sendBtn {
+                padding: 0 14px !important;
+                font-size: 11px !important;
+            }
+
+            .ai-message, .user-message {
+                max-width: 96%;
+                padding: 11px 12px;
+                font-size: 12px;
+            }
+
+            /* Clearance for Dashboard's bottom closed 40px expandable AIsa bar */
+            body.in-dashboard #chatDock {
+                padding-bottom: 50px !important;
+            }
         }
     </style>
 </head>
-<body class="font-mono h-screen flex flex-col overflow-hidden select-none">
+<body tabindex="-1" class="flex flex-col h-full overflow-hidden select-none">
+
+    <div class="neural-grid"></div>
+    <div id="curtainBackdrop" onclick="closeCurtain()"></div>
 
     <!-- HEADER -->
-    <header class="h-[57px] flex justify-between items-center px-4 border-b border-[#333] border-custom bg-[#0a0a0a] bg-custom-panel z-20 flex-shrink-0">
-        <div class="font-bold tracking-widest text-xs sm:text-sm">[ MOTHER AI × AISA — NEURAL CORE ]</div>
-        <div class="flex items-center gap-2">
-            <button onclick="window.clearChat()" class="text-[11px] uppercase font-bold border border-[#333] border-custom px-3 py-1.5 hover:bg-white hover:text-black hover-invert transition cursor-pointer">
-                [ CLEAR ]
-            </button>
-            <button id="themeToggle" onclick="window.toggleTheme()" class="text-[11px] uppercase font-bold border border-[#333] border-custom px-3 py-1.5 hover:bg-white hover:text-black hover-invert transition cursor-pointer">
-                [ LIGHT MODE ]
-            </button>
+    <header id="motherHeader" class="h-[57px] flex justify-between items-center px-4 sm:px-6 border-b relative z-20 flex-shrink-0"
+        style="border-color: var(--border-color); background: var(--header-bg);">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <span class="neural-orb" id="headerOrb"></span>
+            <span class="orbitron font-black tracking-widest text-xs sm:text-sm truncate">MOTHER AI</span>
+            <span class="text-[9px] font-bold px-1.5 py-0.5 border hidden sm:inline-block"
+                style="border-color: var(--border-color); color: var(--accent-muted);">OVERMIND × AISA</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <button onclick="window.clearChat()" class="btn-ctrl">[ CLEAR ]</button>
+            <button id="desktopHeaderTheme" onclick="window.toggleTheme()" class="btn-ctrl">[ LIGHT MODE ]</button>
+        </div>
+        <!-- Desktop Neon Running Light Rail -->
+        <div id="headerNeonRail" class="neon-rail">
+            <div class="neon-runner"></div>
         </div>
     </header>
 
     <!-- MAIN LOCKED VIEWPORT -->
-    <main class="flex-1 flex flex-row overflow-hidden min-h-0 w-full">
+    <main class="flex-1 flex flex-row overflow-hidden min-h-0 w-full relative z-10">
 
-        <!-- LEFT PANEL -->
-        <aside class="w-72 sm:w-80 flex-shrink-0 border-r border-[#333] border-custom p-4 flex flex-col h-full overflow-y-auto bg-[#050505] bg-custom-panel select-text">
+        <!-- LEFT SIDEBAR ON DESKTOP / TOP PULL-DOWN CURTAIN ON MOBILE -->
+        <aside id="sysColumn" class="w-80 flex-shrink-0 border-r h-full select-text"
+            style="border-color: var(--border-color); background: var(--panel-bg);">
 
-            <div class="mb-6">
-                <div class="text-xs text-muted mb-1">[ SYSTEM STATUS ]</div>
-                <div class="flex items-center gap-2 font-bold text-xs sm:text-sm" id="mainStatus">
-                    <span class="blink text-yellow-500">●</span> PROBING SWARM...
+            <div id="curtainBody">
+                <!-- Mobile Quick Utility Row Inside Curtain -->
+                <div id="mobileCurtainActions">
+                    <button onclick="navigateTo('fns.html')" class="btn-ctrl py-2">[ FNS TERMINAL ]</button>
+                    <button id="themeToggleMobile" onclick="window.toggleTheme()" class="btn-ctrl py-2">[ LIGHT MODE ]</button>
                 </div>
-            </div>
 
-            <!-- LIVE SWARM RADAR -->
-            <div class="border-t border-[#333] border-custom pt-4 mb-6">
-                <div class="text-xs text-muted mb-2 flex justify-between items-center">
-                    <span>[ SWARM NODES ]</span>
-                    <span class="text-[9px] blink text-green-500">LIVE</span>
-                </div>
-                <ul class="text-xs space-y-3">
-                    <li class="flex justify-between"><span>NODE-AS (AISA):</span> <span id="nodeBStatus" class="text-yellow-500">CHECKING</span></li>
-                    <li class="flex justify-between"><span>NODE-EU:</span> <span id="nodeAStatus" class="text-yellow-500">CHECKING</span></li>
-                </ul>
-            </div>
-
-            <!-- BOM NETWORK TELEMETRY -->
-            <div class="border-t border-[#333] border-custom pt-4 mb-6">
-                <div class="text-xs text-muted mb-2">[ NETWORK TELEMETRY ]</div>
-                <ul class="text-xs space-y-3 font-bold text-[#888]">
-                    <li class="flex justify-between"><span>MINTED NAMES:</span> <span id="statMinted" class="text-white">SYNCING...</span></li>
-                    <li class="flex justify-between"><span>ROUTED NAMES:</span> <span id="statRouted" class="text-white">SYNCING...</span></li>
-                    <li class="flex justify-between"><span>L3 MIRRORS:</span> <span id="statMirror" class="text-white">SYNCING...</span></li>
-                </ul>
-            </div>
-
-            <div class="border-t border-[#333] border-custom pt-4 flex-1 flex flex-col justify-end">
-                <div class="text-xs text-muted mb-1">[ SOVEREIGN CONTROL ]</div>
-                <div id="modeNote" class="text-[10px] text-[#00e575] mb-3 tracking-wider owner-text">GUEST MODE ACTIVE · WALLET OPTIONAL</div>
-                <button id="walletBtn" onclick="window.connectWallet()" class="w-full border border-[#333] border-custom py-2 px-4 text-xs font-bold tracking-widest hover:bg-white hover:text-black hover-invert transition mb-2 cursor-pointer">
-                    [ CONNECT WALLET ]
-                </button>
-
-                <!-- OWNER PANEL -->
-                <div id="ownerPanel" class="hidden bg-[#0a0a0a] bg-custom-panel border border-[#333] border-custom p-3 mt-2">
-                    <div class="text-[10px] text-[#00e575] font-bold mb-3 tracking-widest owner-text">&gt; CHIEF ARCHITECT</div>
-                    <div class="flex flex-col gap-2">
-                        <button onclick="window.ownerCmd('show all names')" class="text-left text-[11px] text-muted hover:text-white hover-invert transition cursor-pointer">[ ALL NAMES ]</button>
-                        <button onclick="window.ownerCmd('swarm status')" class="text-left text-[11px] text-muted hover:text-white hover-invert transition cursor-pointer">[ SWARM STATUS ]</button>
-                        <button onclick="window.ownerCmd('how many names are registered?')" class="text-left text-[11px] text-muted hover:text-white hover-invert transition cursor-pointer">[ REGISTRY ]</button>
+                <!-- SYSTEM STATUS -->
+                <div class="mb-4">
+                    <div class="text-[10px] font-bold tracking-widest mb-1" style="color: var(--accent-muted);">[ SYSTEM STATUS ]</div>
+                    <div class="flex items-center gap-2 font-bold text-xs" id="mainStatus">
+                        <span class="neural-orb"></span>
+                        <span>PROBING OVERMIND...</span>
                     </div>
+                </div>
+
+                <!-- NEURAL & DB TELEMETRY -->
+                <div class="border-t pt-3 mb-4" style="border-color: var(--border-color);">
+                    <div class="text-[10px] font-bold tracking-widest mb-2 flex justify-between items-center" style="color: var(--accent-muted);">
+                        <span>[ OVERMIND TELEMETRY ]</span>
+                        <span id="liveTag" class="text-[9px] font-extrabold" style="color: var(--neon-amber);">SYNC</span>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="tel-row">
+                            <span class="tel-label">NODE-AS (AISA)</span>
+                            <span id="nodeBStatus" class="tel-val" style="color: var(--neon-amber);">CHECKING</span>
+                        </div>
+                        <div class="tel-row">
+                            <span class="tel-label">SEPOLIA BLOCK</span>
+                            <span id="telBlock" class="tel-val">SYNCING...</span>
+                        </div>
+                        <div class="tel-row">
+                            <span class="tel-label">MEMORY STORE</span>
+                            <span id="telDbMode" class="tel-val">CHECKING...</span>
+                        </div>
+                        <div class="tel-row">
+                            <span class="tel-label">SAVED RECORDS</span>
+                            <span id="telMemory" class="tel-val">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ON-CHAIN PROTOCOL INDEX -->
+                <div class="border-t pt-3 mb-4" style="border-color: var(--border-color);">
+                    <div class="text-[10px] font-bold tracking-widest mb-2" style="color: var(--accent-muted);">[ ON-CHAIN PROTOCOL INDEX ]</div>
+                    <div class="space-y-1">
+                        <div class="tel-row">
+                            <span class="tel-label">MINTED NAMES</span>
+                            <span id="statMinted" class="tel-val">SYNCING...</span>
+                        </div>
+                        <div class="tel-row">
+                            <span class="tel-label">ROUTED NAMES</span>
+                            <span id="statRouted" class="tel-val">SYNCING...</span>
+                        </div>
+                        <div class="tel-row">
+                            <span class="tel-label">L3 MIRRORS</span>
+                            <span id="statMirror" class="tel-val">SYNCING...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SOVEREIGN WALLET & CHIEF ARCHITECT OPS -->
+                <div class="border-t pt-3 mt-auto" style="border-color: var(--border-color);">
+                    <div class="text-[10px] font-bold tracking-widest mb-1" style="color: var(--accent-muted);">[ SOVEREIGN CONTROL ]</div>
+                    <div id="modeNote" class="text-[10px] font-bold mb-2.5 tracking-wider" style="color: var(--neon-green);">
+                        GUEST MODE ACTIVE · WALLET OPTIONAL
+                    </div>
+                    <button id="walletBtn" onclick="window.connectWallet()" class="btn-ctrl w-full py-2 mb-2">
+                        [ CONNECT WALLET ]
+                    </button>
+
+                    <!-- CHIEF ARCHITECT PANEL -->
+                    <div id="ownerPanel" class="hidden border p-3 mt-2" style="border-color: var(--border-color); background: var(--bg-dark);">
+                        <div class="text-[10px] font-extrabold mb-2.5 tracking-widest" style="color: var(--neon-green);">&gt; CHIEF ARCHITECT OPS</div>
+                        <div class="flex flex-col gap-2">
+                            <button onclick="window.ownerCmd('Show all indexed FNS names and their routing status')" class="text-left text-[10px] font-bold bg-transparent border-none cursor-pointer p-0" style="color: var(--accent-muted);">[ ALL INDEXED NAMES ]</button>
+                            <button onclick="window.ownerCmd('Give me full BOM Protocol swarm, FNS, and L3 Mirror status')" class="text-left text-[10px] font-bold bg-transparent border-none cursor-pointer p-0" style="color: var(--accent-muted);">[ FULL SWARM REPORT ]</button>
+                            <button id="resyncBtn" onclick="window.triggerChainResync()" class="text-left text-[10px] font-bold bg-transparent border-none cursor-pointer p-0" style="color: var(--neon-cyan);">[ ↻ RESYNC ON-CHAIN DB ]</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MOBILE-ONLY PULL HANDLE BAR WITH NEON RUNNING LIGHT -->
+            <div id="curtainHandle" role="button" aria-expanded="false" aria-label="Toggle Mother AI System Curtain">
+                <div class="curtain-grip-pill"></div>
+                <div class="flex items-center gap-2 min-w-0 flex-1 pt-0.5">
+                    <span class="neural-orb" id="curtainOrb"></span>
+                    <span id="curtainTickerText" class="text-[10px] truncate font-bold" style="color: var(--accent-muted);">
+                        PROBING OVERMIND...
+                    </span>
+                </div>
+                <span id="curtainToggleLabel" class="text-[9px] font-extrabold tracking-widest shrink-0 pt-0.5" style="color: var(--neon-green);">
+                    ▼ SYS / DB
+                </span>
+                <div class="neon-rail">
+                    <div class="neon-runner"></div>
                 </div>
             </div>
         </aside>
 
-        <!-- RIGHT PANEL (CHAT) -->
-        <section class="flex-1 flex flex-col h-full min-w-0 min-h-0 bg-[#000000] bg-custom-panel relative select-text">
+        <!-- RIGHT PANEL (CHAT WORKSPACE) -->
+        <section id="chatSection" class="flex-1 flex flex-col h-full min-w-0 min-h-0 relative select-text">
             <div id="chatHistory" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex flex-col"></div>
 
-            <div class="flex-shrink-0 border-t border-[#333] border-custom p-3 sm:p-4 bg-[#0a0a0a] bg-custom-panel flex gap-2">
-                <input type="text" id="chatInput" class="flex-1 bg-transparent border border-[#333] border-custom outline-none p-3 text-sm focus:border-white transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="ENTER DIRECTIVE (GUEST MODE ACTIVE)..." autocomplete="off">
-                <button id="sendBtn" onclick="window.sendMessage()" class="border border-[#333] border-custom px-4 sm:px-6 font-bold tracking-widest hover:bg-white hover:text-black hover-invert transition disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm cursor-pointer">
+            <!-- Quick Directive Chips -->
+            <div id="quickChips" class="flex items-center gap-2 px-3 sm:px-4 py-2 overflow-x-auto border-t flex-shrink-0"
+                style="border-color: var(--border-color); background: var(--panel-bg);">
+                <button class="quick-chip" onclick="window.quickAsk('Give me the current BOM Protocol swarm and FNS registry stats')">SWARM STATS</button>
+                <button class="quick-chip" onclick="window.quickAsk('How many FNS names are minted and routed right now?')">FNS INDEX</button>
+                <button class="quick-chip" onclick="window.quickAsk('List active Mirror Chain L3 subnets and how they work')">L3 MIRRORS</button>
+                <button class="quick-chip" onclick="window.quickAsk('Check my connected wallet portfolio and any unrouted names')">MY PORTFOLIO</button>
+                <button class="quick-chip" onclick="window.quickAsk('How does BOM OS unify Web2 and Web3 without ICANN?')">HOW BOM WORKS</button>
+            </div>
+
+            <!-- Input Dock (Lifted cleanly above Dashboard bottom drawer on mobile) -->
+            <form id="chatDock" action="javascript:void(0);" novalidate
+                class="flex-shrink-0 border-t p-3 sm:p-4 flex gap-2 m-0"
+                style="border-color: var(--border-color); background: var(--header-bg);">
+                <input type="text" id="chatInput" enterkeyhint="send" autocomplete="off" spellcheck="false"
+                    class="flex-1 bg-transparent border outline-none p-2.5 sm:p-3 text-xs sm:text-sm min-w-0"
+                    style="border-color: var(--border-color); color: var(--text-main);"
+                    placeholder="ENTER DIRECTIVE (GUEST MODE ACTIVE)...">
+                <button type="submit" id="sendBtn" class="btn-ctrl px-4 sm:px-6 text-xs">
                     EXECUTE
                 </button>
-            </div>
+            </form>
         </section>
     </main>
 
     <!-- MAIN CORE SCRIPT -->
     <script>
-        // ═══ THEME ENGINE (SYNCED WITH DASHBOARD) ════════════════
-        const themeBtn = document.getElementById('themeToggle');
-        let isLight = (localStorage.getItem('bom_theme_mother_ai') || localStorage.getItem('bom_theme')) === 'light';
+        // ═══ DETECT DASHBOARD IFRAME FOR MOBILE CLEARANCE ════════
+        let isInDashboard = false;
+        try { isInDashboard = (window.self !== window.top); } catch { isInDashboard = true; }
+        if (isInDashboard) document.body.classList.add('in-dashboard');
+
+        function navigateTo(url) {
+            try {
+                if (isInDashboard && window.parent && typeof window.parent.launchApp === 'function') {
+                    window.parent.launchApp(url);
+                    return;
+                }
+            } catch {}
+            window.location.href = url;
+        }
+
+        // ═══ INDEPENDENT PERSISTENT THEME (NO DASHBOARD SYNC) ════
+        let isLight = localStorage.getItem('bom_theme_mother_ai') === 'light';
 
         function applyMotherTheme(light) {
             isLight = Boolean(light);
             document.body.classList.toggle('light-mode', isLight);
-            if (themeBtn) themeBtn.innerText = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
+            const label = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
+            const dBtn = document.getElementById('desktopHeaderTheme');
+            const mBtn = document.getElementById('themeToggleMobile');
+            if (dBtn) dBtn.textContent = label;
+            if (mBtn) mBtn.textContent = label;
         }
 
         applyMotherTheme(isLight);
@@ -180,57 +620,122 @@
         window.toggleTheme = function() {
             applyMotherTheme(!isLight);
             localStorage.setItem('bom_theme_mother_ai', isLight ? 'light' : 'dark');
-            try {
-                if (window.parent && window.parent.toggleThemeFromChild) {
-                    window.parent.toggleThemeFromChild(isLight);
-                }
-            } catch (e) {}
         };
 
-        window.addEventListener('message', (event) => {
-            if (event.data && event.data.type === 'SYNC_THEME') {
-                applyMotherTheme(event.data.theme === 'light');
+        // ═══ 3-STATE NEON VISUAL CONTROLLER (GREEN / RED / CYAN) ═
+        let networkState = 'waking'; // 'online' | 'offline' | 'waking'
+        let isThinkingState = false;
+
+        function syncNeonState() {
+            const stateClass = isThinkingState
+                ? 'state-thinking'
+                : (networkState === 'online' ? 'state-online' : (networkState === 'offline' ? 'state-offline' : ''));
+
+            document.body.classList.remove('state-online', 'state-offline', 'state-thinking');
+            if (stateClass) document.body.classList.add(stateClass);
+
+            const toggleLbl = document.getElementById('curtainToggleLabel');
+            if (toggleLbl) {
+                toggleLbl.style.color = isThinkingState
+                    ? 'var(--neon-cyan)'
+                    : (networkState === 'offline' ? 'var(--neon-red)' : 'var(--neon-green)');
             }
-        });
+        }
 
-        // ═══ CONSTANTS & RPC ═════════════════════════════════════
-        const AISA_PRIMARY_URL = 'https://bom-overmind-backend.onrender.com';
-        const RPC_URL          = 'https://ethereum-sepolia-rpc.publicnode.com';
+        // ═══ MOBILE TOP PULL-DOWN CURTAIN + SWIPE GESTURES ═══════
+        let curtainOpen = false;
+        const sysColumn       = document.getElementById('sysColumn');
+        const curtainBackdrop = document.getElementById('curtainBackdrop');
+        const curtainHandle   = document.getElementById('curtainHandle');
+        const curtainLabel    = document.getElementById('curtainToggleLabel');
 
-        const CONTRACT_ADDRESS = '0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff';
+        function setCurtainState(open) {
+            curtainOpen = Boolean(open);
+            sysColumn.classList.toggle('curtain-open', curtainOpen);
+            curtainBackdrop.classList.toggle('open', curtainOpen);
+            curtainHandle.setAttribute('aria-expanded', String(curtainOpen));
+            curtainLabel.textContent = curtainOpen ? '▲ CLOSE' : '▼ SYS / DB';
+        }
+
+        function closeCurtain() { setCurtainState(false); }
+        function toggleCurtain() { setCurtainState(!curtainOpen); }
+
+        (function initCurtainGestures() {
+            let startY = 0;
+            let swiped = false;
+
+            curtainHandle.addEventListener('touchstart', (e) => {
+                if (!e.touches || !e.touches[0]) return;
+                startY = e.touches[0].clientY;
+                swiped = false;
+            }, { passive: true });
+
+            curtainHandle.addEventListener('touchmove', (e) => {
+                if (!e.touches || !e.touches[0]) return;
+                const dy = e.touches[0].clientY - startY;
+                if (!curtainOpen && dy > 22) { swiped = true; setCurtainState(true); }
+                else if (curtainOpen && dy < -22) { swiped = true; setCurtainState(false); }
+            }, { passive: true });
+
+            curtainHandle.addEventListener('click', () => {
+                if (swiped) { swiped = false; return; }
+                toggleCurtain();
+            });
+        })();
+
+        function dismissKeyboard(inputEl) {
+            if (!inputEl) return;
+            inputEl.readOnly = true;
+            inputEl.blur();
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+            try { document.body.focus({ preventScroll: true }); } catch {}
+            setTimeout(() => { inputEl.readOnly = false; }, 120);
+        }
+
+        async function fetchWithTimeout(url, options, ms) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), ms);
+            try {
+                return await fetch(url, { ...(options || {}), signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        // ═══ CONSTANTS & STATE ═══════════════════════════════════
+        const AISA_PRIMARY_URL    = 'https://bom-overmind-backend.onrender.com';
+        const RPC_URL             = 'https://ethereum-sepolia-rpc.publicnode.com';
+        const CONTRACT_ADDRESS    = '0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff';
+        const L3_CONTRACT_ADDRESS = '0x78401eb11A1d9c5a290374399309615C640B4955';
+
         const CONTRACT_ABI = [
             'function resolveFNS(string targetString) view returns (address owner, string spatialURI)',
             'function owner() view returns (address)',
             'function totalSupply() view returns (uint256)',
             'function totalNames() view returns (uint256)'
         ];
-
-        const L3_CONTRACT_ADDRESS = '0x78401eb11A1d9c5a290374399309615C640B4955';
         const L3_ABI = [
             'function getAllChains() public view returns (bytes32[] memory)'
         ];
 
-        const SWARM_NODES = [
-            { url: 'https://bom-overmind-backend.onrender.com', statusId: 'nodeBStatus', label: 'NODE-AS (AISA)' },
-            { url: 'https://web-production-d64b0.up.railway.app', statusId: 'nodeAStatus', label: 'NODE-EU' }
-        ];
-
-        let activeNode      = null;
-        let aisaNode        = null;
         let connectedWallet = null;
         let isOwner         = false;
         let isTyping        = false;
         let chatMemory      = [];
 
         const chatHistory = document.getElementById('chatHistory');
+        const chatDock    = document.getElementById('chatDock');
         const chatInput   = document.getElementById('chatInput');
         const sendBtn     = document.getElementById('sendBtn');
         const walletBtn   = document.getElementById('walletBtn');
         const mainStatus  = document.getElementById('mainStatus');
         const modeNote    = document.getElementById('modeNote');
+        const tickerEl    = document.getElementById('curtainTickerText');
 
         function escHtml(str) {
-            return String(str ?? '')
+            return String(str === null || str === undefined ? '' : str)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -242,159 +747,206 @@
             return connectedWallet ? `bom_chat_aisa_${connectedWallet}` : 'bom_chat_aisa_guest';
         }
 
-        // ═══ UI LOGIC ════════════════════════════════════════════
-        function renderMsg(text, sender, time = null, id = null, tag = null) {
+        // ═══ CHAT RENDERING & ACTION BUTTONS ═════════════════════
+        function buildActionsHtml(actions) {
+            if (!Array.isArray(actions) || actions.length === 0) return '';
+            return '<div>' + actions.map(a =>
+                `<button type="button" class="inline-action-btn" data-url="${escHtml(a.url)}" onclick="navigateTo(this.dataset.url)">${escHtml(a.label)}</button>`
+            ).join('') + '</div>';
+        }
+
+        function inferHelpfulActions(userText) {
+            const q = String(userText || '').trim();
+            const actions = [];
+            const mintMatch = q.match(/\b(?:mint|register|claim)\s+([a-z0-9.\-]+)/i);
+            const resMatch  = q.match(/\b(?:resolve|check|inspect|route)\s+([a-z0-9.\-]+)/i);
+            if (mintMatch && mintMatch[1]) {
+                const ns = mintMatch[1].toLowerCase();
+                actions.push({ label: `[ MINT ${ns.toUpperCase()} IN FNS → ]`, url: 'fns.html?mint=' + encodeURIComponent(ns) });
+            } else if (resMatch && resMatch[1]) {
+                const ns = resMatch[1].toLowerCase();
+                actions.push({ label: `[ INSPECT ${ns.toUpperCase()} IN FNS → ]`, url: 'fns.html?resolve=' + encodeURIComponent(ns) });
+                actions.push({ label: `[ HYBRID SEARCH → ]`, url: 'search.html?q=' + encodeURIComponent(ns) });
+            } else if (/\b(portfolio|my names|unrouted)\b/i.test(q)) {
+                actions.push({ label: '[ OPEN FNS TERMINAL → ]', url: 'fns.html' });
+            }
+            return actions;
+        }
+
+        function renderMsg(text, sender, time = null, id = null, tag = null, actions = null, isErr = false) {
             const div = document.createElement('div');
             if (id) div.id = id;
-            const timestamp = time ? time : new Date().toLocaleTimeString();
+            const timestamp = time || new Date().toLocaleTimeString();
 
             if (sender === 'user') {
                 div.className = 'user-message';
                 div.textContent = text;
             } else if (sender === 'ai') {
-                div.className = 'ai-message';
+                div.className = 'ai-message' + (isErr ? ' err-bubble' : '');
                 const badge = tag ? ` · ${escHtml(tag)}` : '';
-                div.innerHTML = `<span class="text-[10px] text-muted block mb-2 tracking-widest">MOTHER AI × AISA${badge} // ${escHtml(timestamp)}</span>${escHtml(text)}`;
+                div.innerHTML =
+                    `<span class="text-[9px] font-bold block mb-1.5 tracking-widest" style="color: var(--accent-muted);">MOTHER AI × AISA${badge} // ${escHtml(timestamp)}</span>` +
+                    `<div>${escHtml(text)}</div>` +
+                    buildActionsHtml(actions);
             } else if (sender === 'sys') {
-                div.className = 'sys-message border-b border-[#333] border-custom pb-2';
+                div.className = 'sys-message';
                 div.textContent = text;
             }
             chatHistory.appendChild(div);
             chatHistory.scrollTop = chatHistory.scrollHeight;
         }
 
-        function addMsgAndSave(text, sender, id = null, tag = null) {
+        function addMsgAndSave(text, sender, id = null, tag = null, actions = null) {
             const time = new Date().toLocaleTimeString();
-            renderMsg(text, sender, time, id, tag);
+            renderMsg(text, sender, time, id, tag, actions);
             if (sender !== 'sys' && id === null) {
-                chatMemory.push({ text, sender, time, tag });
-                localStorage.setItem(getStorageKey(), JSON.stringify(chatMemory.slice(-60)));
+                chatMemory.push({ text, sender, time, tag, actions });
+                try { localStorage.setItem(getStorageKey(), JSON.stringify(chatMemory.slice(-60))); } catch {}
             }
         }
 
-        function saveAiReply(text, tag = null) {
-            chatMemory.push({ text, sender: 'ai', time: new Date().toLocaleTimeString(), tag });
-            localStorage.setItem(getStorageKey(), JSON.stringify(chatMemory.slice(-60)));
+        function saveAiReply(text, tag = null, actions = null) {
+            chatMemory.push({ text, sender: 'ai', time: new Date().toLocaleTimeString(), tag, actions });
+            try { localStorage.setItem(getStorageKey(), JSON.stringify(chatMemory.slice(-60))); } catch {}
         }
 
         function loadChatHistory(bannerText) {
             chatHistory.innerHTML = '';
-            const saved = localStorage.getItem(getStorageKey());
-            if (saved) {
-                try {
-                    chatMemory = JSON.parse(saved) || [];
-                } catch {
-                    chatMemory = [];
-                }
-            } else {
+            try {
+                const saved = localStorage.getItem(getStorageKey());
+                chatMemory = saved ? (JSON.parse(saved) || []) : [];
+            } catch {
                 chatMemory = [];
             }
 
+            renderMsg(bannerText, 'sys');
             if (chatMemory.length > 0) {
-                renderMsg(bannerText, 'sys');
-                chatMemory.forEach(msg => renderMsg(msg.text, msg.sender, msg.time, null, msg.tag || null));
+                chatMemory.forEach(m => renderMsg(m.text, m.sender, m.time, null, m.tag || null, m.actions || null));
             } else {
-                renderMsg(bannerText, 'sys');
-                addMsgAndSave("Mother AI Online (Powered by AIsa). Ask anything about BOM Protocol, FNS namespaces, or Web3 infrastructure.", 'ai', null, 'AISA READY');
+                addMsgAndSave(
+                    "Mother AI Online. Ask about FNS namespaces, minted/routed counts, Mirror Chain L3 subnets, or your connected wallet portfolio.",
+                    'ai',
+                    null,
+                    'READY'
+                );
             }
         }
 
         window.clearChat = function() {
             chatMemory = [];
-            localStorage.removeItem(getStorageKey());
+            try { localStorage.removeItem(getStorageKey()); } catch {}
             chatHistory.innerHTML = '';
             renderMsg("NEURAL BUFFER CLEARED. READY FOR NEW DIRECTIVE.", 'sys');
-            addMsgAndSave("Mother AI standing by.", 'ai', null, 'AISA READY');
+            addMsgAndSave("Mother AI standing by.", 'ai', null, 'READY');
         };
 
-        // ═══ LIVE SWARM RADAR & TELEMETRY ════════════════════════
-        async function probeNode(node) {
-            const statusEl = document.getElementById(node.statusId);
-            try {
-                const start = Date.now();
-                const r = await fetch(node.url + '/api/health', { signal: AbortSignal.timeout(15000) });
-                const ms = Date.now() - start;
-                if (r.ok) {
-                    const data = await r.json();
-                    statusEl.textContent = `ONLINE [${ms}ms]`;
-                    statusEl.className = "text-green-500";
-                    return { ...node, latency: ms, data };
-                }
-            } catch (e) {}
-            statusEl.textContent = "OFFLINE";
-            statusEl.className = "text-red-500";
-            return null;
-        }
-
+        // ═══ LIVE OVERMIND & ON-CHAIN TELEMETRY ══════════════════
         async function liveSwarmRadar() {
-            const results = await Promise.all(SWARM_NODES.map(probeNode));
-            const online = results.filter(Boolean).sort((a, b) => a.latency - b.latency);
+            const nodeBEl   = document.getElementById('nodeBStatus');
+            const liveTag   = document.getElementById('liveTag');
+            const blockEl   = document.getElementById('telBlock');
+            const dbModeEl  = document.getElementById('telDbMode');
+            const memEl     = document.getElementById('telMemory');
+            const mintedEl  = document.getElementById('statMinted');
+            const routedEl  = document.getElementById('statRouted');
+            const mirrorEl  = document.getElementById('statMirror');
 
-            if (online.length > 0) {
-                aisaNode = online.find(n => n.data && n.data.aisaEnabled) || online[0];
-                activeNode = aisaNode;
-                mainStatus.innerHTML = `<span class="text-green-500">●</span> ROUTED: ${escHtml(activeNode.label)}`;
+            let health = null;
+            let pingMs = 0;
 
-                const routed = activeNode.data?.totalRouted ?? 0;
-                document.getElementById('statRouted').textContent = routed;
+            try {
+                const t0 = Date.now();
+                const r = await fetchWithTimeout(AISA_PRIMARY_URL + '/api/health', {}, 15000);
+                pingMs = Date.now() - t0;
+                if (r.ok) health = await r.json();
+            } catch {}
 
-                const rpcProvider = new ethers.JsonRpcProvider(RPC_URL);
+            if (health) {
+                networkState = 'online';
+                syncNeonState();
 
-                try {
-                    const fnsContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, rpcProvider);
-                    let count = 0;
-                    try {
-                        count = await fnsContract.totalSupply();
-                    } catch {
-                        count = await fnsContract.totalNames();
-                    }
-                    const mintedEl = document.getElementById('statMinted');
-                    if (mintedEl) {
-                        mintedEl.textContent = `${count} (ON-CHAIN)`;
-                        mintedEl.className = "text-[#00e575]";
-                    }
-                } catch (e) {
-                    try {
-                        const res = await fetch('https://firestore.googleapis.com/v1/projects/bom-multiverse/databases/(default)/documents/fns_names');
-                        if (!res.ok) throw new Error("DB Blocked");
-                        const data = await res.json();
-                        const count = data.documents ? data.documents.length : 0;
-                        const mintedEl = document.getElementById('statMinted');
-                        if (mintedEl) {
-                            mintedEl.textContent = `${count} (SECURED)`;
-                            mintedEl.className = "text-[#00e575]";
-                        }
-                    } catch (fbErr) {
-                        const mintedEl = document.getElementById('statMinted');
-                        if (mintedEl) {
-                            mintedEl.textContent = "SECURED";
-                            mintedEl.className = "text-[#888]";
-                        }
-                    }
+                mainStatus.innerHTML = `<span class="neural-orb"></span><span style="color: var(--neon-green);">ONLINE · OVERMIND ACTIVE</span>`;
+                nodeBEl.textContent  = `ONLINE [${pingMs}ms]`;
+                nodeBEl.style.color  = 'var(--neon-green)';
+                liveTag.textContent  = 'LIVE';
+                liveTag.style.color  = 'var(--neon-green)';
+
+                const dbLabel = health.supabaseEnabled ? 'SUPABASE' : 'LOCAL FILE';
+                dbModeEl.textContent = dbLabel;
+                dbModeEl.style.color = health.supabaseEnabled ? 'var(--neon-green)' : 'var(--neon-amber)';
+
+                const savedTotal = (Number(health.stockpileLessons) || 0) + (Number(health.savedQuestions) || 0);
+                memEl.textContent = `${savedTotal} CACHED`;
+
+                if (health.lastBlockNumber) {
+                    blockEl.textContent = '#' + Number(health.lastBlockNumber).toLocaleString();
                 }
 
-                try {
-                    const l3Contract = new ethers.Contract(L3_CONTRACT_ADDRESS, L3_ABI, rpcProvider);
-                    const chains = await l3Contract.getAllChains();
-                    const mirrorEl = document.getElementById('statMirror');
-                    if (mirrorEl) {
-                        mirrorEl.textContent = `${chains.length} (ACTIVE L3)`;
-                        mirrorEl.className = "text-[#00e575]";
-                    }
-                } catch (e) {
-                    const mirrorEl = document.getElementById('statMirror');
-                    if (mirrorEl) {
-                        mirrorEl.textContent = "SECURED";
-                        mirrorEl.className = "text-[#888]";
-                    }
+                if (tickerEl) {
+                    tickerEl.textContent = `ONLINE [${pingMs}ms] · ${dbLabel} · ${health.totalMinted ?? 0} FNS / ${health.totalRouted ?? 0} ROUTED`;
+                    tickerEl.style.color = 'var(--text-main)';
+                }
+
+                // Populate Minted / Routed / L3 from backend index (with RPC backup if needed)
+                if (typeof health.totalMinted === 'number' && health.totalMinted > 0) {
+                    mintedEl.textContent = `${health.totalMinted} (INDEXED)`;
+                    mintedEl.style.color = 'var(--neon-green)';
+                }
+                if (typeof health.totalRouted === 'number') {
+                    routedEl.textContent = `${health.totalRouted} (LIVE)`;
+                    routedEl.style.color = health.totalRouted > 0 ? 'var(--neon-green)' : 'var(--accent-muted)';
+                }
+                if (typeof health.l3Mirrors === 'number') {
+                    mirrorEl.textContent = `${health.l3Mirrors} (ACTIVE L3)`;
+                    mirrorEl.style.color = 'var(--neon-green)';
                 }
             } else {
-                activeNode = null;
-                aisaNode = null;
-                mainStatus.innerHTML = `<span class="text-yellow-500">●</span> WAKING CLOUD NODE...`;
-                document.getElementById('statMinted').textContent = "SYNCING";
-                document.getElementById('statRouted').textContent = "SYNCING";
-                document.getElementById('statMirror').textContent = "SYNCING";
+                networkState = 'offline';
+                syncNeonState();
+
+                mainStatus.innerHTML = `<span class="neural-orb"></span><span style="color: var(--neon-red);">OFFLINE · RECONNECTING</span>`;
+                nodeBEl.textContent  = 'OFFLINE';
+                nodeBEl.style.color  = 'var(--neon-red)';
+                liveTag.textContent  = 'OFFLINE';
+                liveTag.style.color  = 'var(--neon-red)';
+                dbModeEl.textContent = 'UNREACHABLE';
+                dbModeEl.style.color = 'var(--neon-red)';
+
+                if (tickerEl) {
+                    tickerEl.textContent = 'OVERMIND NODE OFFLINE · RETRYING...';
+                    tickerEl.style.color = 'var(--neon-red)';
+                }
+            }
+
+            // Direct Sepolia RPC backup for block number, minted total, and L3 mirrors
+            if (typeof ethers !== 'undefined') {
+                try {
+                    const rpcProvider = new ethers.JsonRpcProvider(RPC_URL);
+                    if (!health || !health.lastBlockNumber) {
+                        const b = await rpcProvider.getBlockNumber();
+                        blockEl.textContent = '#' + Number(b).toLocaleString();
+                    }
+
+                    if (!health || !health.totalMinted) {
+                        try {
+                            const fnsC = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, rpcProvider);
+                            let count = 0;
+                            try { count = await fnsC.totalSupply(); }
+                            catch { count = await fnsC.totalNames(); }
+                            mintedEl.textContent = `${count} (ON-CHAIN)`;
+                            mintedEl.style.color = 'var(--neon-green)';
+                        } catch {}
+                    }
+
+                    if (!health || typeof health.l3Mirrors !== 'number') {
+                        try {
+                            const l3C = new ethers.Contract(L3_CONTRACT_ADDRESS, L3_ABI, rpcProvider);
+                            const chains = await l3C.getAllChains();
+                            mirrorEl.textContent = `${chains.length} (ACTIVE L3)`;
+                            mirrorEl.style.color = 'var(--neon-green)';
+                        } catch {}
+                    }
+                } catch {}
             }
         }
 
@@ -405,7 +957,7 @@
         loadChatHistory("GUEST MODE INITIALIZED. NEURAL LINK OPEN VIA AISA GATEWAY.");
 
         window.processLogin = async function(address) {
-            localStorage.setItem('bom_active_wallet', address);
+            try { localStorage.setItem('bom_active_wallet', address); } catch {}
             connectedWallet = address.toLowerCase();
             const short = connectedWallet.slice(0, 6) + '...' + connectedWallet.slice(-4);
 
@@ -418,18 +970,20 @@
                 const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
                 const ownerAddr = await contract.owner();
                 isOwner = (ownerAddr.toLowerCase() === connectedWallet) || MASTER_WALLETS.includes(connectedWallet);
-            } catch (e) {
+            } catch {
                 isOwner = MASTER_WALLETS.includes(connectedWallet);
             }
 
             if (isOwner) {
                 walletBtn.textContent = `[ AUTH: CHIEF ARCHITECT ]`;
-                walletBtn.classList.add('text-[#00e575]', 'border-[#00e575]');
+                walletBtn.style.borderColor = 'var(--neon-green)';
+                walletBtn.style.color = 'var(--neon-green)';
                 document.getElementById('ownerPanel').classList.remove('hidden');
                 modeNote.textContent = "CHIEF ARCHITECT AUTHENTICATED";
             } else {
                 walletBtn.textContent = `[ AUTH: ${short.toUpperCase()} ]`;
-                walletBtn.classList.remove('text-[#00e575]', 'border-[#00e575]');
+                walletBtn.style.borderColor = 'var(--border-color)';
+                walletBtn.style.color = 'var(--text-main)';
                 document.getElementById('ownerPanel').classList.add('hidden');
                 modeNote.textContent = "WALLET LINKED · HISTORY SYNCED";
             }
@@ -442,7 +996,8 @@
             connectedWallet = null;
             isOwner = false;
             walletBtn.textContent = '[ CONNECT WALLET ]';
-            walletBtn.classList.remove('text-[#00e575]', 'border-[#00e575]');
+            walletBtn.style.borderColor = 'var(--border-color)';
+            walletBtn.style.color = 'var(--text-main)';
             document.getElementById('ownerPanel').classList.add('hidden');
             modeNote.textContent = "GUEST MODE ACTIVE · WALLET OPTIONAL";
             chatInput.placeholder = "ENTER DIRECTIVE (GUEST MODE ACTIVE)...";
@@ -450,57 +1005,123 @@
         };
 
         window.ownerCmd = function(msg) {
+            closeCurtain();
             chatInput.value = msg;
             window.sendMessage();
         };
 
-        chatInput.addEventListener('keypress', e => {
-            if (e.key === 'Enter') window.sendMessage();
+        window.quickAsk = function(msg) {
+            if (isTyping) return;
+            chatInput.value = msg;
+            window.sendMessage();
+        };
+
+        window.triggerChainResync = async function() {
+            const btn = document.getElementById('resyncBtn');
+            if (!btn) return;
+            closeCurtain();
+            btn.textContent = '[ ↻ SYNCING SEPOLIA... ]';
+            renderMsg('CHIEF ARCHITECT: INITIATING ON-CHAIN SUPABASE RESYNC...', 'sys');
+            try {
+                const r = await fetchWithTimeout(AISA_PRIMARY_URL + '/api/admin/resync', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ wallet: connectedWallet })
+                }, 45000);
+                const data = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+                renderMsg(`RESYNC COMPLETE: ${data.totalMinted ?? 0} FNS (${data.totalRouted ?? 0} ROUTED) · ${data.l3Mirrors ?? 0} L3 MIRRORS`, 'sys');
+                liveSwarmRadar();
+            } catch (err) {
+                renderMsg(`RESYNC NOTE: ${err.message}`, 'sys');
+            } finally {
+                btn.textContent = '[ ↻ RESYNC ON-CHAIN DB ]';
+            }
+        };
+
+        // ═══ SEND MESSAGE (MULTI-TURN HISTORY + MOBILE KEYBOARD) ═
+        let lastSubmitAt = 0;
+        chatDock.addEventListener('submit', (e) => {
+            e.preventDefault();
+            window.sendMessage();
+        });
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.keyCode === 13) {
+                e.preventDefault();
+                window.sendMessage();
+            }
         });
 
         window.sendMessage = async function() {
+            const now = Date.now();
+            if (now - lastSubmitAt < 250) return;
             const raw = chatInput.value.trim();
             if (!raw || isTyping) return;
+            lastSubmitAt = now;
 
             chatInput.value = '';
+            dismissKeyboard(chatInput);
             chatInput.disabled = true;
             sendBtn.disabled = true;
             isTyping = true;
+            isThinkingState = true;
+            syncNeonState();
+
+            // Build recent multi-turn history BEFORE pushing current prompt
+            const historyPayload = chatMemory
+                .slice(-8)
+                .filter(m => m && (m.sender === 'user' || m.sender === 'ai'))
+                .map(m => ({
+                    role: m.sender === 'user' ? 'user' : 'assistant',
+                    content: String(m.text || '').slice(0, 1000)
+                }));
 
             addMsgAndSave(raw, 'user');
 
             const thinkingId = 'msg-' + Date.now();
-            renderMsg('[ PROCESSING VIA AISA... ]', 'ai', null, thinkingId);
-
-            const targetBaseUrl = (aisaNode && aisaNode.url) ? aisaNode.url : AISA_PRIMARY_URL;
-            const payload = {
-                message: raw,
-                wallet: connectedWallet || null
-            };
+            renderMsg('[ PROCESSING DIRECTIVE VIA OVERMIND... ]', 'ai', null, thinkingId, 'THINKING');
 
             try {
-                const r = await fetch(targetBaseUrl + '/api/aisa/mother', {
+                const r = await fetchWithTimeout(AISA_PRIMARY_URL + '/api/aisa/mother', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                    signal: AbortSignal.timeout(45000),
-                });
+                    body: JSON.stringify({
+                        message: raw,
+                        wallet: connectedWallet || null,
+                        history: historyPayload
+                    })
+                }, 45000);
 
                 const data = await r.json().catch(() => ({}));
                 if (!r.ok && !data.reply) {
                     throw new Error(data.error || ('HTTP ' + r.status));
                 }
 
+                networkState = 'online';
                 const replyText = data.reply || '[EMPTY RESPONSE]';
-                const sourceTag = data.fromStockpile ? 'SAVED' : 'AISA LIVE';
+                const sourceTag = data.fromStockpile
+                    ? 'SAVED MEMORY'
+                    : (data.source === 'gemini-fallback' ? 'GEMINI CORE' : 'AISA LIVE');
+                const actions = Array.isArray(data.actions) && data.actions.length
+                    ? data.actions
+                    : inferHelpfulActions(raw);
                 const ts = new Date().toLocaleTimeString();
 
-                document.getElementById(thinkingId).innerHTML =
-                    `<span class="text-[10px] text-muted block mb-2 tracking-widest">MOTHER AI × AISA · ${escHtml(sourceTag)} // ${escHtml(ts)}</span>${escHtml(replyText)}`;
-                saveAiReply(replyText, sourceTag);
+                const bubble = document.getElementById(thinkingId);
+                if (bubble) {
+                    bubble.innerHTML =
+                        `<span class="text-[9px] font-bold block mb-1.5 tracking-widest" style="color: var(--accent-muted);">MOTHER AI × AISA · ${escHtml(sourceTag)} // ${escHtml(ts)}</span>` +
+                        `<div>${escHtml(replyText)}</div>` +
+                        buildActionsHtml(actions);
+                }
+                saveAiReply(replyText, sourceTag, actions);
             } catch (err) {
-                document.getElementById(thinkingId).innerHTML =
-                    `<span class="text-red-500">[ AISA NEURAL LINK ERROR: ${escHtml(err.message)} ]</span>`;
+                networkState = 'offline';
+                const bubble = document.getElementById(thinkingId);
+                if (bubble) {
+                    bubble.classList.add('err-bubble');
+                    bubble.innerHTML = `<span style="color: var(--neon-red); font-weight: 800;">[ OVERMIND LINK ERROR: ${escHtml(err.message)} ]</span>`;
+                }
             }
 
             chatHistory.scrollTop = chatHistory.scrollHeight;
@@ -509,9 +1130,14 @@
 
         function finishTyping() {
             isTyping = false;
+            isThinkingState = false;
+            syncNeonState();
             chatInput.disabled = false;
             sendBtn.disabled = false;
-            chatInput.focus();
+            // Only auto-refocus on desktop so mobile keyboard does not pop back up over the reply
+            if (window.innerWidth > 768) {
+                chatInput.focus();
+            }
         }
     </script>
 

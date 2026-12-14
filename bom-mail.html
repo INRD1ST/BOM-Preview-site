@@ -477,6 +477,138 @@
                 width: 36px; height: 3px; background: var(--border-color); border-radius: 2px;
             }
         }
+        /* ═══ DESKTOP PRO COMMAND COCKPIT (≥769px — MOBILE UNTOUCHED) ═══ */
+        @media (min-width: 769px) {
+            #dmailHeader {
+                height: 54px !important;
+                padding: 0 24px !important;
+            }
+
+            #workspace {
+                padding: 0 0 38px 0 !important; /* Clears bottom Identity HUD */
+                gap: 0 !important;
+            }
+
+            #leftSidebar {
+                width: 248px !important;
+                border: none !important;
+                border-right: 1px solid var(--border-color) !important;
+            }
+            #desktopIdentityMount {
+                display: none !important;
+            }
+
+            #mailMainPanel {
+                border: none !important;
+            }
+            #inboxList, #sentList {
+                padding: 16px 22px !important;
+            }
+            #viewCompose, #viewReader {
+                padding: 24px 32px !important;
+            }
+
+            /* Collapsible Bottom Identity HUD (Reuses #mobileCurtain cleanly) */
+            #curtainBackdrop,
+            #curtainBody > .grid {
+                display: none !important;
+            }
+
+            #mobileCurtain {
+                display: flex !important;
+                flex-direction: column-reverse !important;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                width: 100%;
+                z-index: 60;
+            }
+
+            #curtainHandle {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+                height: 38px;
+                padding: 0 24px;
+                background: var(--header-bg);
+                border-top: 1px solid var(--border-color);
+                position: relative;
+                cursor: pointer;
+                user-select: none;
+                box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.38);
+            }
+            body.light-mode #curtainHandle {
+                box-shadow: 0 -6px 20px rgba(24, 19, 10, 0.08);
+            }
+            #curtainHandle .curtain-grip-pill { top: 5px; }
+            #curtainHandle .neon-rail { top: 0; bottom: auto; }
+
+            #curtainBody {
+                background: var(--curtain-bg);
+                backdrop-filter: blur(24px);
+                -webkit-backdrop-filter: blur(24px);
+                border-top: 1px solid transparent;
+                max-height: 0;
+                overflow: hidden;
+                opacity: 0;
+                padding: 0 24px;
+                pointer-events: none;
+                transition: max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, padding 0.26s ease;
+            }
+            #mobileCurtain.curtain-open #curtainBody {
+                max-height: 270px;
+                overflow-y: auto;
+                opacity: 1;
+                padding: 16px 24px 18px;
+                border-top-color: var(--border-color);
+                pointer-events: auto;
+            }
+
+            /* 2-Column Cockpit Grid for Mail Identity inside Bottom HUD */
+            #curtainIdentityMount #identityPanel {
+                display: grid !important;
+                grid-template-columns: 310px 1fr;
+                column-gap: 20px;
+                row-gap: 8px;
+                padding: 14px 18px !important;
+                border: 1px solid var(--border-color);
+                background: var(--panel-bg);
+            }
+            #curtainIdentityMount #identityPanel > div:nth-child(1),
+            #curtainIdentityMount #identityPanel > div:nth-child(2),
+            #curtainIdentityMount #identityPanel > #configuredAddresses {
+                grid-column: 1;
+            }
+            #curtainIdentityMount #identityPanel > #configuredAddresses {
+                max-height: 92px;
+                overflow-y: auto;
+            }
+            #curtainIdentityMount #identityPanel > div:nth-child(4) {
+                grid-column: 2;
+                grid-row: 1 / 4;
+                border-top: none !important;
+                border-left: 1px solid var(--border-color);
+                padding-top: 0 !important;
+                padding-left: 20px;
+                display: grid !important;
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 10px !important;
+                align-items: end;
+            }
+            #curtainIdentityMount #identityPanel > div:nth-child(4) > div:first-child {
+                grid-column: 1 / -1;
+            }
+            #curtainIdentityMount #identityPanel > div:nth-child(4) > div:nth-child(5) {
+                grid-column: 1 / 3;
+                height: 36px;
+            }
+            #curtainIdentityMount #identityPanel > div:nth-child(4) > #btnSaveIdentity {
+                grid-column: 3;
+                height: 36px;
+            }
+        }
     </style>
 </head>
 <body class="flex flex-col h-full overflow-hidden">
@@ -996,6 +1128,16 @@
                 sb.from('dmails').select('*').eq('sender_address', myW).order('created_at', { ascending: false }).limit(100)
             ]);
 
+            if (inboxRes.error || sentRes.error) {
+                const msg = (inboxRes.error || sentRes.error).message || 'Supabase query failed';
+                relayStatus = 'offline';
+                syncNeonState();
+                const errHtml = `<div class="p-3 border text-xs" style="border-color: var(--neon-red); color: var(--neon-red);">[ SYNC ERROR ] ${escHtml(msg)}</div>`;
+                document.getElementById('inboxList').innerHTML = errHtml;
+                document.getElementById('sentList').innerHTML = errHtml;
+                return;
+            }
+
             const byId = new Map();
             [...(inboxRes.data || []), ...(sentRes.data || [])].forEach(row => byId.set(row.id, row));
             window.allCloudMail = Array.from(byId.values()).sort(
@@ -1006,6 +1148,7 @@
 
         function subscribeToRealtimeDmail() {
             if (!sb) return;
+            if (realtimeChannel && relayStatus === 'online') return;
             if (realtimeChannel) {
                 try { sb.removeChannel(realtimeChannel); } catch {}
             }
@@ -1407,9 +1550,15 @@
             const mail = window.currentOpenMail;
             if (!mail) return;
 
-            const replyTarget = (mail.sender_display && mail.sender_display.includes('@'))
-                ? mail.sender_display
-                : (mail.sender_address || '');
+            const myW = String(window.walletAddress || '').toLowerCase();
+            const isFromMe = myW && String(mail.sender_address || '').toLowerCase() === myW;
+
+            const replyTarget = isFromMe
+                ? (mail.intended_recipient || mail.recipient_address || '')
+                : ((mail.sender_display && mail.sender_display.includes('@'))
+                    ? mail.sender_display
+                    : (mail.sender_address || ''));
+
             document.getElementById('mailRecipient').value = replyTarget;
 
             const baseSubj = decryptedOpenCache ? decryptedOpenCache.subject : (mail.is_classified ? '' : (mail.subject_encrypted || ''));
@@ -1705,6 +1854,33 @@
                 });
             };
         })();
+        // ═══ DESKTOP PRO COMMAND COCKPIT CONTROLLER ══════════════
+        function syncHudLabel() {
+            const isDesktop = window.innerWidth > 768;
+            curtainLabel.textContent = curtainOpen
+                ? (isDesktop ? '▼ MINIMIZE HUD' : '▲ CLOSE')
+                : (isDesktop ? '▲ MAIL IDENTITY & ALIASES' : '▼ MAIL ID / SYS');
+        }
+
+        const _baseSetCurtainState = setCurtainState;
+        setCurtainState = function(open) {
+            _baseSetCurtainState(open);
+            syncHudLabel();
+        };
+
+        let _lastIsMobile = null;
+        syncResponsiveLayout = function() {
+            const isMobile = window.innerWidth <= 768;
+            if (identityPanel.parentNode !== curtainIdentityMount) {
+                curtainIdentityMount.appendChild(identityPanel);
+            }
+            if (_lastIsMobile !== null && _lastIsMobile !== isMobile) {
+                closeCurtain();
+            }
+            _lastIsMobile = isMobile;
+            syncHudLabel();
+            if (window.upgradeEliteSelects) window.upgradeEliteSelects();
+        };
 
         // ═══ BOOT SEQUENCE ═══════════════════════════════════════
         window.addEventListener('DOMContentLoaded', () => {

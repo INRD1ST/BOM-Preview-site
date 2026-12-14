@@ -1082,21 +1082,7 @@
         };
 
         // ═══ SEND MESSAGE (MULTI-TURN HISTORY + MOBILE KEYBOARD) ═
-        chatInput.addEventListener('focus', () => {
-            document.body.classList.add('keyboard-open');
-            closeCurtain();
-            setTimeout(() => { chatHistory.scrollTop = chatHistory.scrollHeight; }, 180);
-        });
-        chatInput.addEventListener('blur', () => {
-            setTimeout(() => document.body.classList.remove('keyboard-open'), 150);
-        });
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', () => {
-                if (document.activeElement === chatInput) {
-                    chatHistory.scrollTop = chatHistory.scrollHeight;
-                }
-            });
-        }
+        
         let lastSubmitAt = 0;
         chatDock.addEventListener('submit', (e) => {
             e.preventDefault();

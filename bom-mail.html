@@ -6,51 +6,71 @@
     <title>BOM OS - D-Mail</title>
     <link rel="icon" type="image/png" href="icon.png">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.11.1/dist/ethers.umd.min.js"></script>
+    <script>
+        if (typeof ethers === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"><\/script>');
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Orbitron:wght@700;900&display=swap');
-        
+
         :root {
-            --bg-dark: #050505;
-            --header-bg: #000000;
-            --border-color: #333333;
-            --accent-main: #ffffff;
-            --accent-muted: #888888;
-            --panel-bg: rgba(10, 10, 12, 0.85);
+            --bg-dark: #070604;
+            --header-bg: #0c0a06;
+            --border-color: #3a301e;
+            --accent-main: #fffdf5;
+            --accent-muted: #a6977c;
+            --panel-bg: rgba(15, 12, 7, 0.9);
+            --curtain-bg: rgba(12, 10, 5, 0.97);
+            --neon-amber: #f59e0b;
+            --neon-gold: #fde047;
+            --neon-red: #ff2e4c;
         }
 
         body.light-mode {
-            --bg-dark: #f0f0f5;
+            --bg-dark: #f7f4ec;
             --header-bg: #ffffff;
-            --border-color: #cccccc;
-            --accent-main: #000000;
-            --accent-muted: #666666;
-            --panel-bg: rgba(255, 255, 255, 0.9);
+            --border-color: #dfd5be;
+            --accent-main: #18130a;
+            --accent-muted: #73654d;
+            --panel-bg: rgba(255, 255, 255, 0.95);
+            --curtain-bg: rgba(252, 249, 242, 0.98);
+            --neon-amber: #d97706;
+            --neon-gold: #b45309;
+            --neon-red: #dc2626;
         }
 
-        body {
+        * { box-sizing: border-box; }
+        .hidden { display: none !important; }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); }
+
+        html, body {
+            height: 100%;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
             background-color: var(--bg-dark);
             color: var(--accent-main);
             font-family: 'JetBrains Mono', monospace;
-            margin: 0;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            transition: background-color 0.5s, color 0.5s;
+            transition: background-color 0.35s, color 0.35s;
         }
 
         .omni-bg {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
-            background-image: 
-                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image:
+                linear-gradient(rgba(245, 158, 11, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(245, 158, 11, 0.035) 1px, transparent 1px);
             background-size: 40px 40px;
         }
         body.light-mode .omni-bg {
-            background-image: 
-                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+            background-image:
+                linear-gradient(rgba(217, 119, 6, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(217, 119, 6, 0.045) 1px, transparent 1px);
         }
 
         .orbitron { font-family: 'Orbitron', sans-serif; }
@@ -60,55 +80,60 @@
             border: 1px solid var(--border-color);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
-            transition: background 0.5s, border-color 0.5s;
+            border-radius: 0px;
+            transition: background 0.35s, border-color 0.35s;
         }
 
         .input-dark {
             background: var(--bg-dark);
             border: 1px solid var(--border-color);
             color: var(--accent-main);
-            padding: 12px;
+            border-radius: 0px;
+            padding: 10px 12px;
             width: 100%;
-            transition: 0.3s;
+            transition: 0.25s;
             font-family: 'JetBrains Mono', monospace;
-            font-size: 13px;
+            font-size: 12px;
         }
         .input-dark:focus {
             outline: none;
-            border-color: var(--accent-main);
-            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+            border-color: var(--neon-amber);
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
         }
 
         .btn-primary {
             background: var(--accent-main);
             color: var(--bg-dark);
             font-weight: 800;
-            padding: 12px 24px;
-            transition: 0.3s;
+            padding: 10px 20px;
+            border-radius: 0px;
+            transition: 0.2s;
             cursor: pointer;
             text-align: center;
             letter-spacing: 1px;
             border: 1px solid var(--accent-main);
             font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
             text-transform: uppercase;
+            white-space: nowrap;
         }
         .btn-primary:hover {
             background: transparent;
             color: var(--accent-main);
-            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
-            transform: translateY(-1px);
+            box-shadow: 0 0 16px rgba(245, 158, 11, 0.28);
         }
+        .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 
         .btn-secondary {
             background: transparent;
             color: var(--accent-main);
             border: 1px solid var(--border-color);
             font-weight: 800;
-            padding: 10px 16px;
-            transition: 0.3s;
+            padding: 6px 12px;
+            transition: 0.2s;
             cursor: pointer;
             text-align: center;
-            letter-spacing: 1px;
+            letter-spacing: 0.8px;
             font-family: 'JetBrains Mono', monospace;
             font-size: 10px;
             text-transform: uppercase;
@@ -116,356 +141,714 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            white-space: nowrap;
         }
         .btn-secondary:hover {
             background: var(--accent-main);
             color: var(--bg-dark);
             border-color: var(--accent-main);
         }
-        .btn-secondary:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
+        .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 
-        .unread-dot { width: 8px; height: 8px; background: var(--accent-main); border-radius: 50%; display: inline-block; }
-        
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: var(--border-color); }
-
-        /* MAIL ITEM STYLING (DARK MODE DEFAULT) */
         .mail-item {
-            background: rgba(0, 0, 0, 0.2);
+            background: rgba(245, 158, 11, 0.02);
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.18s;
             border-left: 2px solid transparent;
         }
         .mail-item:hover {
-            background: rgba(255, 255, 255, 0.05);
-            border-color: var(--accent-main);
+            background: rgba(245, 158, 11, 0.08);
+            border-color: var(--neon-amber);
         }
-        .mail-item.active { 
-            background: rgba(255,255,255,0.1); 
-            border-left-color: var(--accent-main); 
-            font-weight: bold; 
+        .mail-item.active {
+            background: rgba(245, 158, 11, 0.14);
+            border-left-color: var(--neon-gold);
+            color: var(--accent-main) !important;
+            font-weight: bold;
+        }
+        body.light-mode .mail-item { background: rgba(255, 255, 255, 0.72); }
+        body.light-mode .mail-item:hover { background: #ffffff; }
+
+        .unread-dot {
+            width: 7px; height: 7px;
+            background: var(--neon-gold);
+            box-shadow: 0 0 8px var(--neon-amber);
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
         }
 
-        /* MAIL ITEM STYLING (LIGHT MODE) */
-        body.light-mode .mail-item {
-            background: rgba(255, 255, 255, 0.6); 
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02); 
+        .meta-pill {
+            font-size: 8.5px;
+            font-weight: 800;
+            padding: 2px 5px;
+            border: 1px solid var(--border-color);
+            color: var(--accent-muted);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
         }
-        body.light-mode .mail-item:hover {
-            background: rgba(255, 255, 255, 1); 
-            border-color: var(--accent-main);
+        .meta-pill.amber {
+            border-color: var(--neon-amber);
+            color: var(--neon-gold);
+        }
+
+        /* ═══ AMBER / GOLD NEON ORB & RUNNING LIGHT ═════════════ */
+        .neon-orb {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+            background: var(--neon-amber);
+            box-shadow: 0 0 10px var(--neon-amber), 0 0 18px rgba(245, 158, 11, 0.65);
+            animation: orbPulse 2.2s ease-in-out infinite;
+        }
+        .state-busy .neon-orb {
+            background: var(--neon-gold);
+            box-shadow: 0 0 12px var(--neon-gold), 0 0 24px rgba(253, 224, 71, 0.9);
+            animation: orbPulse 0.6s ease-in-out infinite;
+        }
+        .state-offline .neon-orb {
+            background: var(--neon-red);
+            box-shadow: 0 0 10px var(--neon-red), 0 0 18px rgba(255, 46, 76, 0.75);
+            animation: orbPulse 0.9s ease-in-out infinite;
+        }
+        @keyframes orbPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+
+        .neon-rail {
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            height: 2px;
+            background: rgba(245, 158, 11, 0.2);
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .neon-runner {
+            position: absolute;
+            top: 0; left: -45%;
+            width: 45%; height: 100%;
+            background: linear-gradient(90deg, transparent 0%, var(--neon-amber) 38%, #fef08a 55%, var(--neon-gold) 72%, transparent 100%);
+            box-shadow: 0 0 12px var(--neon-amber), 0 0 22px rgba(245, 158, 11, 0.85);
+            animation: neonSweep 2.6s ease-in-out infinite;
+        }
+        .state-busy .neon-rail { background: rgba(253, 224, 71, 0.28); }
+        .state-busy .neon-runner {
+            background: linear-gradient(90deg, transparent 0%, var(--neon-amber) 28%, #ffffff 52%, var(--neon-gold) 74%, transparent 100%);
+            box-shadow: 0 0 14px var(--neon-gold), 0 0 26px rgba(253, 224, 71, 0.95);
+            animation: neonSweep 0.85s linear infinite;
+        }
+        .state-offline .neon-rail { background: rgba(255, 46, 76, 0.24); }
+        .state-offline .neon-runner {
+            background: linear-gradient(90deg, transparent 0%, var(--neon-red) 40%, #ff9aae 55%, var(--neon-red) 75%, transparent 100%);
+            box-shadow: 0 0 12px var(--neon-red), 0 0 22px rgba(255, 46, 76, 0.85);
+            animation: neonSweep 1.2s linear infinite;
+        }
+        @keyframes neonSweep {
+            0%   { left: -45%; }
+            100% { left: 105%; }
+        }
+
+        /* ═══ ELITE TACTICAL SELECTOR (AMBER / GOLD EDITION) ════ */
+        .elite-select-native { display: none !important; }
+        .elite-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--accent-main);
+            padding: 9px 11px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+        .elite-trigger:hover,
+        .elite-trigger.open {
+            border-color: var(--neon-amber);
+            box-shadow: 0 0 14px rgba(245, 158, 11, 0.2);
+            background: rgba(245, 158, 11, 0.05);
+        }
+        .elite-trigger-main { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+        .elite-trigger-dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: var(--neon-amber);
+            box-shadow: 0 0 8px var(--neon-amber);
+            flex-shrink: 0;
+        }
+        .elite-trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .elite-trigger-tag {
+            font-size: 8.5px; font-weight: 800; padding: 1px 5px;
+            border: 1px solid var(--border-color); color: var(--neon-gold);
+            text-transform: uppercase; letter-spacing: 0.5px; flex-shrink: 0;
+        }
+        .elite-chevron { font-size: 10px; color: var(--neon-amber); transition: transform 0.22s ease; flex-shrink: 0; }
+        .elite-trigger.open .elite-chevron { transform: rotate(180deg); }
+
+        #eliteSelectBackdrop {
+            position: fixed; inset: 0; z-index: 9000;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+            opacity: 0; visibility: hidden; pointer-events: none;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+        }
+        #eliteSelectBackdrop.open { opacity: 1; visibility: visible; pointer-events: auto; }
+
+        #eliteSelectPanel {
+            position: fixed; z-index: 9010;
+            background: var(--curtain-bg);
+            border: 1px solid var(--border-color);
+            border-top: 2px solid var(--neon-amber);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.68), 0 0 22px rgba(245, 158, 11, 0.16);
+            backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+            opacity: 0; visibility: hidden; pointer-events: none;
+            transform: translateY(-6px);
+            transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s;
+            display: flex; flex-direction: column; max-height: 290px;
+        }
+        #eliteSelectPanel.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); }
+
+        .elite-sheet-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 14px; border-bottom: 1px solid var(--border-color);
+            background: rgba(245, 158, 11, 0.05); flex-shrink: 0;
+        }
+        .elite-sheet-title { font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--neon-gold); }
+        .elite-sheet-close {
+            background: transparent; border: 1px solid var(--border-color); color: var(--accent-muted);
+            font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 800; padding: 2px 8px; cursor: pointer;
+        }
+        .elite-sheet-list {
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+            padding: 6px; display: flex; flex-direction: column; gap: 5px;
+        }
+        .elite-opt {
+            width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 10px 12px; background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color); color: var(--accent-main);
+            font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+            text-align: left; cursor: pointer; transition: all 0.16s ease;
+        }
+        body.light-mode .elite-opt { background: rgba(217, 119, 6, 0.03); }
+        .elite-opt:hover:not(:disabled) { border-color: var(--neon-amber); background: rgba(245, 158, 11, 0.09); }
+        .elite-opt.selected {
+            border-color: var(--neon-amber); border-left: 3px solid var(--neon-gold);
+            background: rgba(245, 158, 11, 0.15);
+            box-shadow: inset 0 0 16px rgba(245, 158, 11, 0.08);
+        }
+        .elite-opt:disabled { opacity: 0.46; cursor: not-allowed; border-style: dashed; }
+        .elite-opt-badge {
+            font-size: 8.5px; font-weight: 800; padding: 2px 6px;
+            border: 1px solid var(--border-color); text-transform: uppercase; letter-spacing: 0.6px;
+            flex-shrink: 0; color: var(--accent-muted);
+        }
+        .elite-opt.selected .elite-opt-badge { border-color: var(--neon-amber); color: var(--neon-gold); }
+
+        /* Desktop defaults for mobile-only elements */
+        #curtainBackdrop,
+        #mobileCurtain,
+        #mobileTabBar { display: none; }
+
+        /* ═══ MOBILE TOP PULL-DOWN CURTAIN + 3 LOCKED TABS ══════ */
+        @media (max-width: 768px) {
+            html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; width: 0 !important; }
+            html, body { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+
+            #dmailHeader {
+                position: fixed !important;
+                top: 0; left: 0; right: 0;
+                height: 52px !important;
+                min-height: 52px !important;
+                padding: 0 12px !important;
+                border-top: none !important;
+                border-left: none !important;
+                border-right: none !important;
+                z-index: 70 !important;
+            }
+            #desktopHeaderActions,
+            #headerNeonRail,
+            #leftSidebar {
+                display: none !important;
+            }
+
+            #curtainBackdrop {
+                position: fixed; inset: 0; z-index: 50;
+                background: rgba(0, 0, 0, 0.72);
+                backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+            }
+            #curtainBackdrop.open { display: block; }
+
+            #mobileCurtain {
+                display: flex; flex-direction: column;
+                position: fixed; top: 52px; left: 0; right: 0;
+                width: 100%; z-index: 60;
+            }
+
+            #curtainBody {
+                background: var(--curtain-bg);
+                backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+                border-bottom: 1px solid transparent;
+                max-height: 0; overflow: hidden; opacity: 0; padding: 0 12px;
+                pointer-events: none;
+                transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, padding 0.28s ease;
+            }
+            #mobileCurtain.curtain-open #curtainBody {
+                max-height: min(64dvh, calc(100dvh - 195px));
+                overflow-y: auto; -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain; touch-action: pan-y;
+                opacity: 1; padding: 12px;
+                border-bottom-color: var(--border-color);
+                pointer-events: auto;
+            }
+
+            #curtainHandle {
+                display: flex; align-items: center; justify-content: space-between; gap: 10px;
+                height: 36px; padding: 0 12px;
+                background: var(--header-bg);
+                border-bottom: 1px solid var(--border-color);
+                position: relative; cursor: pointer; user-select: none; touch-action: none;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+            }
+            .curtain-grip-pill {
+                position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+                width: 34px; height: 3px; background: var(--border-color); border-radius: 2px;
+            }
+
+            #mobileTabBar {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                position: fixed !important;
+                top: 88px; left: 0; right: 0;
+                width: 100%; height: 42px; z-index: 40;
+                background: var(--panel-bg);
+                border-bottom: 1px solid var(--border-color);
+                backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            }
+            .m-tab-btn {
+                min-width: 0; height: 100%; padding: 0 6px;
+                font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 800;
+                letter-spacing: 0.6px; text-transform: uppercase;
+                background: transparent; color: var(--accent-muted);
+                border: none; border-bottom: 2px solid transparent; cursor: pointer;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            }
+            .m-tab-btn.active {
+                color: var(--neon-gold);
+                border-bottom-color: var(--neon-amber);
+                background: rgba(245, 158, 11, 0.1);
+            }
+
+            #workspace {
+                margin-top: 130px !important; /* 52px header + 36px handle + 42px tabs */
+                height: calc(100dvh - 130px) !important;
+                padding: 0 !important;
+                gap: 0 !important;
+            }
+            #mailMainPanel {
+                border: none !important;
+            }
+
+            /* Clearance for Dashboard's closed 40px bottom AIsa drawer */
+            body.in-dashboard #inboxList,
+            body.in-dashboard #sentList,
+            body.in-dashboard #viewCompose,
+            body.in-dashboard #viewReader {
+                padding-bottom: 64px !important;
+            }
+
+            #eliteSelectPanel {
+                left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
+                width: 100% !important; max-height: 70dvh;
+                border-left: none; border-right: none; border-bottom: none;
+                transform: translateY(100%);
+                padding-bottom: max(54px, env(safe-area-inset-bottom));
+            }
+            #eliteSelectPanel.open { transform: translateY(0); }
+            .elite-opt { padding: 13px 14px; font-size: 12px; }
+            .elite-sheet-head { position: relative; padding-top: 16px; }
+            .elite-sheet-head::before {
+                content: ''; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+                width: 36px; height: 3px; background: var(--border-color); border-radius: 2px;
+            }
         }
     </style>
 </head>
-<body class="flex flex-col h-screen md:p-4 gap-0 md:gap-4">
+<body class="flex flex-col h-full overflow-hidden">
 
     <div class="omni-bg"></div>
+    <div id="curtainBackdrop" onclick="closeCurtain()"></div>
 
-    <!-- RESPONSIVE HEADER -->
-    <header class="h-16 md:border border-b border-[var(--border-color)] flex items-center justify-between px-4 shrink-0 glass-panel z-40">
-        <div class="flex items-center gap-3">
-            <!-- Mobile Hamburger Button -->
-            <button class="md:hidden text-[var(--accent-main)] p-2 -ml-2" onclick="toggleSidebar()">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-            </button>
-            <h1 class="text-base md:text-lg font-black orbitron tracking-widest text-[var(--accent-main)]">D-MAIL</h1>
-            <div class="hidden md:block text-[10px] text-[var(--accent-muted)] border border-[var(--border-color)] px-2 py-0.5 font-bold">[ ASYNCHRONOUS LEDGER MAIL ]</div>
+    <!-- HEADER -->
+    <header id="dmailHeader" class="h-[60px] border-b border-[var(--border-color)] flex items-center justify-between gap-3 px-4 md:px-6 shrink-0 glass-panel relative z-20" style="background: var(--header-bg);">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <span class="neon-orb"></span>
+            <h1 class="text-sm md:text-lg font-black orbitron tracking-widest text-[var(--accent-main)] truncate">D-MAIL</h1>
+            <div class="text-[9px] text-[var(--accent-muted)] border border-[var(--border-color)] px-2 py-0.5 font-bold hidden sm:block">[ SUPABASE LEDGER MAIL ]</div>
         </div>
-        
-        <div class="flex items-center gap-4">
-            <!-- Hidden on mobile, moved to sidebar -->
-            <a href="fns.html" class="hidden md:inline-flex btn-secondary">[ FNS TERMINAL ]</a>
-            <button id="themeToggle" onclick="toggleTheme()" class="hidden md:inline-flex btn-secondary">[ LIGHT MODE ]</button>
-            
-            <div id="walletStatus" class="hidden sm:block text-xs text-[var(--accent-muted)] font-bold">DISCONNECTED</div>
-            <button id="btnConnect" onclick="window.connectWallet()" class="btn-primary py-2 px-4 text-[10px] md:text-xs">CONNECT</button>
+
+        <div class="flex items-center gap-2 md:gap-3 shrink-0">
+            <div id="desktopHeaderActions" class="flex items-center gap-2.5">
+                <button onclick="navigateTo('fns.html')" class="btn-secondary">[ FNS TERMINAL ]</button>
+                <button id="themeToggle" onclick="toggleTheme()" class="btn-secondary">[ LIGHT MODE ]</button>
+            </div>
+            <div id="walletStatus" class="text-[10px] md:text-xs text-[var(--accent-muted)] font-bold truncate max-w-[92px] md:max-w-none">DISCONNECTED</div>
+            <button id="btnConnect" onclick="window.connectWallet()" class="btn-primary py-1.5 px-2.5 md:py-2 md:px-3 text-[9px] md:text-[11px]">CONNECT</button>
+        </div>
+
+        <!-- Desktop Amber / Gold Neon Running Light -->
+        <div id="headerNeonRail" class="neon-rail">
+            <div class="neon-runner"></div>
         </div>
     </header>
 
-    <div class="flex flex-1 md:gap-6 min-h-0 relative">
-        
-        <!-- MOBILE OVERLAY BACKDROP -->
-        <div id="sidebarOverlay" class="fixed inset-0 bg-black/70 z-40 hidden md:hidden backdrop-blur-sm transition-opacity" onclick="toggleSidebar()"></div>
-
-        <!-- LEFT PANEL: Mailbox Navigation (Drawer on Mobile) -->
-        <div id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 glass-panel flex flex-col transform -translate-x-full transition-transform duration-300 md:relative md:translate-x-0 bg-[var(--bg-dark)] md:bg-transparent h-full md:h-auto border-r md:border-r-0 border-[var(--border-color)]">
-            
-            <div class="p-4 border-b border-[var(--border-color)] bg-black/20">
-                <button onclick="switchView('compose')" class="btn-primary w-full text-xs min-h-[44px]">[ + COMPOSE ]</button>
-            </div>
-            
-            <div class="p-2 flex-1 overflow-y-auto">
-                <div id="navInbox" class="mail-item active p-4 min-h-[48px] text-xs flex justify-between items-center mb-1 cursor-pointer" onclick="switchView('inbox')">
-                    <span>INBOX</span><span id="inboxCount" class="text-[10px] text-[var(--accent-muted)]">0</span>
-                </div>
-                <div id="navSent" class="mail-item p-4 min-h-[48px] text-xs flex justify-between items-center mb-1 text-[var(--accent-muted)] cursor-pointer" onclick="switchView('sent')">
-                    <span>SENT</span>
-                </div>
-            </div>
-            
-            <!-- FNS MAIL IDENTITY CONFIGURATION PANEL -->
-            <div class="border-t border-[var(--border-color)] flex-shrink-0 overflow-y-auto" style="max-height:250px;">
-                <div class="p-4 flex flex-col gap-3">
-                    <div class="text-[9px] font-bold uppercase tracking-widest text-[var(--accent-muted)]">[ MAIL IDENTITY ]</div>
-                    <div id="configuredAddresses" class="flex flex-col gap-2"></div>
-                    <input type="text" id="mailPrefix" class="input-dark min-h-[40px]" style="font-size:11px;padding:8px;" placeholder="prefix (e.g. admin)" autocomplete="off" oninput="updateMailPreview()">
-                    <input type="text" id="fnsNameInput" class="input-dark min-h-[40px]" style="font-size:11px;padding:8px;" placeholder="fns name (e.g. hole)" autocomplete="off" oninput="updateMailPreview()">
-                    <div id="mailPreview" class="text-[10px] font-mono text-[var(--accent-muted)] py-1">--</div>
-                    <button onclick="createMailIdentity()" class="btn-primary min-h-[40px]" style="font-size:10px;">[ + SAVE IDENTITY ]</button>
-                </div>
+    <!-- MOBILE-ONLY TOP PULL-DOWN CURTAIN -->
+    <div id="mobileCurtain">
+        <div id="curtainBody">
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <button onclick="navigateTo('fns.html')" class="btn-secondary py-2">[ FNS TERMINAL ]</button>
+                <button id="themeToggleMobile" onclick="toggleTheme()" class="btn-secondary py-2">[ LIGHT MODE ]</button>
             </div>
 
-            <!-- Mobile Only: Quick Actions Footer -->
-            <div class="p-4 flex flex-col gap-2 border-t border-[var(--border-color)] md:hidden bg-black/20">
-                <button id="themeToggleMobile" onclick="toggleTheme()" class="btn-secondary w-full min-h-[44px]">[ LIGHT MODE ]</button>
-                <a href="fns.html" class="btn-secondary w-full min-h-[44px]">[ FNS TERMINAL ]</a>
-            </div>
-
-            <div class="p-4 border-t border-[var(--border-color)] bg-black/40">
-                <h3 class="text-[10px] font-bold uppercase tracking-widest mb-2 text-[var(--accent-muted)]">Active Identity</h3>
-                <div id="sidebarIdentity" class="text-xs font-bold truncate text-[var(--accent-main)]">Disconnected</div>
-            </div>
+            <!-- Mail Identity Creator & Saved Aliases mount here on mobile -->
+            <div id="curtainIdentityMount"></div>
         </div>
 
-        <!-- CENTER/RIGHT PANEL: Mail Display Area -->
-        <div class="glass-panel flex-1 flex flex-col min-h-0 border-x-0 md:border-x">
-            
+        <!-- AMBER / GOLD NEON PULL HANDLE BAR -->
+        <div id="curtainHandle" role="button" aria-expanded="false" aria-label="Toggle D-Mail Identity Curtain">
+            <div class="curtain-grip-pill"></div>
+            <div class="flex items-center gap-2 min-w-0 flex-1 pt-0.5">
+                <span class="neon-orb"></span>
+                <span id="curtainTickerText" class="text-[10px] truncate font-bold text-[var(--accent-muted)]">
+                    CONNECT WALLET FOR D-MAIL
+                </span>
+                <span id="curtainUnreadBadge" class="hidden text-[8px] font-extrabold px-1.5 py-0.5 uppercase tracking-wider shrink-0"
+                    style="background: var(--neon-amber); color: #000;">0 NEW</span>
+            </div>
+            <span id="curtainToggleLabel" class="text-[9px] font-extrabold tracking-widest shrink-0 pt-0.5" style="color: var(--neon-gold);">
+                ▼ MAIL ID / SYS
+            </span>
+            <div class="neon-rail">
+                <div class="neon-runner"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MOBILE 3-TAB BAR -->
+    <nav id="mobileTabBar" aria-label="D-Mail Folders">
+        <button class="m-tab-btn active" id="mTabInbox" onclick="switchView('inbox')">INBOX (<span id="mobileInboxCount">0</span>)</button>
+        <button class="m-tab-btn" id="mTabSent" onclick="switchView('sent')">SENT</button>
+        <button class="m-tab-btn" id="mTabCompose" onclick="switchView('compose')">+ COMPOSE</button>
+    </nav>
+
+    <!-- MAIN WORKSPACE -->
+    <div id="workspace" class="flex flex-1 p-3 md:p-5 gap-4 md:gap-5 min-h-0 relative z-10 overflow-hidden">
+
+        <!-- DESKTOP LEFT SIDEBAR -->
+        <aside id="leftSidebar" class="w-72 lg:w-80 glass-panel shrink-0 flex flex-col min-h-0">
+            <div class="p-3.5 border-b border-[var(--border-color)] bg-black/20">
+                <button onclick="switchView('compose')" class="btn-primary w-full text-xs py-2.5">[ + COMPOSE MAIL ]</button>
+            </div>
+
+            <div class="p-2 shrink-0">
+                <div id="navInbox" class="mail-item active p-3 text-xs flex justify-between items-center mb-1" onclick="switchView('inbox')">
+                    <span>INBOX</span>
+                    <span id="inboxCount" class="text-[10px] font-bold" style="color: var(--neon-gold);">0</span>
+                </div>
+                <div id="navSent" class="mail-item p-3 text-xs flex justify-between items-center text-[var(--accent-muted)]" onclick="switchView('sent')">
+                    <span>SENT</span>
+                    <span id="sentCount" class="text-[10px] text-[var(--accent-muted)]">0</span>
+                </div>
+            </div>
+
+            <!-- Identity Mount (moves cleanly into Mobile Curtain on <=768px) -->
+            <div id="desktopIdentityMount" class="flex-1 overflow-y-auto border-t border-[var(--border-color)]">
+                <div id="identityPanel" class="p-4 flex flex-col gap-3">
+                    <div class="flex justify-between items-center">
+                        <div class="text-[10px] font-bold uppercase tracking-widest" style="color: var(--neon-gold);">[ MAIL IDENTITY ]</div>
+                        <span id="relayBadge" class="text-[9px] font-bold" style="color: var(--neon-amber);">SYNCING</span>
+                    </div>
+
+                    <div class="text-[10px] text-[var(--accent-muted)] border border-[var(--border-color)] px-2.5 py-1.5 bg-black/20 flex justify-between items-center">
+                        <span>ACTIVE</span>
+                        <span id="sidebarIdentity" class="font-bold text-[var(--accent-main)] truncate max-w-[145px]">Disconnected</span>
+                    </div>
+
+                    <!-- Configured Aliases List -->
+                    <div id="configuredAddresses" class="flex flex-col gap-1.5">
+                        <div class="text-[10px] text-[var(--accent-muted)] italic">Connect wallet to view aliases.</div>
+                    </div>
+
+                    <!-- Mint New FNS Email Alias -->
+                    <div class="border-t border-[var(--border-color)] pt-3 flex flex-col gap-2.5">
+                        <div class="text-[9px] font-bold uppercase tracking-widest text-[var(--accent-muted)]">CREATE FNS ALIAS</div>
+                        <div>
+                            <label class="text-[9px] text-[var(--accent-muted)] font-bold uppercase block mb-1">PREFIX</label>
+                            <input type="text" id="mailPrefix" class="input-dark text-xs py-2" placeholder="e.g. admin, ceo, ops" autocomplete="off" oninput="updateMailPreview()">
+                        </div>
+                        <div>
+                            <label class="text-[9px] text-[var(--accent-muted)] font-bold uppercase block mb-1">OWNED FNS NAMESPACE</label>
+                            <select id="fnsNameSelect" class="input-dark text-xs cursor-pointer" onchange="syncFnsSelectToInput()">
+                                <option value="">Type Manually Below (Custom)</option>
+                            </select>
+                        </div>
+                        <input type="text" id="fnsNameInput" class="input-dark text-xs py-2" placeholder="or type FNS name (e.g. hole)" autocomplete="off" oninput="updateMailPreview()">
+                        <div class="text-[10px] py-1 px-2 border border-[var(--border-color)] bg-black/25 flex justify-between items-center">
+                            <span class="text-[var(--accent-muted)]">PREVIEW:</span>
+                            <span id="mailPreview" class="font-bold truncate" style="color: var(--neon-gold);">--</span>
+                        </div>
+                        <button id="btnSaveIdentity" onclick="createMailIdentity()" class="btn-primary text-[10px] py-2 w-full">[ + LOCK IN ALIAS ]</button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- RIGHT PANEL: Inbox / Sent / Compose / Reader -->
+        <section id="mailMainPanel" class="glass-panel flex-1 flex flex-col min-h-0 min-w-0">
+
             <!-- INBOX VIEW -->
             <div id="viewInbox" class="flex-1 flex flex-col min-h-0">
-                <div class="p-4 border-b border-[var(--border-color)] bg-black/20 shrink-0">
+                <div class="p-3.5 border-b border-[var(--border-color)] bg-black/20 flex justify-between items-center shrink-0">
                     <h2 class="text-xs font-bold uppercase tracking-widest">INBOX TRANSMISSIONS</h2>
+                    <button onclick="loadWalletMailbox()" class="btn-secondary text-[9px] px-2.5 py-1">SYNC</button>
                 </div>
-                <div id="inboxList" class="flex-1 overflow-y-auto p-2 md:p-4 flex flex-col gap-2 bg-black/40 text-xs">
+                <div id="inboxList" class="flex-1 overflow-y-auto p-3 md:p-4 flex flex-col gap-2 bg-black/30 text-xs">
                     <div class="text-[var(--accent-muted)] italic p-2">Connect wallet to load ledger mail...</div>
                 </div>
             </div>
 
             <!-- SENT VIEW -->
             <div id="viewSent" class="hidden flex-1 flex flex-col min-h-0">
-                <div class="p-4 border-b border-[var(--border-color)] bg-black/20 shrink-0">
+                <div class="p-3.5 border-b border-[var(--border-color)] bg-black/20 flex justify-between items-center shrink-0">
                     <h2 class="text-xs font-bold uppercase tracking-widest">SENT TRANSMISSIONS</h2>
+                    <button onclick="loadWalletMailbox()" class="btn-secondary text-[9px] px-2.5 py-1">SYNC</button>
                 </div>
-                <div id="sentList" class="flex-1 overflow-y-auto p-2 md:p-4 flex flex-col gap-2 bg-black/40 text-xs">
+                <div id="sentList" class="flex-1 overflow-y-auto p-3 md:p-4 flex flex-col gap-2 bg-black/30 text-xs">
                     <div class="text-[var(--accent-muted)] italic p-2">No outgoing transmissions recorded.</div>
                 </div>
             </div>
 
             <!-- COMPOSE VIEW -->
             <div id="viewCompose" class="hidden flex-1 flex flex-col min-h-0 p-4 md:p-6 overflow-y-auto">
-                <h2 class="text-xs font-bold uppercase tracking-widest mb-6 border-b border-[var(--border-color)] pb-3">NEW ASYNCHRONOUS DISPATCH</h2>
-                
-                <div class="flex flex-col gap-5 w-full md:max-w-2xl">
+                <h2 class="text-xs font-bold uppercase tracking-widest mb-5 border-b border-[var(--border-color)] pb-3" style="color: var(--neon-gold);">NEW ASYNCHRONOUS DISPATCH</h2>
+
+                <div class="flex flex-col gap-4 w-full md:max-w-2xl">
                     <div>
-                        <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-2 block">Send As (Alias):</label>
-                        <select id="mailIdentity" class="input-dark text-xs min-h-[48px] cursor-pointer">
-                            <option value="raw">Raw Wallet Address</option>
+                        <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-1.5 block">Send As (Identity / Alias)</label>
+                        <select id="mailIdentity" class="input-dark text-xs cursor-pointer">
+                            <option value="raw">Base Wallet (Auto)</option>
                         </select>
                     </div>
+
                     <div>
-                        <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-2 block">Recipient FNS or Address:</label>
-                        <input type="text" id="mailRecipient" class="input-dark text-xs min-h-[48px]" placeholder="e.g. logistics or 0x..." autocomplete="off">
+                        <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-1.5 block">Recipient (FNS Alias, FNS Name, or 0x Address)</label>
+                        <input type="text" id="mailRecipient" class="input-dark text-xs" placeholder="e.g. admin@hole.w3, logistics, or 0x..." autocomplete="off">
                     </div>
+
                     <div>
-                        <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-2 block">Subject Line:</label>
-                        <input type="text" id="mailSubject" class="input-dark text-xs min-h-[48px]" placeholder="Transmission subject..." autocomplete="off">
+                        <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase mb-1.5 block">Subject Line</label>
+                        <input type="text" id="mailSubject" class="input-dark text-xs" placeholder="Transmission subject..." autocomplete="off">
                     </div>
+
+                    <!-- Optional Classified AES-256 Mode -->
+                    <div class="border border-[var(--border-color)] p-3 bg-black/25 flex flex-col gap-2.5">
+                        <div class="flex justify-between items-center gap-3">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase" style="color: var(--neon-gold);">🔒 Classified Mode (AES-256-GCM)</div>
+                                <div class="text-[9px] text-[var(--accent-muted)]">Encrypts subject &amp; body locally with a shared passphrase.</div>
+                            </div>
+                            <input type="checkbox" id="classifiedToggle" class="accent-amber-500 cursor-pointer w-4 h-4 shrink-0" onchange="toggleClassifiedInput()">
+                        </div>
+                        <div id="classifiedPassWrap" class="hidden">
+                            <input type="password" id="classifiedPassphrase" class="input-dark text-xs py-2" placeholder="Enter shared decryption passphrase..." autocomplete="off">
+                        </div>
+                    </div>
+
                     <div>
-                        <div class="flex items-center justify-between mb-2 gap-2">
-                            <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase block">Payload / Message:</label>
+                        <div class="flex items-center justify-between mb-1.5 gap-2">
+                            <label class="text-[10px] text-[var(--accent-muted)] font-bold uppercase block">Payload / Message</label>
                             <button id="btnAisaDraft" type="button" onclick="draftWithAisa()" class="btn-secondary py-1 px-2.5 text-[9px]">[ AISA DRAFT ]</button>
                         </div>
-                        <textarea id="mailBody" class="input-dark text-xs h-40 md:h-64 resize-none p-4" placeholder="Write your message or rough notes, then click [ AISA DRAFT ] to polish..."></textarea>
+                        <textarea id="mailBody" class="input-dark text-xs h-36 md:h-56 resize-none p-3" placeholder="Write your message or rough notes, then click [ AISA DRAFT ] to polish..."></textarea>
                     </div>
-                    <div class="flex flex-col md:flex-row gap-4 pt-2">
-                        <button onclick="switchView('inbox')" class="btn-secondary w-full md:w-auto px-6 min-h-[48px]">CANCEL</button>
-                        <button onclick="sendMail()" class="btn-primary flex-1 min-h-[48px]">DISPATCH LEDGER MAIL</button>
+
+                    <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                        <button type="button" onclick="switchView('inbox')" class="btn-secondary w-full sm:w-auto px-6 py-2.5">CANCEL</button>
+                        <button type="button" id="btnDispatchMail" onclick="sendMail()" class="btn-primary flex-1 py-2.5">DISPATCH LEDGER MAIL</button>
                     </div>
                 </div>
             </div>
 
             <!-- READER VIEW -->
             <div id="viewReader" class="hidden flex-1 flex flex-col min-h-0 p-4 md:p-6 overflow-y-auto">
-                <div class="flex justify-between items-center mb-6 border-b border-[var(--border-color)] pb-4">
-                    <button id="backBtn" onclick="switchView('inbox')" class="btn-secondary text-[10px] min-h-[44px]">← BACK</button>
-                    <div class="text-[10px] text-[var(--accent-muted)] font-mono" id="readerDate">--/--/----</div>
+                <div class="flex justify-between items-center gap-2 mb-4 border-b border-[var(--border-color)] pb-3">
+                    <button id="backBtn" onclick="switchView('inbox')" class="btn-secondary text-[10px]">← BACK</button>
+                    <div class="flex items-center gap-2">
+                        <span id="readerClassifiedPill" class="hidden meta-pill amber">🔒 CLASSIFIED</span>
+                        <div class="text-[10px] text-[var(--accent-muted)]" id="readerDate">--/--/----</div>
+                    </div>
                 </div>
-                <div class="text-sm md:text-base font-bold mb-3 break-words" id="readerSubject">Subject...</div>
-                <div class="text-xs text-[var(--accent-muted)] mb-6 font-mono break-all" id="readerSender">From: 0x...</div>
-                <div class="glass-panel p-4 md:p-6 text-xs md:text-sm leading-relaxed whitespace-pre-wrap bg-black/40 flex-1 overflow-y-auto" style="min-height:120px;" id="readerBody">Body...</div>
-                <div class="flex flex-col sm:flex-row gap-3 pt-6 shrink-0">
-                    <button onclick="replyToCurrentMail()" class="btn-secondary text-[10px] w-full sm:w-auto min-h-[48px]">[ ↩ REPLY ]</button>
-                    <button id="btnAisaReply" onclick="smartReplyWithAisa()" class="btn-secondary text-[10px] w-full sm:w-auto min-h-[48px]">[ AISA SMART REPLY ]</button>
+
+                <div class="text-sm md:text-base font-bold mb-2 break-words" id="readerSubject">Subject...</div>
+                <div class="text-[11px] text-[var(--accent-muted)] mb-4 break-all whitespace-pre-line" id="readerSender">From: 0x...</div>
+
+                <!-- Classified Unlock Strip (shown only for encrypted mails) -->
+                <div id="classifiedUnlockBar" class="hidden border border-[var(--neon-amber)] p-3 mb-4 bg-black/30 flex flex-col sm:flex-row gap-2">
+                    <input type="password" id="readerUnlockPass" class="input-dark text-xs flex-1 py-2" placeholder="Enter shared passphrase to decrypt classified mail..." autocomplete="off">
+                    <button type="button" onclick="decryptOpenClassifiedMail()" class="btn-primary text-[10px] py-2 px-4">DECRYPT</button>
+                </div>
+
+                <div class="glass-panel p-4 md:p-5 text-xs md:text-sm leading-relaxed whitespace-pre-wrap bg-black/30 flex-1 overflow-y-auto" style="min-height:140px;" id="readerBody">Body...</div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5 pt-4 shrink-0">
+                    <button type="button" onclick="replyToCurrentMail()" class="btn-secondary text-[10px] py-2.5 w-full sm:w-auto">[ ↩ REPLY ]</button>
+                    <button type="button" id="btnAisaReply" onclick="smartReplyWithAisa()" class="btn-secondary text-[10px] py-2.5 w-full sm:w-auto">[ AISA SMART REPLY ]</button>
                 </div>
             </div>
 
-        </div>
+        </section>
 
     </div>
 
-    <!-- FIREBASE AND ETHERS LOGIC -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, onSnapshot, query, limit, serverTimestamp, where, doc, getDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        
-        const EXTERNAL_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyANcAahMjTrMdQcNb_Ti14tkfSpBQrqszk",
-            authDomain: "bom-multiverse.firebaseapp.com",
-            projectId: "bom-multiverse",
-            storageBucket: "bom-multiverse.firebasestorage.app",
-            messagingSenderId: "639511024539",
-            appId: "1:639511024539:web:f5152da1b5c6333538c73e"
-        };
-
-        const SEPOLIA_RPC      = "https://ethereum-sepolia-rpc.publicnode.com";
-        const FNS_CONTRACT     = "0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff";
-        const FNS_ABI          = ["function resolveFNS(string targetString) public view returns (address owner, string spatialURI)"];
-
-        async function resolveFnsOnChainOwner(fnsName) {
-            try {
-                const rpc = new ethers.JsonRpcProvider(SEPOLIA_RPC);
-                const c = new ethers.Contract(FNS_CONTRACT, FNS_ABI, rpc);
-                const [owner] = await c.resolveFNS(fnsName);
-                if (owner && owner !== ethers.ZeroAddress) return owner.toLowerCase();
-            } catch {}
-            return null;
-        }
-
-        window.dbRef = null;
-        window.walletAddress = null;
-        window.allCloudMail = [];
-        window.userAliases = [];
-
-        let inboxMails = [];
-        let sentMails  = [];
-        let unsubInbox = null;
-        let unsubSent  = null;
-        let unsubAlias = null;
-        let authReadyPromise = null;
-
-        function mergeAndRenderMailboxes() {
-            const byId = new Map();
-            [...inboxMails, ...sentMails].forEach(m => byId.set(m.id, m));
-            window.allCloudMail = Array.from(byId.values()).sort((a, b) => {
-                const ta = a.timestamp && a.timestamp.seconds ? a.timestamp.seconds : 0;
-                const tb = b.timestamp && b.timestamp.seconds ? b.timestamp.seconds : 0;
-                return tb - ta;
-            });
-            if (window.renderMailboxes) window.renderMailboxes();
-        }
-
-        try {
-            const app = initializeApp(EXTERNAL_FIREBASE_CONFIG);
-            const auth = getAuth(app);
-            const db = getFirestore(app);
-            window.dbRef = db;
-            authReadyPromise = signInAnonymously(auth).catch(err => console.error(err));
-            
-            window.dispatchMailToCloud = async function(mailData) {
-                await authReadyPromise;
-                const mailRef = collection(db, "bom_dmail_messages");
-                await addDoc(mailRef, { ...mailData, timestamp: serverTimestamp() });
-            };
-
-            window.saveAliasToFirestore = async function(wallet, fnsName, fullAlias) {
-                await authReadyPromise;
-                const cleanFnsName = fnsName.toLowerCase();
-                let verifiedOwner = null;
-
-                const fnsDocRef = doc(db, 'fns_names', cleanFnsName);
-                const fnsDoc = await getDoc(fnsDocRef);
-                if (fnsDoc.exists()) {
-                    verifiedOwner = (fnsDoc.data().owner || '').toLowerCase();
-                } else {
-                    verifiedOwner = await resolveFnsOnChainOwner(cleanFnsName);
-                }
-                
-                if (!verifiedOwner) throw new Error(`The FNS name '${cleanFnsName}' does not exist on the network.`);
-                if (verifiedOwner !== wallet.toLowerCase()) throw new Error(`Access Denied! Your wallet does not own the FNS name '${cleanFnsName}'.`);
-
-                const aliasesRef2 = collection(db, 'bom_user_aliases');
-                const duplicateCheck = await getDocs(query(aliasesRef2, where("alias", "==", fullAlias)));
-                
-                if (!duplicateCheck.empty) throw new Error(`Duplicate Alert: The alias '${fullAlias}' has already been minted!`);
-                await addDoc(aliasesRef2, { wallet: wallet.toLowerCase(), alias: fullAlias, fnsName: cleanFnsName });
-            };
-
-            window.listenToCloudAliases = async function(wallet) {
-                await authReadyPromise;
-                if (unsubAlias) { unsubAlias(); unsubAlias = null; }
-                const aliasesRef = collection(db, "bom_user_aliases");
-                unsubAlias = onSnapshot(query(aliasesRef, where("wallet", "==", wallet.toLowerCase())), (snapshot) => {
-                    window.userAliases = [];
-                    snapshot.forEach(d => window.userAliases.push(d.data().alias));
-                    if (window.renderAliasesDropdown) window.renderAliasesDropdown();
-                    if (window.renderConfiguredAddresses) window.renderConfiguredAddresses();
-                });
-            };
-
-            window.listenToWalletMail = async function(wallet) {
-                await authReadyPromise;
-                if (unsubInbox) { unsubInbox(); unsubInbox = null; }
-                if (unsubSent)  { unsubSent();  unsubSent  = null; }
-
-                const myWallet = wallet.toLowerCase();
-                const mailRef = collection(db, "bom_dmail_messages");
-
-                unsubInbox = onSnapshot(query(mailRef, where("recipient", "==", myWallet), limit(100)), (snapshot) => {
-                    inboxMails = [];
-                    snapshot.forEach(d => inboxMails.push({ id: d.id, ...d.data() }));
-                    mergeAndRenderMailboxes();
-                });
-
-                unsubSent = onSnapshot(query(mailRef, where("sender", "==", myWallet), limit(100)), (snapshot) => {
-                    sentMails = [];
-                    snapshot.forEach(d => sentMails.push({ id: d.id, ...d.data() }));
-                    mergeAndRenderMailboxes();
-                });
-            };
-
-            window.stopWalletMailListeners = function() {
-                if (unsubInbox) { unsubInbox(); unsubInbox = null; }
-                if (unsubSent)  { unsubSent();  unsubSent  = null; }
-                if (unsubAlias) { unsubAlias(); unsubAlias = null; }
-                inboxMails = [];
-                sentMails  = [];
-                window.allCloudMail = [];
-                window.userAliases  = [];
-            };
-
-            window.resolveRecipientToWallet = async function(input) {
-                await authReadyPromise;
-                const cleanInput = input.trim().toLowerCase();
-                if (cleanInput.startsWith('0x') && cleanInput.length === 42) return cleanInput;
-                if (cleanInput.includes('@')) {
-                    const snap = await getDocs(query(collection(db, 'bom_user_aliases'), where("alias", "==", cleanInput)));
-                    if (!snap.empty) return snap.docs[0].data().wallet;
-                    throw new Error(`Alias '${cleanInput}' not found.`);
-                }
-                const fnsName = cleanInput.replace(/\.w3$/, '');
-                const fnsDoc = await getDoc(doc(db, 'fns_names', fnsName));
-                if (fnsDoc.exists() && fnsDoc.data().owner) {
-                    return (fnsDoc.data().owner || '').toLowerCase();
-                }
-                const chainOwner = await resolveFnsOnChainOwner(fnsName);
-                if (chainOwner) return chainOwner;
-                throw new Error(`FNS Name '${fnsName}' not found.`);
-            };
-        } catch (e) {
-            console.error(e);
-        }
-    </script>
-
-    <!-- UI INTERACTION LOGIC -->
     <script>
+        // ═══ SUPABASE PUBLIC CONFIG ══════════════════════════════
+        const SUPABASE_URL = "https://ofvppvlnmmfrmurpmbca.supabase.co";
+        // Paste your Supabase Publishable key (sb_publishable_...) or legacy anon key
+        const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_EzlrxTggr2fxCL3Aa-EjKQ_CcQWGnRG";
+
+        // ═══ PROTOCOL CONSTANTS ══════════════════════════════════
         const OVERMIND_API = "https://bom-overmind-backend.onrender.com";
+        const SEPOLIA_RPC  = "https://ethereum-sepolia-rpc.publicnode.com";
+        const FNS_CONTRACT = "0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff";
+        const FNS_ABI_3    = [
+            "function resolveFNS(string targetString) public view returns (address owner, string spatialURI, bool isVerified)",
+            "function getUserDomains(address user) public view returns (string[] memory)"
+        ];
+        const FNS_ABI_2    = [
+            "function resolveFNS(string targetString) public view returns (address owner, string spatialURI)"
+        ];
+
+        // Detect Dashboard iframe for mobile clearance
+        let isInDashboard = false;
+        try { isInDashboard = (window.self !== window.top); } catch { isInDashboard = true; }
+        if (isInDashboard) document.body.classList.add('in-dashboard');
+
+        function navigateTo(url) {
+            try {
+                if (isInDashboard && window.parent && typeof window.parent.launchApp === 'function') {
+                    window.parent.launchApp(url);
+                    return;
+                }
+            } catch {}
+            window.location.href = url;
+        }
+
+        // ═══ INDEPENDENT THEME ENGINE (bom_theme_dmail) ══════════
+        let isLight = localStorage.getItem('bom_theme_dmail') === 'light';
+        function applyDmailTheme(light) {
+            isLight = Boolean(light);
+            document.body.classList.toggle('light-mode', isLight);
+            const label = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
+            const dBtn = document.getElementById('themeToggle');
+            const mBtn = document.getElementById('themeToggleMobile');
+            if (dBtn) dBtn.textContent = label;
+            if (mBtn) mBtn.textContent = label;
+        }
+        applyDmailTheme(isLight);
+        function toggleTheme() {
+            applyDmailTheme(!isLight);
+            localStorage.setItem('bom_theme_dmail', isLight ? 'light' : 'dark');
+        }
+
+        // ═══ AMBER / GOLD NEON STATE CONTROLLER ══════════════════
+        let relayStatus = 'syncing'; // 'online' | 'offline' | 'syncing'
+        let isBusyState = false;
+
+        function syncNeonState() {
+            document.body.classList.remove('state-busy', 'state-offline');
+            if (isBusyState) document.body.classList.add('state-busy');
+            else if (relayStatus === 'offline') document.body.classList.add('state-offline');
+
+            const badge = document.getElementById('relayBadge');
+            if (badge) {
+                badge.textContent = relayStatus === 'online' ? 'LIVE' : (relayStatus === 'offline' ? 'OFFLINE' : 'SYNCING');
+                badge.style.color = relayStatus === 'offline' ? 'var(--neon-red)' : 'var(--neon-gold)';
+            }
+            const tLbl = document.getElementById('curtainToggleLabel');
+            if (tLbl) {
+                tLbl.style.color = relayStatus === 'offline' ? 'var(--neon-red)' : 'var(--neon-gold)';
+            }
+        }
+
+        // ═══ MOBILE CURTAIN & RESPONSIVE IDENTITY MOUNTING ═══════
+        let curtainOpen = false;
+        const mobileCurtain        = document.getElementById('mobileCurtain');
+        const curtainBackdrop      = document.getElementById('curtainBackdrop');
+        const curtainHandle        = document.getElementById('curtainHandle');
+        const curtainLabel         = document.getElementById('curtainToggleLabel');
+        const identityPanel        = document.getElementById('identityPanel');
+        const desktopIdentityMount = document.getElementById('desktopIdentityMount');
+        const curtainIdentityMount = document.getElementById('curtainIdentityMount');
+
+        function setCurtainState(open) {
+            curtainOpen = Boolean(open);
+            mobileCurtain.classList.toggle('curtain-open', curtainOpen);
+            curtainBackdrop.classList.toggle('open', curtainOpen);
+            curtainHandle.setAttribute('aria-expanded', String(curtainOpen));
+            curtainLabel.textContent = curtainOpen ? '▲ CLOSE' : '▼ MAIL ID / SYS';
+        }
+        function closeCurtain() { setCurtainState(false); }
+        function toggleCurtain() { setCurtainState(!curtainOpen); }
+
+        function syncResponsiveLayout() {
+            const isMobile = window.innerWidth <= 768;
+            if (isMobile) {
+                if (identityPanel.parentNode !== curtainIdentityMount) curtainIdentityMount.appendChild(identityPanel);
+            } else {
+                closeCurtain();
+                if (identityPanel.parentNode !== desktopIdentityMount) desktopIdentityMount.appendChild(identityPanel);
+            }
+        }
+        window.addEventListener('resize', syncResponsiveLayout);
+
+        (function initCurtainGestures() {
+            let startY = 0;
+            let swiped = false;
+            curtainHandle.addEventListener('touchstart', (e) => {
+                if (!e.touches || !e.touches[0]) return;
+                startY = e.touches[0].clientY;
+                swiped = false;
+            }, { passive: true });
+            curtainHandle.addEventListener('touchmove', (e) => {
+                if (!e.touches || !e.touches[0]) return;
+                const dy = e.touches[0].clientY - startY;
+                if (!curtainOpen && dy > 22) { swiped = true; setCurtainState(true); }
+                else if (curtainOpen && dy < -22) { swiped = true; setCurtainState(false); }
+            }, { passive: true });
+            curtainHandle.addEventListener('click', () => {
+                if (swiped) { swiped = false; return; }
+                toggleCurtain();
+            });
+        })();
+
+        // ═══ SHARED STATE & HELPERS ══════════════════════════════
+        let sb = null;
+        let realtimeChannel = null;
+        window.walletAddress   = null;
+        window.allCloudMail    = [];
+        window.userAliases     = [];
+        window.ownedFnsNames   = [];
+        window.currentOpenMail = null;
+        window.web3Modal       = null;
+        let decryptedOpenCache = null;
 
         function escHtml(str) {
-            return String(str ?? '')
+            return String(str === null || str === undefined ? '' : str)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -473,83 +856,240 @@
                 .replace(/'/g, '&#39;');
         }
 
-        // MOBILE SIDEBAR TOGGLE LOGIC
-        function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-            if (sidebar.classList.contains('-translate-x-full')) {
-                sidebar.classList.remove('-translate-x-full');
-                overlay.classList.remove('hidden');
-            } else {
-                sidebar.classList.add('-translate-x-full');
-                overlay.classList.add('hidden');
+        function shortAddr(addr) {
+            const s = String(addr || '');
+            return s.length > 14 ? `${s.slice(0, 6)}...${s.slice(-4)}` : (s || 'Unknown');
+        }
+
+        async function fetchWithTimeout(url, options, ms) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), ms);
+            try { return await fetch(url, { ...(options || {}), signal: controller.signal }); }
+            finally { clearTimeout(timer); }
+        }
+
+        // ═══ CLIENT-SIDE AES-256-GCM FOR CLASSIFIED D-MAIL ═══════
+        const dmailCrypto = {
+            deriveKey: async function(passphrase, saltStr) {
+                const enc = new TextEncoder();
+                const km = await window.crypto.subtle.importKey('raw', enc.encode(passphrase), { name: 'PBKDF2' }, false, ['deriveKey']);
+                return window.crypto.subtle.deriveKey(
+                    { name: 'PBKDF2', salt: enc.encode('bom_dmail_v1_' + saltStr), iterations: 100000, hash: 'SHA-256' },
+                    km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+                );
+            },
+            encrypt: async function(text, passphrase, saltStr) {
+                const key = await this.deriveKey(passphrase, saltStr);
+                const iv = window.crypto.getRandomValues(new Uint8Array(12));
+                const buf = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
+                return 'BOM_DMAIL_ENC_V1:' + btoa(JSON.stringify({ iv: Array.from(iv), ct: Array.from(new Uint8Array(buf)) }));
+            },
+            decrypt: async function(payload, passphrase, saltStr) {
+                const raw = String(payload || '');
+                if (!raw.startsWith('BOM_DMAIL_ENC_V1:')) return raw;
+                const parsed = JSON.parse(atob(raw.slice('BOM_DMAIL_ENC_V1:'.length)));
+                const key = await this.deriveKey(passphrase, saltStr);
+                const dec = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(parsed.iv) }, key, new Uint8Array(parsed.ct));
+                return new TextDecoder().decode(dec);
             }
-        }
+        };
 
-        // 🔥 THEME LOGIC (SYNCED WITH DASHBOARD)
-        let isLight = (localStorage.getItem('bom_theme_dmail') || localStorage.getItem('bom_theme')) === 'light';
-
-        function applyDmailTheme(light) {
-            isLight = Boolean(light);
-            document.body.classList.toggle('light-mode', isLight);
-            const txt = isLight ? "[ DARK MODE ]" : "[ LIGHT MODE ]";
-            if (document.getElementById('themeToggle')) document.getElementById('themeToggle').innerText = txt;
-            if (document.getElementById('themeToggleMobile')) document.getElementById('themeToggleMobile').innerText = txt;
-        }
-
-        applyDmailTheme(isLight);
-
-        function toggleTheme() {
-            applyDmailTheme(!isLight);
-            localStorage.setItem('bom_theme_dmail', isLight ? 'light' : 'dark');
+        // ═══ SEPOLIA FNS ON-CHAIN RESOLVER ═══════════════════════
+        async function resolveFnsOnChainOwner(fnsName) {
+            const clean = String(fnsName || '').trim().toLowerCase().replace(/\.w3$/, '');
+            if (!clean || typeof ethers === 'undefined') return null;
+            const rpc = new ethers.JsonRpcProvider(SEPOLIA_RPC);
             try {
-                if (window.parent && window.parent.toggleThemeFromChild) {
-                    window.parent.toggleThemeFromChild(isLight);
-                }
-            } catch (e) {}
+                const c3 = new ethers.Contract(FNS_CONTRACT, FNS_ABI_3, rpc);
+                const [owner] = await c3.resolveFNS(clean);
+                if (owner && owner !== ethers.ZeroAddress) return owner.toLowerCase();
+            } catch {
+                try {
+                    const c2 = new ethers.Contract(FNS_CONTRACT, FNS_ABI_2, rpc);
+                    const [owner] = await c2.resolveFNS(clean);
+                    if (owner && owner !== ethers.ZeroAddress) return owner.toLowerCase();
+                } catch {}
+            }
+            return null;
         }
 
-        window.addEventListener('message', (event) => {
-            if (event.data && event.data.type === 'SYNC_THEME') {
-                applyDmailTheme(event.data.theme === 'light');
-            }
-        });
+        async function loadOwnedFnsDomains(wallet) {
+            window.ownedFnsNames = [];
+            if (!wallet || typeof ethers === 'undefined') return;
+            try {
+                const rpc = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+                const c = new ethers.Contract(FNS_CONTRACT, FNS_ABI_3, rpc);
+                const list = await c.getUserDomains(wallet);
+                window.ownedFnsNames = (list || []).map(x => String(x).toLowerCase()).filter(Boolean);
+            } catch {}
 
-        // VIEW SWITCHING (WITH MOBILE AUTO-CLOSE)
+            const sel = document.getElementById('fnsNameSelect');
+            if (sel) {
+                sel.innerHTML = '';
+                if (window.ownedFnsNames.length > 0) {
+                    window.ownedFnsNames.forEach(ns => {
+                        const opt = document.createElement('option');
+                        opt.value = ns;
+                        opt.textContent = `${ns} (Owned FNS)`;
+                        sel.appendChild(opt);
+                    });
+                }
+                const manualOpt = document.createElement('option');
+                manualOpt.value = '';
+                manualOpt.textContent = 'Type Manually Below (Custom)';
+                sel.appendChild(manualOpt);
+
+                if (window.ownedFnsNames.length > 0) {
+                    sel.value = window.ownedFnsNames[0];
+                    syncFnsSelectToInput();
+                }
+                if (window.upgradeEliteSelects) window.upgradeEliteSelects();
+            }
+        }
+
+        function syncFnsSelectToInput() {
+            const sel = document.getElementById('fnsNameSelect');
+            const inp = document.getElementById('fnsNameInput');
+            if (sel && inp && sel.value) {
+                inp.value = sel.value;
+                updateMailPreview();
+            }
+        }
+
+        // ═══ SUPABASE CLIENT, REALTIME & QUERIES ═════════════════
+        function initSupabase() {
+            if (!window.supabase || !SUPABASE_URL.startsWith('http') || SUPABASE_PUBLISHABLE_KEY.startsWith('PASTE_')) {
+                relayStatus = 'offline';
+                syncNeonState();
+                document.getElementById('inboxList').innerHTML =
+                    `<div class="glass-panel p-4 text-xs" style="border-left: 2px solid var(--neon-red);">
+                        <div class="font-bold mb-1" style="color: var(--neon-red);">[ SUPABASE CONFIG REQUIRED ]</div>
+                        <div style="color: var(--accent-muted);">Paste your <b>SUPABASE_PUBLISHABLE_KEY</b> near the top of <code>bom-mail.html</code> to activate live D-Mail and FNS Aliases.</div>
+                    </div>`;
+                return false;
+            }
+            sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+            return true;
+        }
+
+        async function loadWalletAliases() {
+            if (!sb || !window.walletAddress) return;
+            const { data, error } = await sb
+                .from('bom_user_aliases')
+                .select('alias, fns_name')
+                .eq('wallet', window.walletAddress.toLowerCase())
+                .order('created_at', { ascending: false });
+
+            if (!error && Array.isArray(data)) {
+                window.userAliases = data.map(r => r.alias).filter(Boolean);
+                window.renderAliasesDropdown();
+                window.renderConfiguredAddresses();
+            }
+        }
+
+        async function loadWalletMailbox() {
+            if (!sb || !window.walletAddress) return;
+            const myW = window.walletAddress.toLowerCase();
+
+            const [inboxRes, sentRes] = await Promise.all([
+                sb.from('dmails').select('*').eq('recipient_address', myW).order('created_at', { ascending: false }).limit(100),
+                sb.from('dmails').select('*').eq('sender_address', myW).order('created_at', { ascending: false }).limit(100)
+            ]);
+
+            const byId = new Map();
+            [...(inboxRes.data || []), ...(sentRes.data || [])].forEach(row => byId.set(row.id, row));
+            window.allCloudMail = Array.from(byId.values()).sort(
+                (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+            );
+            window.renderMailboxes();
+        }
+
+        function subscribeToRealtimeDmail() {
+            if (!sb) return;
+            if (realtimeChannel) {
+                try { sb.removeChannel(realtimeChannel); } catch {}
+            }
+
+            realtimeChannel = sb
+                .channel('bom-dmail-live')
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dmails' }, (payload) => {
+                    const row = payload.new;
+                    if (!row || !window.walletAddress) return;
+                    const myW = window.walletAddress.toLowerCase();
+                    if (String(row.recipient_address || '').toLowerCase() === myW || String(row.sender_address || '').toLowerCase() === myW) {
+                        if (!window.allCloudMail.some(m => m.id === row.id)) {
+                            window.allCloudMail.unshift(row);
+                            window.renderMailboxes();
+                        }
+                    }
+                })
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bom_user_aliases' }, (payload) => {
+                    const row = payload.new;
+                    if (!row || !window.walletAddress) return;
+                    if (String(row.wallet || '').toLowerCase() === window.walletAddress.toLowerCase()) {
+                        if (row.alias && !window.userAliases.includes(row.alias)) {
+                            window.userAliases.unshift(row.alias);
+                            window.renderAliasesDropdown();
+                            window.renderConfiguredAddresses();
+                        }
+                    }
+                })
+                .subscribe((status) => {
+                    if (status === 'SUBSCRIBED') relayStatus = 'online';
+                    else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') relayStatus = 'offline';
+                    syncNeonState();
+                });
+        }
+
+        async function resolveRecipientToWallet(input) {
+            const clean = String(input || '').trim().toLowerCase();
+            if (/^0x[a-f0-9]{40}$/.test(clean)) return clean;
+
+            if (clean.includes('@')) {
+                if (sb) {
+                    const { data } = await sb.from('bom_user_aliases').select('wallet').eq('alias', clean).limit(1);
+                    if (data && data[0] && data[0].wallet) return String(data[0].wallet).toLowerCase();
+                }
+                throw new Error(`Alias '${clean}' not found in BOM OS directory.`);
+            }
+
+            const fnsName = clean.replace(/\.w3$/, '');
+            const chainOwner = await resolveFnsOnChainOwner(fnsName);
+            if (chainOwner) return chainOwner;
+
+            throw new Error(`FNS Name '${fnsName}' is not minted on Sepolia.`);
+        }
+
+        // ═══ VIEW SWITCHING & RENDERING ══════════════════════════
         function switchView(view) {
             ['Inbox', 'Sent', 'Compose', 'Reader'].forEach(v => {
                 document.getElementById('view' + v).classList.add('hidden');
                 const nav = document.getElementById('nav' + v);
                 if (nav) nav.classList.remove('active');
             });
-            
-            document.getElementById('view' + view.charAt(0).toUpperCase() + view.slice(1)).classList.remove('hidden');
-            const activeNav = document.getElementById('nav' + view.charAt(0).toUpperCase() + view.slice(1));
+
+            const cap = view.charAt(0).toUpperCase() + view.slice(1);
+            document.getElementById('view' + cap).classList.remove('hidden');
+            const activeNav = document.getElementById('nav' + cap);
             if (activeNav) activeNav.classList.add('active');
 
-            if (window.innerWidth < 768) {
-                document.getElementById('sidebar').classList.add('-translate-x-full');
-                document.getElementById('sidebarOverlay').classList.add('hidden');
-            }
+            document.getElementById('mTabInbox').classList.toggle('active', view === 'inbox' || view === 'reader');
+            document.getElementById('mTabSent').classList.toggle('active', view === 'sent');
+            document.getElementById('mTabCompose').classList.toggle('active', view === 'compose');
+
+            closeCurtain();
         }
 
-        // 🔥 GLOBAL LOGIN HANDLER FOR WALLETCONNECT
-        window.processDMailLogin = async function(address) {
-            window.walletAddress = address.toLowerCase();
-
-            document.getElementById('walletStatus').innerText = `${window.walletAddress.substring(0,6)}...${window.walletAddress.substring(38)}`;
-            document.getElementById('btnConnect').style.display = 'none';
-
-            if (window.listenToWalletMail) window.listenToWalletMail(window.walletAddress);
-            if (window.listenToCloudAliases) window.listenToCloudAliases(window.walletAddress);
-            if (window.renderAliasesDropdown) window.renderAliasesDropdown();
-            if (window.renderConfiguredAddresses) window.renderConfiguredAddresses();
-        };
+        function toggleClassifiedInput() {
+            const on = document.getElementById('classifiedToggle').checked;
+            document.getElementById('classifiedPassWrap').classList.toggle('hidden', !on);
+        }
 
         window.renderAliasesDropdown = function() {
             const select = document.getElementById('mailIdentity');
             if (!select) return;
-            const shortHex = window.walletAddress ? window.walletAddress.substring(window.walletAddress.length - 4).toUpperCase() : 'NODE';
+            const prevVal = select.value;
+            const shortHex = window.walletAddress ? window.walletAddress.slice(-4).toUpperCase() : 'NODE';
             const defaultHandle = `Node_${shortHex}`;
 
             select.innerHTML = '';
@@ -558,50 +1098,99 @@
             baseOpt.textContent = `${defaultHandle} (Base Wallet)`;
             select.appendChild(baseOpt);
 
-            if (window.userAliases) {
-                window.userAliases.forEach(a => {
-                    const opt = document.createElement('option');
-                    opt.value = a; 
-                    opt.textContent = `${a} (✓ FNS)`;
-                    select.appendChild(opt);
-                });
-            }
+            (window.userAliases || []).forEach(a => {
+                const opt = document.createElement('option');
+                opt.value = a;
+                opt.textContent = `${a} (FNS Alias)`;
+                select.appendChild(opt);
+            });
+
+            if (Array.from(select.options).some(o => o.value === prevVal)) select.value = prevVal;
+
+            const primaryLabel = (window.userAliases && window.userAliases[0]) || (window.walletAddress ? defaultHandle : 'Disconnected');
             const sidebarId = document.getElementById('sidebarIdentity');
-            if (sidebarId) sidebarId.innerText = defaultHandle;
+            if (sidebarId) sidebarId.textContent = primaryLabel;
+            const ticker = document.getElementById('curtainTickerText');
+            if (ticker && window.walletAddress) {
+                ticker.textContent = `ID: ${primaryLabel}`;
+                ticker.style.color = 'var(--accent-main)';
+            }
+
+            if (window.upgradeEliteSelects) window.upgradeEliteSelects();
+        };
+
+        window.renderConfiguredAddresses = function() {
+            const c = document.getElementById('configuredAddresses');
+            if (!c) return;
+            c.innerHTML = '';
+
+            if (!window.walletAddress) {
+                c.innerHTML = '<div class="text-[10px] text-[var(--accent-muted)] italic">Connect wallet to view aliases.</div>';
+                return;
+            }
+            const saved = window.userAliases || [];
+            if (saved.length === 0) {
+                c.innerHTML = '<div class="text-[10px] text-[var(--accent-muted)] italic">No FNS mail aliases minted yet.</div>';
+                return;
+            }
+
+            saved.forEach(addr => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'text-left text-[10px] font-bold px-2.5 py-2 border border-[var(--border-color)] bg-black/20 hover:border-[var(--neon-amber)] transition-colors break-all cursor-pointer';
+                btn.style.color = 'var(--accent-main)';
+                btn.textContent = addr;
+                btn.title = 'Tap to compose from this alias';
+                btn.onclick = () => {
+                    const sel = document.getElementById('mailIdentity');
+                    if (sel) {
+                        sel.value = addr;
+                        if (window.upgradeEliteSelects) window.upgradeEliteSelects();
+                    }
+                    switchView('compose');
+                };
+                c.appendChild(btn);
+            });
         };
 
         window.renderMailboxes = function() {
             if (!window.walletAddress) return;
-            const myWallet = window.walletAddress.toLowerCase();
-
+            const myW = window.walletAddress.toLowerCase();
             const inboxList = document.getElementById('inboxList');
-            const sentList = document.getElementById('sentList');
+            const sentList  = document.getElementById('sentList');
             inboxList.innerHTML = '';
             sentList.innerHTML = '';
 
             let inboxCount = 0;
+            let unreadCount = 0;
             let sentCount = 0;
-            let readMails = JSON.parse(localStorage.getItem('bom_read_mails') || '[]');
+            const readMails = JSON.parse(localStorage.getItem('bom_read_mails') || '[]');
 
             window.allCloudMail.forEach(mail => {
-                const isRecipient = mail.recipient && mail.recipient.toLowerCase() === myWallet;
-                const isSender = mail.sender && mail.sender.toLowerCase() === myWallet;
-                const isRead = readMails.includes(mail.id);
+                const isRecipient = String(mail.recipient_address || '').toLowerCase() === myW;
+                const isSender    = String(mail.sender_address || '').toLowerCase() === myW;
+                const isRead      = readMails.includes(mail.id);
+                const isClassified = Boolean(mail.is_classified);
+                const subjPreview = isClassified ? '🔒 [CLASSIFIED TRANSMISSION]' : (mail.subject_encrypted || 'No Subject');
+                const dateShort = mail.created_at
+                    ? new Date(mail.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })
+                    : 'Now';
 
                 if (isRecipient) {
                     inboxCount++;
+                    if (!isRead) unreadCount++;
                     const div = document.createElement('div');
-                    div.className = 'mail-item p-4 min-h-[48px] border border-[var(--border-color)] text-xs flex justify-between items-center';
+                    div.className = 'mail-item p-3.5 border border-[var(--border-color)] text-xs flex justify-between items-center gap-2';
                     div.onclick = () => openMail(mail, 'inbox');
-                    
-                    const dotHtml = !isRead ? `<span class="unread-dot shrink-0 ml-2"></span>` : '';
-                    const senderLabel = mail.senderDisplay || (mail.sender ? mail.sender.substring(0, 6) + '...' : 'Unknown');
                     div.innerHTML = `
-                        <div class="truncate mr-2">
-                            <div class="font-bold mb-1 truncate">${escHtml(mail.subject || 'No Subject')}</div>
-                            <div class="text-[10px] text-[var(--accent-muted)] truncate">From: ${escHtml(senderLabel)}</div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="font-bold truncate">${escHtml(subjPreview)}</span>
+                                ${isClassified ? '<span class="meta-pill amber shrink-0">AES-256</span>' : ''}
+                            </div>
+                            <div class="text-[10px] text-[var(--accent-muted)] truncate">From: ${escHtml(mail.sender_display || shortAddr(mail.sender_address))} · ${escHtml(dateShort)}</div>
                         </div>
-                        ${dotHtml} 
+                        ${!isRead ? '<span class="unread-dot"></span>' : ''}
                     `;
                     inboxList.appendChild(div);
                 }
@@ -609,70 +1198,244 @@
                 if (isSender) {
                     sentCount++;
                     const div = document.createElement('div');
-                    div.className = 'mail-item p-4 min-h-[48px] border border-[var(--border-color)] text-xs flex justify-between items-center';
+                    div.className = 'mail-item p-3.5 border border-[var(--border-color)] text-xs flex justify-between items-center gap-2';
                     div.onclick = () => openMail(mail, 'sent');
                     div.innerHTML = `
-                        <div class="truncate">
-                            <div class="font-bold mb-1 truncate">${escHtml(mail.subject || 'No Subject')}</div>
-                            <div class="text-[10px] text-[var(--accent-muted)] truncate">To: ${escHtml(mail.intendedRecipient || mail.recipient)}</div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="font-bold truncate">${escHtml(subjPreview)}</span>
+                                ${isClassified ? '<span class="meta-pill amber shrink-0">AES-256</span>' : ''}
+                            </div>
+                            <div class="text-[10px] text-[var(--accent-muted)] truncate">To: ${escHtml(mail.intended_recipient || shortAddr(mail.recipient_address))} · ${escHtml(dateShort)}</div>
                         </div>
                     `;
                     sentList.appendChild(div);
                 }
             });
 
-            document.getElementById('inboxCount').innerText = inboxCount;
-            if (inboxCount === 0) inboxList.innerHTML = '<div class="text-[var(--accent-muted)] italic p-2">Inbox is empty.</div>';
-            if (sentCount === 0) sentList.innerHTML = '<div class="text-[var(--accent-muted)] italic p-2">No sent messages.</div>';
+            document.getElementById('inboxCount').textContent = String(inboxCount);
+            document.getElementById('sentCount').textContent = String(sentCount);
+            document.getElementById('mobileInboxCount').textContent = String(inboxCount);
+
+            const unreadPill = document.getElementById('curtainUnreadBadge');
+            if (unreadPill) {
+                unreadPill.textContent = `${unreadCount} NEW`;
+                unreadPill.classList.toggle('hidden', unreadCount === 0);
+            }
+
+            if (inboxCount === 0) inboxList.innerHTML = '<div class="text-[var(--accent-muted)] italic p-2">Inbox is empty. Supabase Realtime listening...</div>';
+            if (sentCount === 0) sentList.innerHTML = '<div class="text-[var(--accent-muted)] italic p-2">No outgoing dispatches recorded yet.</div>';
         };
 
         function openMail(mail, source = 'inbox') {
             window.currentOpenMail = mail;
-            document.getElementById('readerSubject').innerText = mail.subject || 'No Subject';
-            document.getElementById('readerSender').innerText = `From: ${mail.senderDisplay || mail.sender} \nTo: ${mail.intendedRecipient || mail.recipient}`;
-            document.getElementById('readerBody').innerText = mail.body || '';
-            document.getElementById('readerDate').innerText = mail.timestamp ? new Date(mail.timestamp.seconds * 1000).toLocaleString() : 'Just now';
-            
+            decryptedOpenCache = null;
+
+            const isClassified = Boolean(mail.is_classified);
+            document.getElementById('readerClassifiedPill').classList.toggle('hidden', !isClassified);
+            document.getElementById('classifiedUnlockBar').classList.toggle('hidden', !isClassified);
+            document.getElementById('readerUnlockPass').value = '';
+
+            document.getElementById('readerSubject').textContent = isClassified
+                ? '🔒 [CLASSIFIED TRANSMISSION — ENTER PASSPHRASE TO DECRYPT]'
+                : (mail.subject_encrypted || 'No Subject');
+            document.getElementById('readerSender').textContent =
+                `From: ${mail.sender_display || mail.sender_address}\nTo: ${mail.intended_recipient || mail.recipient_address}`;
+            document.getElementById('readerBody').textContent = isClassified
+                ? '[ 🔒 ENCRYPTED AES-256-GCM PAYLOAD ]\nEnter the shared passphrase above to decrypt this message locally in your browser.'
+                : (mail.body_encrypted || '');
+            document.getElementById('readerDate').textContent = mail.created_at
+                ? new Date(mail.created_at).toLocaleString()
+                : 'Just now';
+
             if (mail.id) {
-                let readMails = JSON.parse(localStorage.getItem('bom_read_mails') || '[]');
+                const readMails = JSON.parse(localStorage.getItem('bom_read_mails') || '[]');
                 if (!readMails.includes(mail.id)) {
                     readMails.push(mail.id);
                     localStorage.setItem('bom_read_mails', JSON.stringify(readMails));
-                    if (window.renderMailboxes) window.renderMailboxes();
+                    window.renderMailboxes();
                 }
             }
 
             const backBtn = document.getElementById('backBtn');
             if (backBtn) {
-                if (source === 'sent') {
-                    backBtn.innerText = '← BACK TO SENT';
-                    backBtn.onclick = () => switchView('sent');
-                } else {
-                    backBtn.innerText = '← BACK TO INBOX';
-                    backBtn.onclick = () => switchView('inbox');
-                }
+                backBtn.textContent = source === 'sent' ? '← BACK TO SENT' : '← BACK TO INBOX';
+                backBtn.onclick = () => switchView(source === 'sent' ? 'sent' : 'inbox');
             }
 
             switchView('reader');
         }
 
-        // ── AISA DRAFT & SMART REPLY ───────────────────────────────
+        async function decryptOpenClassifiedMail() {
+            const mail = window.currentOpenMail;
+            const pass = document.getElementById('readerUnlockPass').value;
+            if (!mail || !pass) return alert('Enter the decryption passphrase.');
+
+            const salt = String(mail.recipient_address || '').toLowerCase();
+            try {
+                const plainSubj = await dmailCrypto.decrypt(mail.subject_encrypted, pass, salt);
+                const plainBody = await dmailCrypto.decrypt(mail.body_encrypted, pass, salt);
+                decryptedOpenCache = { subject: plainSubj, body: plainBody };
+                document.getElementById('readerSubject').textContent = plainSubj;
+                document.getElementById('readerBody').textContent = plainBody;
+                document.getElementById('classifiedUnlockBar').classList.add('hidden');
+            } catch {
+                alert('Incorrect passphrase — decryption failed.');
+            }
+        }
+
+        // ═══ SEND MAIL & CREATE FNS IDENTITY ═════════════════════
+        async function sendMail() {
+            if (!window.walletAddress) return alert('Connect your wallet first.');
+            if (!sb) return alert('Supabase not configured.');
+
+            const recipientInput = document.getElementById('mailRecipient').value.trim().toLowerCase();
+            const subject        = document.getElementById('mailSubject').value.trim();
+            const body           = document.getElementById('mailBody').value.trim();
+            const isClassified   = document.getElementById('classifiedToggle').checked;
+            const pass           = document.getElementById('classifiedPassphrase').value;
+
+            if (!recipientInput || !body) return alert('Recipient and message body are required.');
+            if (isClassified && !pass) return alert('Enter a shared passphrase for Classified Mode, or turn Classified Mode off.');
+
+            const btn = document.getElementById('btnDispatchMail');
+            btn.disabled = true;
+            btn.textContent = 'ROUTING & DISPATCHING...';
+            isBusyState = true;
+            syncNeonState();
+
+            try {
+                const targetAddress = await resolveRecipientToWallet(recipientInput);
+                const mode = document.getElementById('mailIdentity').value;
+                const shortHex = window.walletAddress.slice(-4).toUpperCase();
+                const senderDisplay = mode === 'raw' ? `Node_${shortHex}` : mode;
+
+                let finalSubject = subject || 'No Subject';
+                let finalBody    = body;
+                if (isClassified) {
+                    finalSubject = await dmailCrypto.encrypt(finalSubject, pass, targetAddress);
+                    finalBody    = await dmailCrypto.encrypt(finalBody, pass, targetAddress);
+                }
+
+                const { error } = await sb.from('dmails').insert({
+                    sender_address: window.walletAddress.toLowerCase(),
+                    recipient_address: targetAddress,
+                    subject_encrypted: finalSubject,
+                    body_encrypted: finalBody,
+                    is_classified: isClassified,
+                    sender_display: senderDisplay,
+                    intended_recipient: recipientInput
+                });
+
+                if (error) throw new Error(error.message);
+
+                document.getElementById('mailRecipient').value = '';
+                document.getElementById('mailSubject').value = '';
+                document.getElementById('mailBody').value = '';
+                document.getElementById('classifiedPassphrase').value = '';
+                document.getElementById('classifiedToggle').checked = false;
+                toggleClassifiedInput();
+
+                btn.textContent = '✓ DISPATCHED!';
+                await loadWalletMailbox();
+                setTimeout(() => { btn.textContent = 'DISPATCH LEDGER MAIL'; }, 1500);
+                switchView('sent');
+            } catch (err) {
+                alert('Dispatch Failed: ' + err.message);
+                btn.textContent = 'DISPATCH LEDGER MAIL';
+            } finally {
+                isBusyState = false;
+                syncNeonState();
+                btn.disabled = false;
+            }
+        }
+
+        function updateMailPreview() {
+            const prefix = (document.getElementById('mailPrefix').value || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+            const name   = (document.getElementById('fnsNameInput').value || '').trim().toLowerCase().replace(/\.w3$/, '');
+            document.getElementById('mailPreview').textContent = (prefix && name) ? `${prefix}@${name}.w3` : '--';
+        }
+
+        async function createMailIdentity() {
+            if (!window.walletAddress) return alert('Connect your wallet first.');
+            if (!sb) return alert('Supabase not configured.');
+
+            const prefix = (document.getElementById('mailPrefix').value || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+            const name   = (document.getElementById('fnsNameInput').value || '').trim().toLowerCase().replace(/\.w3$/, '');
+            if (!prefix || !name) return alert('Enter both a prefix and your owned FNS name.');
+
+            const fullAlias = `${prefix}@${name}.w3`;
+            const btn = document.getElementById('btnSaveIdentity');
+            btn.disabled = true;
+            btn.textContent = 'VERIFYING ON SEPOLIA...';
+            isBusyState = true;
+            syncNeonState();
+
+            try {
+                const verifiedOwner = await resolveFnsOnChainOwner(name);
+                if (!verifiedOwner) throw new Error(`FNS name '${name}' is not minted on Sepolia.`);
+                if (verifiedOwner !== window.walletAddress.toLowerCase()) {
+                    throw new Error(`Access Denied: your connected wallet does not own '${name}'.`);
+                }
+
+                const { data: dupes } = await sb.from('bom_user_aliases').select('id').eq('alias', fullAlias).limit(1);
+                if (dupes && dupes.length > 0) throw new Error(`Alias '${fullAlias}' is already claimed.`);
+
+                const { error } = await sb.from('bom_user_aliases').insert({
+                    wallet: window.walletAddress.toLowerCase(),
+                    alias: fullAlias,
+                    fns_name: name
+                });
+                if (error) throw new Error(error.message);
+
+                document.getElementById('mailPrefix').value = '';
+                updateMailPreview();
+                await loadWalletAliases();
+                alert(`Identity locked in: ${fullAlias}`);
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                isBusyState = false;
+                syncNeonState();
+                btn.disabled = false;
+                btn.textContent = '[ + LOCK IN ALIAS ]';
+            }
+        }
+
+        // ═══ REPLY + AISA DRAFT / SMART REPLY ════════════════════
+        function replyToCurrentMail() {
+            const mail = window.currentOpenMail;
+            if (!mail) return;
+
+            const replyTarget = (mail.sender_display && mail.sender_display.includes('@'))
+                ? mail.sender_display
+                : (mail.sender_address || '');
+            document.getElementById('mailRecipient').value = replyTarget;
+
+            const baseSubj = decryptedOpenCache ? decryptedOpenCache.subject : (mail.is_classified ? '' : (mail.subject_encrypted || ''));
+            let subj = baseSubj || 'Classified Reply';
+            if (!subj.toLowerCase().startsWith('re:')) subj = 'Re: ' + subj;
+
+            document.getElementById('mailSubject').value = subj;
+            document.getElementById('mailBody').value = '';
+            switchView('compose');
+        }
+
         async function draftWithAisa() {
-            const btn = document.getElementById('btnAisaDraft');
-            const subject = document.getElementById('mailSubject').value.trim();
-            const body = document.getElementById('mailBody').value.trim();
+            const btn       = document.getElementById('btnAisaDraft');
+            const subject   = document.getElementById('mailSubject').value.trim();
+            const body      = document.getElementById('mailBody').value.trim();
             const recipient = document.getElementById('mailRecipient').value.trim();
 
-            if (!subject && !body) {
-                alert("Enter a subject or rough notes first so AIsa knows what to draft.");
-                return;
-            }
+            if (!subject && !body) return alert('Enter a subject or rough notes first so AIsa knows what to draft.');
 
             btn.disabled = true;
             btn.textContent = '[ DRAFTING... ]';
+            isBusyState = true;
+            syncNeonState();
 
             try {
-                const res = await fetch(OVERMIND_API + '/api/aisa/chat', {
+                const res = await fetchWithTimeout(OVERMIND_API + '/api/aisa/chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -688,16 +1451,17 @@
                                 content: `Recipient: ${recipient || 'Not specified'}\nSubject: ${subject || 'Not specified'}\nNotes/Draft:\n${body || '(Expand from subject)'}`
                             }
                         ]
-                    }),
-                    signal: AbortSignal.timeout(25000)
-                });
+                    })
+                }, 25000);
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
-                const draft = data.reply || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+                const draft = data.reply || data.choices?.[0]?.message?.content || '';
                 if (draft) document.getElementById('mailBody').value = draft.trim();
             } catch (err) {
                 alert('AIsa Draft Error: ' + err.message);
             } finally {
+                isBusyState = false;
+                syncNeonState();
                 btn.disabled = false;
                 btn.textContent = '[ AISA DRAFT ]';
             }
@@ -706,13 +1470,21 @@
         async function smartReplyWithAisa() {
             const mail = window.currentOpenMail;
             if (!mail) return;
-            const btn = document.getElementById('btnAisaReply');
+            if (mail.is_classified && !decryptedOpenCache) {
+                return alert('Decrypt this classified transmission first before using AIsa Smart Reply.');
+            }
 
+            const btn = document.getElementById('btnAisaReply');
             btn.disabled = true;
             btn.textContent = '[ DRAFTING REPLY... ]';
+            isBusyState = true;
+            syncNeonState();
+
+            const subj = decryptedOpenCache ? decryptedOpenCache.subject : (mail.subject_encrypted || 'No Subject');
+            const body = decryptedOpenCache ? decryptedOpenCache.body : (mail.body_encrypted || '');
 
             try {
-                const res = await fetch(OVERMIND_API + '/api/aisa/chat', {
+                const res = await fetchWithTimeout(OVERMIND_API + '/api/aisa/chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -725,149 +1497,223 @@
                             },
                             {
                                 role: 'user',
-                                content: `From: ${mail.senderDisplay || mail.sender}\nSubject: ${mail.subject || 'No Subject'}\nMessage:\n${mail.body || ''}`
+                                content: `From: ${mail.sender_display || mail.sender_address}\nSubject: ${subj}\nMessage:\n${body}`
                             }
                         ]
-                    }),
-                    signal: AbortSignal.timeout(25000)
-                });
+                    })
+                }, 25000);
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
-                const replyDraft = data.reply || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+                const replyDraft = data.reply || data.choices?.[0]?.message?.content || '';
 
                 replyToCurrentMail();
                 document.getElementById('mailBody').value = replyDraft.trim();
             } catch (err) {
                 alert('AIsa Smart Reply Error: ' + err.message);
             } finally {
+                isBusyState = false;
+                syncNeonState();
                 btn.disabled = false;
                 btn.textContent = '[ AISA SMART REPLY ]';
             }
         }
 
-        async function sendMail() {
-            if (!window.walletAddress) { alert("Connect wallet first."); return; }
-            const recipientInput = document.getElementById('mailRecipient').value.trim().toLowerCase();
-            const subject = document.getElementById('mailSubject').value.trim();
-            const body = document.getElementById('mailBody').value.trim();
+        // ═══ WALLET LOGIN / DISCONNECT ═══════════════════════════
+        window.processDMailLogin = async function(address) {
+            window.walletAddress = address.toLowerCase();
+            try { localStorage.setItem('bom_active_wallet', window.walletAddress); } catch {}
 
-            if (!recipientInput || !body) { alert("Recipient and body are required."); return; }
+            document.getElementById('walletStatus').textContent = shortAddr(window.walletAddress);
+            document.getElementById('btnConnect').textContent = 'WALLET';
 
-            const sendBtn = document.querySelector('[onclick="sendMail()"]');
-            if (sendBtn) sendBtn.innerText = "SENDING...";
-
-            let targetAddress;
-            try {
-                targetAddress = await window.resolveRecipientToWallet(recipientInput);
-            } catch (err) {
-                if (sendBtn) sendBtn.innerText = "DISPATCH LEDGER MAIL"; 
-                alert(`Routing Failed: ${err.message}`);
-                return; 
-            }
-
-            const mode = document.getElementById('mailIdentity').value;
-            const shortHex = window.walletAddress.substring(window.walletAddress.length - 4).toUpperCase();
-            const senderDisplay = mode === 'raw' ? `Node_${shortHex}` : mode;
-
-            if (window.dispatchMailToCloud) {
-                await window.dispatchMailToCloud({
-                    sender: window.walletAddress,
-                    senderDisplay: senderDisplay,
-                    recipient: targetAddress, 
-                    intendedRecipient: recipientInput, 
-                    subject: subject,
-                    body: body
-                });
-            }
-
-            if (sendBtn) {
-                sendBtn.innerText = "✓ SENT!";
-                setTimeout(() => { sendBtn.innerText = "DISPATCH LEDGER MAIL"; }, 2000);
-            }
-
-            document.getElementById('mailRecipient').value = '';
-            document.getElementById('mailSubject').value = '';
-            document.getElementById('mailBody').value = '';
-            switchView('sent');
-        }
-
-        function updateMailPreview() {
-            var prefix = (document.getElementById('mailPrefix').value || '').trim();
-            var name   = (document.getElementById('fnsNameInput').value || '').trim().toLowerCase();
-            document.getElementById('mailPreview').textContent = (prefix && name) ? prefix + '@' + name + '.w3' : '--';
-        }
-
-        async function createMailIdentity() {
-            if (!window.walletAddress) { alert('Connect wallet first.'); return; }
-            var prefix = (document.getElementById('mailPrefix').value || '').trim();
-            var name   = (document.getElementById('fnsNameInput').value || '').trim().toLowerCase();
-            
-            if (!prefix || !name) { alert('Enter both a prefix and your FNS name.'); return; }
-            var identity = prefix + '@' + name + '.w3';
-            
-            if (window.saveAliasToFirestore) {
-                try { 
-                    await window.saveAliasToFirestore(window.walletAddress, name, identity); 
-                } catch(e) { 
-                    console.warn('[DMAIL SECURITY] Alias blocked:', e.message);
-                    alert(e.message); 
-                    return; 
-                }
-            }
-            
-            alert(`Success! Identity ${identity} locked in.`);
-            
-            document.getElementById('mailPrefix').value = '';
-            document.getElementById('fnsNameInput').value = '';
-            document.getElementById('mailPreview').textContent = '--';
-        }
-
-        window.renderConfiguredAddresses = function() {
-            if (!window.walletAddress) return;
-            var c = document.getElementById('configuredAddresses');
-            if (!c) return;
-            c.innerHTML = '';
-            
-            var saved = window.userAliases || [];
-            if (saved.length === 0) {
-                c.innerHTML = '<div style="font-size:10px;color:var(--accent-muted);font-style:italic;">No identities yet.</div>';
-                return;
-            }
-            
-            saved.forEach(function(addr) {
-                var d = document.createElement('div');
-                d.style.cssText = 'font-size:10px;font-family:JetBrains Mono,monospace;color:var(--accent-main);padding:6px 8px;border:1px solid var(--border-color);cursor:pointer;word-break:break-all;transition:background 0.2s;';
-                d.textContent = addr;
-                d.title = 'Click to use as sender';
-                d.onmouseenter = function() { this.style.background = 'rgba(255,255,255,0.05)'; };
-                d.onmouseleave = function() { this.style.background = ''; };
-                d.onclick = function() {
-                    var sel = document.getElementById('mailIdentity');
-                    if (sel) {
-                        var opt = Array.from(sel.options).find(function(o) { return o.value === addr; });
-                        if (!opt) { opt = new Option(addr, addr); sel.add(opt); }
-                        sel.value = addr;
-                    }
-                    switchView('compose');
-                };
-                c.appendChild(d);
-            });
+            window.renderAliasesDropdown();
+            await Promise.all([
+                loadWalletAliases(),
+                loadWalletMailbox(),
+                loadOwnedFnsDomains(window.walletAddress)
+            ]);
+            subscribeToRealtimeDmail();
         };
 
-        function replyToCurrentMail() {
-            var mail = window.currentOpenMail;
-            if (!mail) return;
-            document.getElementById('mailRecipient').value = mail.sender || '';
-            
-            let subj = mail.subject || '';
-            if (!subj.toLowerCase().startsWith('re:')) {
-                subj = 'Re: ' + subj;
+        window.handleDMailDisconnect = function() {
+            window.walletAddress = null;
+            window.allCloudMail  = [];
+            window.userAliases   = [];
+            window.ownedFnsNames = [];
+
+            document.getElementById('walletStatus').textContent = 'DISCONNECTED';
+            document.getElementById('btnConnect').textContent = 'CONNECT';
+            document.getElementById('sidebarIdentity').textContent = 'Disconnected';
+            document.getElementById('curtainTickerText').textContent = 'CONNECT WALLET FOR D-MAIL';
+            document.getElementById('inboxCount').textContent = '0';
+            document.getElementById('sentCount').textContent = '0';
+            document.getElementById('mobileInboxCount').textContent = '0';
+            document.getElementById('curtainUnreadBadge').classList.add('hidden');
+            document.getElementById('inboxList').innerHTML = '<div class="text-[var(--accent-muted)] italic p-2">Connect wallet to load ledger mail...</div>';
+            document.getElementById('sentList').innerHTML = '<div class="text-[var(--accent-muted)] italic p-2">No outgoing transmissions recorded.</div>';
+            window.renderAliasesDropdown();
+            window.renderConfiguredAddresses();
+        };
+
+        // ═══ ELITE TACTICAL SELECTOR ENGINE (AMBER / GOLD) ═══════
+        (function initEliteSelectors() {
+            const parseLabel = (raw) => {
+                const text = String(raw || '').trim();
+                const m = text.match(/^(.+?)\s*\(([^)]+)\)$/);
+                return m ? { main: m[1].trim(), tag: m[2].trim() } : { main: text, tag: '' };
+            };
+
+            let backdrop = document.getElementById('eliteSelectBackdrop');
+            let panel    = document.getElementById('eliteSelectPanel');
+            if (!backdrop) {
+                backdrop = document.createElement('div');
+                backdrop.id = 'eliteSelectBackdrop';
+                document.body.appendChild(backdrop);
             }
-            
-            document.getElementById('mailSubject').value = subj;
-            document.getElementById('mailBody').value = '';
-            switchView('compose');
-        }
+            if (!panel) {
+                panel = document.createElement('div');
+                panel.id = 'eliteSelectPanel';
+                panel.innerHTML = `
+                    <div class="elite-sheet-head">
+                        <span class="elite-sheet-title" id="eliteSheetTitle">[ SELECT OPTION ]</span>
+                        <button type="button" class="elite-sheet-close" id="eliteSheetClose">✕</button>
+                    </div>
+                    <div class="elite-sheet-list" id="eliteSheetList"></div>
+                `;
+                document.body.appendChild(panel);
+            }
+
+            let activeSelect  = null;
+            let activeTrigger = null;
+
+            function closeEliteSelect() {
+                backdrop.classList.remove('open');
+                panel.classList.remove('open');
+                if (activeTrigger) activeTrigger.classList.remove('open');
+                activeSelect = null;
+                activeTrigger = null;
+            }
+
+            backdrop.addEventListener('click', closeEliteSelect);
+            document.getElementById('eliteSheetClose').addEventListener('click', closeEliteSelect);
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEliteSelect(); });
+
+            function syncTrigger(sel, trig) {
+                const chosen = sel.options[sel.selectedIndex] || sel.options[0];
+                const { main, tag } = parseLabel(chosen ? chosen.textContent : 'Select...');
+                trig.innerHTML = `
+                    <span class="elite-trigger-main">
+                        <span class="elite-trigger-dot"></span>
+                        <span class="elite-trigger-text">${escHtml(main)}</span>
+                        ${tag ? `<span class="elite-trigger-tag">${escHtml(tag)}</span>` : ''}
+                    </span>
+                    <span class="elite-chevron">▾</span>
+                `;
+            }
+
+            function openEliteSelect(sel, trig, title) {
+                if (activeSelect === sel && panel.classList.contains('open')) {
+                    closeEliteSelect();
+                    return;
+                }
+                if (activeTrigger) activeTrigger.classList.remove('open');
+                activeSelect = sel;
+                activeTrigger = trig;
+                trig.classList.add('open');
+
+                document.getElementById('eliteSheetTitle').textContent = `[ ${title} ]`;
+                const listEl = document.getElementById('eliteSheetList');
+                listEl.innerHTML = '';
+
+                Array.from(sel.options).forEach((opt) => {
+                    const { main, tag } = parseLabel(opt.textContent);
+                    const isSelected = opt.value === sel.value;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'elite-opt' + (isSelected ? ' selected' : '');
+                    btn.disabled = opt.disabled;
+
+                    const badgeText = opt.disabled
+                        ? (tag || 'LOCKED')
+                        : (isSelected ? 'ACTIVE ✓' : (tag || 'SELECT'));
+
+                    btn.innerHTML = `
+                        <span class="flex items-center gap-2.5 min-w-0">
+                            <span style="font-size:10px; color:${isSelected ? 'var(--neon-gold)' : 'var(--accent-muted)'};">
+                                ${isSelected ? '●' : '○'}
+                            </span>
+                            <span class="truncate">${escHtml(main)}</span>
+                        </span>
+                        <span class="elite-opt-badge">${escHtml(badgeText)}</span>
+                    `;
+
+                    if (!opt.disabled) {
+                        btn.addEventListener('click', () => {
+                            sel.value = opt.value;
+                            sel.dispatchEvent(new Event('change', { bubbles: true }));
+                            syncTrigger(sel, trig);
+                            closeEliteSelect();
+                        });
+                    }
+                    listEl.appendChild(btn);
+                });
+
+                if (window.innerWidth > 768) {
+                    const r = trig.getBoundingClientRect();
+                    const spaceBelow = window.innerHeight - r.bottom;
+                    panel.style.width = Math.max(r.width, 230) + 'px';
+                    panel.style.left  = Math.min(r.left, window.innerWidth - Math.max(r.width, 230) - 12) + 'px';
+                    if (spaceBelow < 220 && r.top > 220) {
+                        panel.style.top = 'auto';
+                        panel.style.bottom = (window.innerHeight - r.top + 6) + 'px';
+                    } else {
+                        panel.style.bottom = 'auto';
+                        panel.style.top = (r.bottom + 6) + 'px';
+                    }
+                } else {
+                    panel.style.top = '';
+                    panel.style.left = '';
+                    panel.style.bottom = '';
+                    panel.style.width = '';
+                }
+
+                backdrop.classList.add('open');
+                panel.classList.add('open');
+            }
+
+            window.upgradeEliteSelects = function() {
+                document.querySelectorAll('select.input-dark').forEach((sel) => {
+                    if (sel.dataset.eliteInit) {
+                        if (sel._eliteTrigger) syncTrigger(sel, sel._eliteTrigger);
+                        return;
+                    }
+                    sel.dataset.eliteInit = '1';
+                    sel.classList.add('elite-select-native');
+
+                    const labelEl = sel.parentElement ? sel.parentElement.querySelector('label') : null;
+                    const title = labelEl ? labelEl.textContent.trim().toUpperCase() : 'SELECT OPTION';
+
+                    const trig = document.createElement('button');
+                    trig.type = 'button';
+                    trig.className = 'elite-trigger';
+                    sel.insertAdjacentElement('afterend', trig);
+                    sel._eliteTrigger = trig;
+
+                    syncTrigger(sel, trig);
+                    trig.addEventListener('click', () => openEliteSelect(sel, trig, title));
+                    sel.addEventListener('change', () => syncTrigger(sel, trig));
+                });
+            };
+        })();
+
+        // ═══ BOOT SEQUENCE ═══════════════════════════════════════
+        window.addEventListener('DOMContentLoaded', () => {
+            syncResponsiveLayout();
+            window.upgradeEliteSelects();
+            if (initSupabase()) {
+                subscribeToRealtimeDmail();
+            }
+        });
     </script>
 
     <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
@@ -877,8 +1723,7 @@
                 'https://cdn.jsdelivr.net/npm/@web3modal/ethers@5.1.11/+esm'
             );
 
-            const projectId = 'd65d88be7db5eea531c3155b49449719'; 
-            
+            const projectId = 'd65d88be7db5eea531c3155b49449719';
             const sepolia = {
                 chainId: 11155111,
                 name: 'Sepolia Testnet',
@@ -891,34 +1736,32 @@
                 ? window.location.origin
                 : 'https://aisa.bom.ae';
 
-            const metadata = {
-                name: 'D-Mail',
-                description: 'BOM Protocol Asynchronous Ledger Mail',
-                url: safeOrigin, 
-                icons: [safeOrigin + '/icon.png']
-            };
-
-            const ethersConfig = defaultConfig({
-                metadata,
-                enableEIP6963: true,  
-                enableInjected: true, 
-                enableCoinbase: true,
-                auth: { email: true, showWallets: true, walletFeatures: true }
-            });
-
             const modal = createWeb3Modal({
-                ethersConfig,
+                ethersConfig: defaultConfig({
+                    metadata: {
+                        name: 'D-Mail',
+                        description: 'BOM Protocol Asynchronous Ledger Mail',
+                        url: safeOrigin,
+                        icons: [safeOrigin + '/icon.png']
+                    },
+                    enableEIP6963: true,
+                    enableInjected: true,
+                    enableCoinbase: true,
+                    auth: { email: true, showWallets: true, walletFeatures: true }
+                }),
                 chains: [sepolia],
                 projectId,
                 themeMode: 'dark',
                 themeVariables: {
-                    '--w3m-accent': '#ffffff', 
+                    '--w3m-accent': '#f59e0b',
                     '--w3m-font-family': 'JetBrains Mono, monospace',
-                    '--w3m-border-radius-master': '0px' 
+                    '--w3m-border-radius-master': '0px'
                 }
             });
 
+            window.web3Modal = modal;
             window.connectWallet = () => {
+                if (typeof closeCurtain === 'function') closeCurtain();
                 modal.open();
             };
 
@@ -928,34 +1771,24 @@
                         const walletProvider = state.provider || modal.getWalletProvider();
                         window.provider = new ethers.BrowserProvider(walletProvider);
                         window.signer = await window.provider.getSigner();
-                        window.walletAddress = await window.signer.getAddress();
-                        
-                        if (window.processDMailLogin) {
-                            await window.processDMailLogin(window.walletAddress);
-                        }
+                        const addr = await window.signer.getAddress();
+                        if (window.processDMailLogin) await window.processDMailLogin(addr);
                     } catch (err) {
-                        console.error("Setup Error:", err);
+                        console.error('Wallet setup error:', err);
                     }
-                } else {
-                    window.walletAddress = null;
-                    if (window.stopWalletMailListeners) window.stopWalletMailListeners();
-                    document.getElementById('walletStatus').innerText = 'DISCONNECTED';
-                    document.getElementById('btnConnect').style.display = 'inline-block';
-                    document.getElementById('sidebarIdentity').innerText = 'Disconnected';
-                    document.getElementById('inboxCount').innerText = '0';
-                    document.getElementById('inboxList').innerHTML = '<div class="text-[var(--accent-muted)] italic p-2">Connect wallet to load ledger mail...</div>';
-                    document.getElementById('sentList').innerHTML = '<div class="text-[var(--accent-muted)] italic p-2">No outgoing transmissions recorded.</div>';
+                } else if (state.isConnected === false && window.walletAddress) {
+                    if (window.handleDMailDisconnect) window.handleDMailDisconnect();
                 }
             });
         } catch (err) {
-            console.warn('WalletConnect CDN failed, direct wallet fallback active:', err);
+            console.warn('WalletConnect CDN failed, MetaMask direct fallback active:', err);
             window.connectWallet = async () => {
                 if (!window.ethereum) return alert('No wallet detected.');
                 await window.ethereum.request({ method: 'eth_requestAccounts' });
                 window.provider = new ethers.BrowserProvider(window.ethereum);
                 window.signer = await window.provider.getSigner();
-                window.walletAddress = await window.signer.getAddress();
-                if (window.processDMailLogin) await window.processDMailLogin(window.walletAddress);
+                const addr = await window.signer.getAddress();
+                if (window.processDMailLogin) await window.processDMailLogin(addr);
             };
         }
     </script>

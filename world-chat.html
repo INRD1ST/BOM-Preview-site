@@ -499,6 +499,152 @@
                 width: 36px; height: 3px; background: var(--neon-violet); border-radius: 2px; opacity: 0.65;
             }
         }
+        /* ═══ DESKTOP PRO COMMAND COCKPIT (≥769px — MOBILE UNTOUCHED) ═══ */
+        @media (min-width: 769px) {
+            .omni-bg::after {
+                content: '';
+                position: fixed;
+                top: -110px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 740px;
+                height: 260px;
+                background: radial-gradient(ellipse, rgba(168, 85, 247, 0.09) 0%, transparent 70%);
+                pointer-events: none;
+            }
+            body.light-mode .omni-bg::after {
+                background: radial-gradient(ellipse, rgba(124, 58, 237, 0.06) 0%, transparent 70%);
+            }
+
+            #earthHeader {
+                height: 54px !important;
+                padding: 0 24px !important;
+            }
+
+            #desktopMain {
+                padding: 0 0 38px 0 !important; /* Clears bottom Identity HUD */
+                gap: 0 !important;
+            }
+
+            #leftPanel {
+                width: 300px !important;
+                border: none !important;
+                border-right: 1px solid var(--border-color) !important;
+            }
+
+            #centerPanel {
+                border: none !important;
+            }
+
+            #desktopRoomHeader {
+                padding: 12px 24px !important;
+                background: var(--panel-bg) !important;
+            }
+
+            #chatBox {
+                padding: 20px 26px !important;
+            }
+
+            #broadcastDock {
+                padding: 10px 24px !important;
+            }
+            #msgInput { height: 38px !important; }
+            #sendBtn  { height: 38px !important; padding: 0 20px !important; }
+
+            /* Collapsible Bottom Identity HUD (Reuses #mobileCurtain cleanly) */
+            #curtainBackdrop,
+            #mobileCurtainActions,
+            .curtain-tab-bar {
+                display: none !important;
+            }
+
+            #mobileCurtain {
+                display: flex !important;
+                flex-direction: column-reverse !important;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                width: 100%;
+                z-index: 60;
+            }
+
+            #curtainHandle {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+                height: 38px;
+                padding: 0 24px;
+                background: var(--header-bg);
+                border-top: 1px solid var(--border-color);
+                position: relative;
+                cursor: pointer;
+                user-select: none;
+                box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.42);
+            }
+            body.light-mode #curtainHandle {
+                box-shadow: 0 -6px 20px rgba(9, 9, 11, 0.08);
+            }
+            #curtainHandle .curtain-grip-pill { top: 5px; }
+            #curtainHandle .neon-rail { top: 0; bottom: auto; }
+
+            #curtainBody {
+                background: var(--curtain-bg);
+                backdrop-filter: blur(24px);
+                -webkit-backdrop-filter: blur(24px);
+                border-top: 1px solid transparent;
+                max-height: 0;
+                overflow: hidden;
+                opacity: 0;
+                padding: 0 24px;
+                pointer-events: none;
+                transition: max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, padding 0.26s ease;
+            }
+            #mobileCurtain.curtain-open #curtainBody {
+                max-height: 250px;
+                opacity: 1;
+                padding: 16px 24px 18px;
+                border-top-color: var(--border-color);
+                pointer-events: auto;
+            }
+
+            /* Horizontal Cockpit Grid for Sovereign Identity inside Bottom HUD */
+            #curtainMount #rightPanel {
+                width: 100% !important;
+                padding: 14px 18px !important;
+                overflow: visible !important;
+                border-top: 2px solid var(--neon-violet);
+            }
+            #curtainMount #rightPanel > div:first-child {
+                margin-bottom: 12px !important;
+                padding-bottom: 8px !important;
+            }
+            #curtainMount #rightPanel #profileDisconnected:not(.hidden) {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 20px;
+            }
+            #curtainMount #rightPanel #profileDisconnected p {
+                margin-bottom: 0 !important;
+            }
+            #curtainMount #rightPanel #profileDisconnected button {
+                width: auto !important;
+                flex-shrink: 0;
+            }
+            #curtainMount #rightPanel #profileConnected:not(.hidden) {
+                display: grid !important;
+                grid-template-columns: minmax(180px, 1fr) minmax(220px, 1.3fr) minmax(180px, 1fr) minmax(190px, 1fr) auto;
+                gap: 14px !important;
+                align-items: end;
+            }
+            #curtainMount #rightPanel #profileConnected > button {
+                width: auto !important;
+                height: 38px;
+                padding: 0 14px !important;
+            }
+        }
     </style>
 </head>
 <body class="flex flex-col h-full overflow-hidden">
@@ -606,6 +752,7 @@
                 <span id="relayStateLabel">SYNCING</span> ·
                 <span id="userCount" class="text-[var(--accent-main)]">0</span>
             </div>
+            <button id="headerConnectBtn" onclick="window.connectWallet()" class="btn-primary py-1.5 px-3 text-[10px]">CONNECT</button>
         </div>
 
         <div id="headerNeonRail" class="neon-rail">
@@ -758,8 +905,10 @@
         const OVERMIND_API = "https://bom-overmind-backend.onrender.com";
         const SEPOLIA_RPC  = "https://ethereum-sepolia-rpc.publicnode.com";
         const FNS_CONTRACT = "0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff";
-        const FNS_ABI      = ["function getUserDomains(address user) public view returns (string[] memory)"];
-
+        const FNS_ABI = [
+            "function getUserDomains(address user) public view returns (string[] memory)",
+            "function resolveFNS(string targetString) public view returns (address owner, string spatialURI)"
+        ];
         let isInDashboard = false;
         try { isInDashboard = (window.self !== window.top); } catch { isInDashboard = true; }
         if (isInDashboard) document.body.classList.add('in-dashboard');
@@ -1518,19 +1667,34 @@
             list.appendChild(div);
         }
 
-        function createDM() {
+        async function createDM() {
             if (!window.walletAddress) return alert("Connect wallet first.");
-            const target = document.getElementById('dmTargetInput').value.trim().toLowerCase();
-            if (!target) return;
+            const rawTarget = document.getElementById('dmTargetInput').value.trim().toLowerCase();
+            if (!rawTarget) return;
+
+            let resolvedTarget = rawTarget;
+            if (!/^0x[a-f0-9]{40}$/.test(rawTarget)) {
+                if (rawTarget.includes('@') && sb) {
+                    const { data } = await sb.from('bom_user_aliases').select('wallet').eq('alias', rawTarget).limit(1);
+                    if (data && data[0] && data[0].wallet) resolvedTarget = String(data[0].wallet).toLowerCase();
+                } else if (typeof ethers !== 'undefined') {
+                    try {
+                        const rpc = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+                        const fns = new ethers.Contract(FNS_CONTRACT, FNS_ABI, rpc);
+                        const [owner] = await fns.resolveFNS(rawTarget.replace(/\.w3$/, ''));
+                        if (owner && owner !== ethers.ZeroAddress) resolvedTarget = owner.toLowerCase();
+                    } catch {}
+                }
+            }
 
             document.getElementById('dmModal').style.display = 'none';
             const myId = window.walletAddress.toLowerCase();
-            const sorted = [myId, target].sort();
-            const threadKey = `dm_${sorted[0]}_${sorted[1]}`;
+            const sorted = [myId, resolvedTarget].sort();
+            const threadKey = `dm_${sorted[0]}::${sorted[1]}`;
 
-            addDmToSidebar(threadKey, target);
+            addDmToSidebar(threadKey, resolvedTarget);
             document.getElementById('dmTargetInput').value = '';
-            switchChannel(threadKey, `[P2P LINK]: ${shortAddr(target)}`);
+            switchChannel(threadKey, `[P2P LINK]: ${shortAddr(resolvedTarget)}`);
         }
 
         // ═══ RENDER MESSAGES & SEND ══════════════════════════════
@@ -1601,10 +1765,10 @@
                 const dmMeta = window.activeDMs.get(window.currentChannelId);
                 let peer = dmMeta ? dmMeta.peer : '';
                 if (!peer) {
-                    const parts = window.currentChannelId.replace('dm_', '').split('_');
+                    const rawKey = window.currentChannelId.replace(/^dm_/, '');
+                    const parts = rawKey.includes('::') ? rawKey.split('::') : rawKey.split('_');
                     peer = parts.find(p => p !== window.walletAddress.toLowerCase()) || parts[1] || '';
                 }
-
                 const { error } = await sb.from('bom_direct_messages').insert({
                     thread_key: window.currentChannelId,
                     sender_wallet: window.walletAddress.toLowerCase(),
@@ -1822,6 +1986,46 @@
                 });
             };
         })();
+        // ═══ DESKTOP PRO COMMAND COCKPIT CONTROLLER ══════════════
+        function syncHudLabel() {
+            const isDesktop = window.innerWidth > 768;
+            curtainLabel.textContent = curtainOpen
+                ? (isDesktop ? '▼ MINIMIZE HUD' : '▲ CLOSE')
+                : (isDesktop ? '▲ IDENTITY & ALIAS' : '▼ NETWORKS / ID');
+        }
+
+        const _baseSetCurtainState = setCurtainState;
+        setCurtainState = function(open) {
+            _baseSetCurtainState(open);
+            syncHudLabel();
+        };
+
+        let _lastIsMobile = null;
+        syncResponsiveLayout = function() {
+            const isMobile = window.innerWidth <= 768;
+            if (isMobile) {
+                if (leftPanel.parentNode !== curtainMount) curtainMount.appendChild(leftPanel);
+                if (rightPanel.parentNode !== curtainMount) curtainMount.appendChild(rightPanel);
+                switchCurtainTab(activeCurtainTab);
+            } else {
+                if (leftPanel.parentNode !== desktopMain) desktopMain.insertBefore(leftPanel, centerPanel);
+                if (rightPanel.parentNode !== curtainMount) curtainMount.appendChild(rightPanel);
+                leftPanel.classList.remove('tab-visible');
+                rightPanel.classList.remove('tab-visible');
+            }
+            if (_lastIsMobile !== null && _lastIsMobile !== isMobile) {
+                closeCurtain();
+            }
+            _lastIsMobile = isMobile;
+            syncHudLabel();
+        };
+
+        const _baseProcessLogin = window.processWorldChatLogin;
+        window.processWorldChatLogin = async function(address) {
+            await _baseProcessLogin(address);
+            const hBtn = document.getElementById('headerConnectBtn');
+            if (hBtn) hBtn.textContent = shortAddr(address);
+        };
 
         // ═══ BOOT SEQUENCE ═══════════════════════════════════════
         function bootEarthChat() {
@@ -1914,6 +2118,8 @@
                     }
                 } else if (state.isConnected === false && window.walletAddress) {
                     window.walletAddress = null;
+                    const hBtn = document.getElementById('headerConnectBtn');
+                    if (hBtn) hBtn.textContent = 'CONNECT';
                     document.getElementById('profileDisconnected').classList.remove('hidden');
                     document.getElementById('profileConnected').classList.add('hidden');
                     const input = document.getElementById('msgInput');

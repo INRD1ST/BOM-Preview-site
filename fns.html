@@ -572,6 +572,29 @@
                 flex: 1 1 auto !important;
                 overflow-y: auto !important;
             }
+            #leftPanelsCol {
+                grid-template-columns: 350px 1fr;
+            }
+            #panelPortfolio > div:first-child {
+                gap: 10px;
+                padding-bottom: 12px;
+                margin-bottom: 12px !important;
+                border-bottom: 1px solid var(--border-color);
+            }
+            #panelPortfolio > div:first-child h2 {
+                font-size: 10px !important;
+                letter-spacing: 0.9px !important;
+                white-space: nowrap;
+                min-width: 0;
+            }
+            #panelPortfolio > div:first-child h2 span {
+                display: none;
+            }
+            #panelPortfolio > div:first-child button {
+                padding: 4px 9px !important;
+                font-size: 9px !important;
+                flex-shrink: 0;
+            }
 
             #desktopStageTabs {
                 grid-column: 2;

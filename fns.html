@@ -1455,25 +1455,61 @@
             }
         };
 
+        function getInjectedWalletProvider() {
+            const sources = [window];
+            try {
+                if (window.parent && window.parent !== window) sources.push(window.parent);
+                if (window.top && window.top !== window && window.top !== window.parent) sources.push(window.top);
+            } catch {}
+
+            for (const win of sources) {
+                const eth = win && win.ethereum;
+                if (!eth) continue;
+                if (Array.isArray(eth.providers) && eth.providers.length) {
+                    const mm = eth.providers.find(p => p && p.isMetaMask && !p.isBraveWallet);
+                    if (mm) return mm;
+                    return eth.providers[0];
+                }
+                return eth;
+            }
+            return null;
+        }
+
         window.connectWallet = async function() {
+            // If already connected, let the user manage/switch via modal
+            if (window.walletAddress && window.web3Modal) {
+                try { await window.web3Modal.open(); return; } catch {}
+            }
+
+            // 1. Desktop Chrome / Browser Extension direct connect (checks iframe + parent dashboard)
+            const injected = getInjectedWalletProvider();
+            if (injected) {
+                try {
+                    logTerminal('Browser wallet detected. Requesting connection...');
+                    await withTimeout(
+                        injected.request({ method: 'eth_requestAccounts' }),
+                        30000,
+                        'MetaMask popup timed out (30s) — click the MetaMask fox icon in your Chrome toolbar to approve.'
+                    );
+                    await window.activateWallet(injected);
+                    return;
+                } catch (err) {
+                    setNeonState('error');
+                    logTerminal(`Connect cancelled: ${parseWeb3Error(err)}`);
+                    return;
+                }
+            }
+
+            // 2. Fallback to WalletConnect QR modal (for mobile or browsers without an extension)
             if (window.web3Modal) {
                 try {
                     await window.web3Modal.open();
                     return;
                 } catch (err) {
-                    logTerminal(`Modal error: ${parseWeb3Error(err)}. Trying browser wallet...`);
-                }
-            }
-
-            if (window.ethereum) {
-                try {
-                    await window.ethereum.request({ method: 'eth_requestAccounts' });
-                    await window.activateWallet(window.ethereum);
-                } catch (err) {
-                    logTerminal(`Connect cancelled: ${parseWeb3Error(err)}`);
+                    logTerminal(`Modal error: ${parseWeb3Error(err)}`);
                 }
             } else {
-                logTerminal('No wallet detected. Open over HTTPS or inside MetaMask browser.');
+                logTerminal('No wallet detected. Install MetaMask or open inside a Web3 wallet browser.');
             }
         };
 
@@ -1846,9 +1882,10 @@
                 enableInjected: true,
                 enableCoinbase: true,
                 auth: {
-                    email: true,
+                    email: false,
+                    socials: [],
                     showWallets: true,
-                    walletFeatures: true
+                    walletFeatures: false
                 }
             });
 

@@ -373,6 +373,19 @@
         #aisaStatusBtn.copilot-active {
             color: var(--header-bg) !important;
         }
+        /* Hub — Neutral Carbon (Resting State) */
+        body[data-module="hub"] {
+            --header-bg: #050505;
+            --border-color: #2a2a2a;
+            --accent-green: #e4e4e7;
+            --accent-rgb: 228, 228, 231;
+        }
+        body.light-mode[data-module="hub"] {
+            --header-bg: #f5f5f7;
+            --border-color: #cccccc;
+            --accent-green: #18181b;
+            --accent-rgb: 24, 24, 27;
+        }
     </style>
 </head>
 <body tabindex="-1">
@@ -761,18 +774,31 @@
             applyDashboardTheme(!document.body.classList.contains('light-mode'));
         });
         // ── ADAPTIVE MODULE CHROME CONTROLLER ──────────────────────
+        let activeCommittedModule = 'hub';
+
+        function applyDashboardModuleAttr(mod) {
+            if (!mod || mod === 'default') document.body.removeAttribute('data-module');
+            else document.body.setAttribute('data-module', mod);
+        }
+
         function syncDashboardModuleTheme(urlOrPath) {
             const p = String(urlOrPath || '').toLowerCase();
             let mod = 'default';
-            if (p.includes('fns.html'))          mod = 'fns';
+            if (!p || p.includes('hub.html'))    mod = 'hub';
+            else if (p.includes('fns.html'))     mod = 'fns';
             else if (p.includes('mirror-chain')) mod = 'mirror';
             else if (p.includes('world-chat'))   mod = 'chat';
             else if (p.includes('bom-mail'))     mod = 'dmail';
             else if (p.includes('mother-ai'))    mod = 'mother';
 
-            if (mod === 'default') document.body.removeAttribute('data-module');
-            else document.body.setAttribute('data-module', mod);
+            activeCommittedModule = mod;
+            applyDashboardModuleAttr(mod);
         }
+
+        window.previewModuleTheme = function(mod) {
+            if (activeCommittedModule !== 'hub') return;
+            applyDashboardModuleAttr(mod || 'hub');
+        };
 
         const _baseLaunchApp = launchApp;
         launchApp = function(url) {

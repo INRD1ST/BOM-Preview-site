@@ -247,8 +247,60 @@
         body.light-mode .module-card[data-mod="chat"]   { --mod-color: #7c3aed; --mod-rgb: 124, 58, 237; }
         body.light-mode .module-card[data-mod="dmail"]  { --mod-color: #d97706; --mod-rgb: 217, 119, 6; }
 
+        @keyframes cardNeonFlow {
+            0%   { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
         .module-card {
-            border-top: 2px solid var(--mod-color, var(--border));
+            border-top: 1px solid rgba(var(--mod-rgb, 255, 255, 255), 0.3);
+            box-shadow: inset 0 10px 18px -14px rgba(var(--mod-rgb, 255, 255, 255), 0.45);
+        }
+
+        .module-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            pointer-events: none;
+            background: linear-gradient(
+                90deg,
+                rgba(var(--mod-rgb), 0.25) 0%,
+                var(--mod-color) 35%,
+                #ffffff 50%,
+                var(--mod-color) 65%,
+                rgba(var(--mod-rgb), 0.25) 100%
+            );
+            background-size: 220% 100%;
+            box-shadow:
+                0 0 8px var(--mod-color),
+                0 2px 16px rgba(var(--mod-rgb), 0.75);
+            animation: cardNeonFlow 3.4s linear infinite;
+            transition: height 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        /* Staggered wave across the 5 cards */
+        .module-card:nth-child(1)::after { animation-delay: 0s; }
+        .module-card:nth-child(2)::after { animation-delay: 0.45s; }
+        .module-card:nth-child(3)::after { animation-delay: 0.9s; }
+        .module-card:nth-child(4)::after { animation-delay: 1.35s; }
+        .module-card:nth-child(5)::after { animation-delay: 1.8s; }
+
+        /* Overdrive glow + faster pulse on hover */
+        .module-card:hover::after {
+            height: 3px;
+            animation-duration: 1.15s;
+            box-shadow:
+                0 0 12px var(--mod-color),
+                0 3px 24px rgba(var(--mod-rgb), 0.95);
+        }
+
+        body.light-mode .module-card::after {
+            box-shadow:
+                0 0 6px rgba(var(--mod-rgb), 0.6),
+                0 2px 12px rgba(var(--mod-rgb), 0.35);
         }
         .card-top-row {
             display: flex;

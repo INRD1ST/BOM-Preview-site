@@ -1017,6 +1017,64 @@
             window.location.href = url;
         }
 
+        // ═══ TIMEOUT & ERROR UNWRAPPER HELPERS ═══════════════════
+        function withTimeout(promise, ms, failReason) {
+            let timer;
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => {
+                    timer = setTimeout(() => {
+                        const err = new Error(failReason || `Timed out after ${Math.round(ms / 1000)}s`);
+                        err.isTimeout = true;
+                        reject(err);
+                    }, ms);
+                })
+            ]).finally(() => clearTimeout(timer));
+        }
+
+        function parseWeb3Error(err) {
+            if (!err) return 'Unknown Web3 error.';
+            if (err.isTimeout && err.message) return err.message;
+
+            let raw =
+                err.reason ||
+                err.info?.error?.data?.message ||
+                err.info?.error?.message ||
+                err.data?.message ||
+                err.error?.message ||
+                '';
+
+            // Unwrap nested message hidden inside Ethers v6 "could not coalesce error"
+            if (!raw && typeof err.message === 'string') {
+                const match = err.message.match(/"message"\s*:\s*"([^"]+)"/);
+                if (match && match[1]) raw = match[1];
+            }
+
+            if (!raw) raw = err.shortMessage || err.message || String(err);
+            raw = String(raw).replace(/^execution reverted:\s*/i, '').trim();
+
+            if (/expired/i.test(raw)) {
+                return 'WalletConnect request expired — keep your wallet app open on Sepolia and retry.';
+            }
+            if (/user rejected|user denied|rejected the request|cancelled|canceled|4001/i.test(raw)) {
+                return 'Transaction rejected in wallet.';
+            }
+            if (/insufficient funds/i.test(raw)) {
+                return 'Insufficient Sepolia ETH for gas.';
+            }
+            if (/unsupported chain|unrecognized chain|chain.*not.*added|switch.*chain|11155111/i.test(raw)) {
+                return 'Wallet does not support or is not on Ethereum Sepolia (Chain ID 11155111). Try MetaMask on Sepolia.';
+            }
+            if (/session topic|no matching key|pairing|disconnected/i.test(raw)) {
+                return 'WalletConnect session dropped — disconnect old sessions in your wallet and scan a fresh QR.';
+            }
+            if (/could not coalesce error/i.test(raw)) {
+                return 'Wallet RPC failed to respond cleanly on Sepolia — verify Sepolia is active in your wallet (MetaMask recommended) and retry.';
+            }
+
+            return raw.length > 180 ? raw.slice(0, 177) + '...' : raw;
+        }
+
         // ═══ MOBILE CURTAIN + SWIPE GESTURE ENGINE ═══════════════
         let curtainOpen = false;
         const sysColumn       = document.getElementById('sysColumn');
@@ -1024,12 +1082,19 @@
         const curtainHandle   = document.getElementById('curtainHandle');
         const curtainLabel    = document.getElementById('curtainToggleLabel');
 
+        function syncHudLabel() {
+            const isDesktop = window.innerWidth > 768;
+            curtainLabel.textContent = curtainOpen
+                ? (isDesktop ? '▼ MINIMIZE HUD' : '▲ CLOSE')
+                : (isDesktop ? '▲ TELEMETRY & LOGS' : '▼ SYS / LOGS');
+        }
+
         function setCurtainState(open) {
             curtainOpen = Boolean(open);
             sysColumn.classList.toggle('curtain-open', curtainOpen);
             curtainBackdrop.classList.toggle('open', curtainOpen);
             curtainHandle.setAttribute('aria-expanded', String(curtainOpen));
-            curtainLabel.textContent = curtainOpen ? '▲ CLOSE' : '▼ SYS / LOGS';
+            syncHudLabel();
         }
 
         function toggleCurtain() { setCurtainState(!curtainOpen); }
@@ -1077,7 +1142,18 @@
             }
         }
 
-        // ═══ MOBILE 3-TAB CONTROLLER ═════════════════════════════
+        // ═══ MOBILE + DESKTOP STAGE TAB CONTROLLERS ══════════════
+        function switchDesktopTab(tabName) {
+            if (tabName !== 'mint' && tabName !== 'resolve') return;
+            document.querySelectorAll('.d-stage-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.dtab === tabName);
+            });
+            const mintEl = document.getElementById('panelMint');
+            const resEl  = document.getElementById('panelResolve');
+            if (mintEl) mintEl.classList.toggle('desktop-active', tabName === 'mint');
+            if (resEl)  resEl.classList.toggle('desktop-active', tabName === 'resolve');
+        }
+
         function switchMobileTab(tabName) {
             document.querySelectorAll('.m-tab-btn').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.tab === tabName);
@@ -1087,6 +1163,9 @@
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('mobile-active', key === tabName);
             });
+            if (tabName === 'mint' || tabName === 'resolve') {
+                switchDesktopTab(tabName);
+            }
             closeCurtain();
         }
 
@@ -1106,7 +1185,11 @@
             "function resolveFNS(string targetString) public view returns (address owner, string spatialURI)"
         ];
 
+        const WALLET_SIGN_TIMEOUT_MS = 45000;
+        const TX_MINE_TIMEOUT_MS     = 90000;
+
         window.publicProvider     = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+        window.rawWalletProvider  = null;
         window.provider           = null;
         window.signer             = null;
         window.walletAddress      = null;
@@ -1137,7 +1220,7 @@
             const ticker = document.getElementById('curtainTickerText');
             if (ticker) {
                 ticker.textContent = msg;
-                ticker.style.color = /error|failed|denied/i.test(msg)
+                ticker.style.color = /error|failed|denied|timed out|insufficient|wrong network|rejected/i.test(msg)
                     ? 'var(--neon-red)'
                     : (/success|auth success|secured|updated|transferred/i.test(msg) ? 'var(--neon-platinum)' : 'var(--accent-main)');
             }
@@ -1182,7 +1265,7 @@
             const el = document.getElementById('telBlock');
             if (!el || !window.publicProvider) return;
             try {
-                const blockNum = await window.publicProvider.getBlockNumber();
+                const blockNum = await withTimeout(window.publicProvider.getBlockNumber(), 8000, 'Sepolia RPC timeout');
                 el.innerHTML = `<span class="neon-orb"></span> #${Number(blockNum).toLocaleString()}`;
                 el.style.color = 'var(--accent-main)';
             } catch {
@@ -1199,7 +1282,7 @@
                 return;
             }
             try {
-                const wei = await window.publicProvider.getBalance(window.walletAddress);
+                const wei = await withTimeout(window.publicProvider.getBalance(window.walletAddress), 8000, 'Balance check timeout');
                 const ethNum = Number(ethers.formatEther(wei));
                 balEl.textContent = ethNum.toFixed(4) + ' ETH';
             } catch {
@@ -1209,40 +1292,119 @@
 
         async function resolveNameSafe(name) {
             try {
-                const [owner, uri] = await window.readContract.resolveFNS(name);
+                const [owner, uri] = await withTimeout(
+                    window.readContract.resolveFNS(name),
+                    10000,
+                    'Sepolia RPC lookup timed out (10s).'
+                );
                 return { owner, uri: (uri || '').trim() };
-            } catch {
-                const [owner, uri] = await window.readContract2Ret.resolveFNS(name);
+            } catch (err) {
+                if (err.isTimeout) throw err;
+                const [owner, uri] = await withTimeout(
+                    window.readContract2Ret.resolveFNS(name),
+                    10000,
+                    'Sepolia RPC lookup timed out (10s).'
+                );
                 return { owner, uri: (uri || '').trim() };
             }
         }
 
-        // ═══ WALLET CONNECTION ═══════════════════════════════════
+        // ═══ WALLET CONNECTION & SEPOLIA PRE-FLIGHT ══════════════
         async function ensureSepolia(rawProvider) {
             if (!rawProvider || typeof rawProvider.request !== 'function') return;
-            const currentChainHex = await rawProvider.request({ method: 'eth_chainId' });
-            if (Number(currentChainHex) === SEPOLIA_CHAIN_ID) return;
 
-            logTerminal("Switching wallet to Sepolia...");
+            const currentChainHex = await withTimeout(
+                rawProvider.request({ method: 'eth_chainId' }),
+                10000,
+                'Wallet did not report its active chain (10s timeout) — reconnect your wallet.'
+            );
+            const currentChainId = Number(currentChainHex);
+            if (currentChainId === SEPOLIA_CHAIN_ID) return;
+
+            logTerminal(`Wallet is on Chain ID ${currentChainId}. Requesting switch to Sepolia (11155111)...`);
             try {
-                await rawProvider.request({
-                    method: 'wallet_switchEthereumChain',
-                    params: [{ chainId: SEPOLIA_CHAIN_HEX }]
-                });
+                await withTimeout(
+                    rawProvider.request({
+                        method: 'wallet_switchEthereumChain',
+                        params: [{ chainId: SEPOLIA_CHAIN_HEX }]
+                    }),
+                    15000,
+                    'Sepolia switch prompt timed out (15s) — approve in your wallet app or switch to Sepolia manually.'
+                );
             } catch (switchErr) {
                 if (switchErr.code === 4902) {
-                    await rawProvider.request({
-                        method: 'wallet_addEthereumChain',
-                        params: [{
-                            chainId: SEPOLIA_CHAIN_HEX,
-                            chainName: 'Sepolia Testnet',
-                            nativeCurrency: { name: 'Sepolia ETH', symbol: 'ETH', decimals: 18 },
-                            rpcUrls: [SEPOLIA_RPC],
-                            blockExplorerUrls: ['https://sepolia.etherscan.io']
-                        }]
-                    });
+                    await withTimeout(
+                        rawProvider.request({
+                            method: 'wallet_addEthereumChain',
+                            params: [{
+                                chainId: SEPOLIA_CHAIN_HEX,
+                                chainName: 'Sepolia Testnet',
+                                nativeCurrency: { name: 'Sepolia ETH', symbol: 'ETH', decimals: 18 },
+                                rpcUrls: [SEPOLIA_RPC],
+                                blockExplorerUrls: ['https://sepolia.etherscan.io']
+                            }]
+                        }),
+                        15000,
+                        'Add Sepolia network prompt timed out (15s).'
+                    );
                 } else {
                     throw switchErr;
+                }
+            }
+
+            // Re-verify chain after switch attempt
+            const verifiedHex = await withTimeout(
+                rawProvider.request({ method: 'eth_chainId' }),
+                8000,
+                'Could not confirm Sepolia switch.'
+            );
+            if (Number(verifiedHex) !== SEPOLIA_CHAIN_ID) {
+                throw new Error(`Wrong network (Chain ID ${Number(verifiedHex)}). Switch your wallet to Ethereum Sepolia (11155111).`);
+            }
+        }
+
+        async function preflightWriteCheck() {
+            if (!window.writeContract || !window.walletAddress) {
+                throw new Error('Connect wallet first.');
+            }
+
+            // 1. Verify wallet is on Sepolia before sending tx
+            if (window.rawWalletProvider) {
+                await ensureSepolia(window.rawWalletProvider);
+            } else if (window.provider) {
+                const net = await withTimeout(
+                    window.provider.getNetwork(),
+                    10000,
+                    'Wallet network check timed out (10s).'
+                );
+                if (Number(net.chainId) !== SEPOLIA_CHAIN_ID) {
+                    throw new Error(`Wrong network (Chain ID ${Number(net.chainId)}). Switch to Ethereum Sepolia (11155111).`);
+                }
+            }
+
+            // 2. Fast Sepolia gas balance check via public RPC
+            try {
+                const wei = await withTimeout(window.publicProvider.getBalance(window.walletAddress), 8000, 'Balance check timeout');
+                if (wei === 0n) {
+                    throw new Error('Insufficient Sepolia ETH (0.0000 ETH). Fund your wallet with Sepolia testnet ETH for gas.');
+                }
+            } catch (balErr) {
+                if (/insufficient/i.test(balErr.message || '')) throw balErr;
+            }
+        }
+
+        async function simulateContractCall(fnName, args) {
+            try {
+                await withTimeout(
+                    window.readContract[fnName].estimateGas(...args, { from: window.walletAddress }),
+                    8000,
+                    'RPC simulation timeout'
+                );
+            } catch (simErr) {
+                // Only block if the contract genuinely reverted; ignore transient public RPC hiccups
+                const msg = parseWeb3Error(simErr);
+                if (simErr.code === 'CALL_EXCEPTION' || simErr.reason || /revert|already|owner|unauthorized|invalid/i.test(msg)) {
+                    throw new Error(`Contract check failed: ${msg}`);
                 }
             }
         }
@@ -1254,16 +1416,17 @@
                 await ensureSepolia(rawProvider);
 
                 const nextProvider = new ethers.BrowserProvider(rawProvider);
-                const nextSigner   = await nextProvider.getSigner();
-                const nextAddress  = await nextSigner.getAddress();
+                const nextSigner   = await withTimeout(nextProvider.getSigner(), 10000, 'Wallet signer timed out (10s).');
+                const nextAddress  = await withTimeout(nextSigner.getAddress(), 10000, 'Wallet address lookup timed out (10s).');
 
                 if (nextAddress === window.walletAddress && window.writeContract) return;
 
-                window.provider      = nextProvider;
-                window.signer        = nextSigner;
-                window.walletAddress = nextAddress;
-                window.readContract  = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
-                window.writeContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, nextSigner);
+                window.rawWalletProvider = rawProvider;
+                window.provider          = nextProvider;
+                window.signer            = nextSigner;
+                window.walletAddress     = nextAddress;
+                window.readContract      = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
+                window.writeContract     = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, nextSigner);
 
                 localStorage.setItem('bom_active_wallet', nextAddress);
                 document.getElementById('walletStatus').innerText =
@@ -1281,12 +1444,12 @@
                 setNeonState('ready');
                 updatePrimaryIdDisplay();
                 refreshWalletBalance();
-                logTerminal(`Auth Success: ${nextAddress.slice(0, 6)}...${nextAddress.slice(-4)}`);
+                logTerminal(`Auth Success: ${nextAddress.slice(0, 6)}...${nextAddress.slice(-4)} (Sepolia)`);
                 fetchPortfolio();
             } catch (err) {
                 console.error("Setup Error:", err);
                 setNeonState('error');
-                logTerminal(`Wallet Error: ${err.shortMessage || err.message || err}`);
+                logTerminal(`Wallet Error: ${parseWeb3Error(err)}`);
             } finally {
                 window.isActivatingWallet = false;
             }
@@ -1298,7 +1461,7 @@
                     await window.web3Modal.open();
                     return;
                 } catch (err) {
-                    logTerminal(`Modal error: ${err.message || err}. Trying browser wallet...`);
+                    logTerminal(`Modal error: ${parseWeb3Error(err)}. Trying browser wallet...`);
                 }
             }
 
@@ -1307,7 +1470,7 @@
                     await window.ethereum.request({ method: 'eth_requestAccounts' });
                     await window.activateWallet(window.ethereum);
                 } catch (err) {
-                    logTerminal(`Connect cancelled: ${err.shortMessage || err.message || err}`);
+                    logTerminal(`Connect cancelled: ${parseWeb3Error(err)}`);
                 }
             } else {
                 logTerminal('No wallet detected. Open over HTTPS or inside MetaMask browser.');
@@ -1324,7 +1487,11 @@
             listEl.innerHTML = '<div class="text-xs text-[var(--accent-muted)] animate-pulse">Querying ledger for owned names...</div>';
 
             try {
-                const domains = await window.readContract.getUserDomains(window.walletAddress);
+                const domains = await withTimeout(
+                    window.readContract.getUserDomains(window.walletAddress),
+                    12000,
+                    'Portfolio lookup timed out (12s).'
+                );
                 listEl.innerHTML = '';
 
                 if (tabBtn) tabBtn.textContent = `PORTFOLIO (${domains.length})`;
@@ -1373,7 +1540,7 @@
                 });
             } catch (err) {
                 listEl.innerHTML = '<div class="text-xs text-red-500">Failed to load portfolio.</div>';
-                logTerminal(`Portfolio Error: ${err.shortMessage || err.message}`);
+                logTerminal(`Portfolio Error: ${parseWeb3Error(err)}`);
             }
         }
 
@@ -1391,7 +1558,7 @@
             const uri     = document.getElementById('mintURI').value.trim();
             const btn     = document.getElementById('btnMint');
 
-            if (!rawName) return logTerminal("Error: Target string required.");
+            if (!rawName) return logTerminal("ERROR: Target string required.");
             if (rawName.startsWith('.') || rawName.endsWith('.')) {
                 return logTerminal("ERROR: Namespace cannot start or end with a dot.");
             }
@@ -1399,14 +1566,37 @@
                 return logTerminal("ERROR: Invalid characters. Only a-z, 0-9, hyphens, and dots allowed.");
             }
 
-            btn.disabled = true; btn.innerText = "MINTING...";
+            btn.disabled = true; btn.innerText = "VERIFYING...";
             setNeonState('tx');
             logTerminal(`Hashing '${rawName}' via Keccak-256...`);
 
             try {
-                const tx = await window.writeContract.registerFNS(rawName, uri);
+                // Fast on-chain availability check before touching mobile wallet
+                const existing = await resolveNameSafe(rawName);
+                if (existing.owner && existing.owner !== ethers.ZeroAddress) {
+                    throw new Error(`'${rawName}' is already registered by ${existing.owner.slice(0, 6)}...${existing.owner.slice(-4)}.`);
+                }
+
+                await preflightWriteCheck();
+                await simulateContractCall('registerFNS', [rawName, uri]);
+
+                btn.innerText = "CONFIRM IN WALLET...";
+                logTerminal(`Awaiting wallet signature (${WALLET_SIGN_TIMEOUT_MS / 1000}s timeout) — open your wallet app...`);
+
+                const tx = await withTimeout(
+                    window.writeContract.registerFNS(rawName, uri),
+                    WALLET_SIGN_TIMEOUT_MS,
+                    `Wallet signature timed out (${WALLET_SIGN_TIMEOUT_MS / 1000}s) — no response from wallet app. Confirm Sepolia is active and try MetaMask if Trust Wallet does not prompt.`
+                );
+
+                btn.innerText = "MINING...";
                 logTerminal(`TX Sent: ${tx.hash.substring(0, 14)}... Mining...`);
-                await tx.wait();
+                await withTimeout(
+                    tx.wait(),
+                    TX_MINE_TIMEOUT_MS,
+                    `TX ${tx.hash.substring(0, 14)}... broadcast, but confirmation timed out (90s). Check Sepolia Etherscan.`
+                );
+
                 setNeonState('ready');
                 logTerminal(`SUCCESS: '${rawName}' secured on Sepolia.`);
                 document.getElementById('mintName').value = '';
@@ -1414,7 +1604,7 @@
                 await Promise.all([fetchPortfolio(), refreshWalletBalance(), refreshBlockNumber()]);
             } catch (err) {
                 setNeonState('error');
-                logTerminal(`ERROR: ${err.reason || err.shortMessage || err.message || "Execution failed."}`);
+                logTerminal(`ERROR: ${parseWeb3Error(err)}`);
             } finally {
                 btn.disabled = false; btn.innerText = "INITIATE REGISTRATION";
             }
@@ -1466,7 +1656,8 @@
                     }
                 }
             } catch (err) {
-                logTerminal(`ERROR: Resolution failed (${err.shortMessage || err.message}).`);
+                setNeonState('error');
+                logTerminal(`ERROR: Resolution failed (${parseWeb3Error(err)}).`);
             }
         }
 
@@ -1476,21 +1667,48 @@
             const uri  = document.getElementById('updateURI').value.trim();
             const btn  = document.getElementById('btnUpdate');
 
-            if (!uri) return;
-            btn.disabled = true; btn.innerText = "UPDATING...";
+            if (!name) return logTerminal("ERROR: Resolve a namespace first.");
+            if (!uri)  return logTerminal("ERROR: Enter a new Spatial URI.");
+
+            btn.disabled = true; btn.innerText = "VERIFYING...";
             setNeonState('tx');
 
             try {
-                const tx = await window.writeContract.updateSpatialURI(name, uri);
+                const existing = await resolveNameSafe(name);
+                if (!existing.owner || existing.owner === ethers.ZeroAddress) {
+                    throw new Error(`Namespace '${name}' is not registered.`);
+                }
+                if (existing.owner.toLowerCase() !== window.walletAddress.toLowerCase()) {
+                    throw new Error(`Connected wallet does not own '${name}'.`);
+                }
+
+                await preflightWriteCheck();
+                await simulateContractCall('updateSpatialURI', [name, uri]);
+
+                btn.innerText = "CONFIRM IN WALLET...";
+                logTerminal(`Awaiting wallet signature to update '${name}' (${WALLET_SIGN_TIMEOUT_MS / 1000}s timeout)...`);
+
+                const tx = await withTimeout(
+                    window.writeContract.updateSpatialURI(name, uri),
+                    WALLET_SIGN_TIMEOUT_MS,
+                    `Wallet signature timed out (${WALLET_SIGN_TIMEOUT_MS / 1000}s) — check your wallet app on Sepolia.`
+                );
+
+                btn.innerText = "MINING...";
                 logTerminal(`Updating URI... TX: ${tx.hash.substring(0, 12)}...`);
-                await tx.wait();
+                await withTimeout(
+                    tx.wait(),
+                    TX_MINE_TIMEOUT_MS,
+                    `TX ${tx.hash.substring(0, 12)}... broadcast, but confirmation timed out (90s).`
+                );
+
                 setNeonState('ready');
                 logTerminal(`SUCCESS: Routing updated for '${name}'.`);
                 document.getElementById('updateURI').value = '';
                 await Promise.all([executeResolve(), fetchPortfolio(), refreshWalletBalance(), refreshBlockNumber()]);
             } catch (err) {
                 setNeonState('error');
-                logTerminal(`ERROR: ${err.reason || err.shortMessage || err.message || "Failed."}`);
+                logTerminal(`ERROR: ${parseWeb3Error(err)}`);
             } finally {
                 btn.disabled = false; btn.innerText = "UPDATE";
             }
@@ -1513,21 +1731,38 @@
             }
             if (!confirm(`Transfer "${name.toUpperCase()}" permanently to ${newOwner}?`)) return;
 
-            btn.disabled = true; btn.innerText = "TRANSFERRING...";
+            btn.disabled = true; btn.innerText = "VERIFYING...";
             setNeonState('tx');
-            logTerminal(`Transferring '${name}' to ${newOwner.slice(0, 6)}...${newOwner.slice(-4)}...`);
+            logTerminal(`Preparing transfer of '${name}' to ${newOwner.slice(0, 6)}...${newOwner.slice(-4)}...`);
 
             try {
-                const tx = await window.writeContract.transferFNS(name, newOwner);
+                await preflightWriteCheck();
+                await simulateContractCall('transferFNS', [name, newOwner]);
+
+                btn.innerText = "CONFIRM IN WALLET...";
+                logTerminal(`Awaiting wallet signature (${WALLET_SIGN_TIMEOUT_MS / 1000}s timeout)...`);
+
+                const tx = await withTimeout(
+                    window.writeContract.transferFNS(name, newOwner),
+                    WALLET_SIGN_TIMEOUT_MS,
+                    `Wallet signature timed out (${WALLET_SIGN_TIMEOUT_MS / 1000}s) — check your wallet app on Sepolia.`
+                );
+
+                btn.innerText = "MINING...";
                 logTerminal(`TX Sent: ${tx.hash.substring(0, 12)}... Mining...`);
-                await tx.wait();
+                await withTimeout(
+                    tx.wait(),
+                    TX_MINE_TIMEOUT_MS,
+                    `TX ${tx.hash.substring(0, 12)}... broadcast, but confirmation timed out (90s).`
+                );
+
                 setNeonState('ready');
                 logTerminal(`SUCCESS: '${name}' transferred to ${newOwner.slice(0, 6)}...${newOwner.slice(-4)}.`);
                 document.getElementById('transferTo').value = '';
                 await Promise.all([executeResolve(), fetchPortfolio(), refreshWalletBalance(), refreshBlockNumber()]);
             } catch (err) {
                 setNeonState('error');
-                logTerminal(`ERROR: ${err.reason || err.shortMessage || err.message || "Transfer failed (check contract ABI)."}`);
+                logTerminal(`ERROR: ${parseWeb3Error(err)}`);
             } finally {
                 btn.disabled = false; btn.innerText = "TRANSFER";
             }
@@ -1553,7 +1788,9 @@
         });
 
         // ═══ BOOT SEQUENCE ═══════════════════════════════════════
+        window.addEventListener('resize', syncHudLabel);
         window.addEventListener('DOMContentLoaded', () => {
+            syncHudLabel();
             refreshBlockNumber();
             setInterval(refreshBlockNumber, 20000);
             setTimeout(bootOvermindTelemetry, 600);
@@ -1570,46 +1807,9 @@
                 switchMobileTab('resolve');
                 logTerminal(`Auto-loaded namespace: '${resolveVal}'`);
                 setTimeout(() => executeResolve(), 300);
+            } else {
+                switchDesktopTab('mint');
             }
-        });
-        // ═══ DESKTOP PRO COMMAND COCKPIT CONTROLLER ══════════════
-        function syncHudLabel() {
-            const isDesktop = window.innerWidth > 768;
-            curtainLabel.textContent = curtainOpen
-                ? (isDesktop ? '▼ MINIMIZE HUD' : '▲ CLOSE')
-                : (isDesktop ? '▲ TELEMETRY & LOGS' : '▼ SYS / LOGS');
-        }
-
-        const _baseSetCurtainState = setCurtainState;
-        setCurtainState = function(open) {
-            _baseSetCurtainState(open);
-            syncHudLabel();
-        };
-
-        function switchDesktopTab(tabName) {
-            if (tabName !== 'mint' && tabName !== 'resolve') return;
-            document.querySelectorAll('.d-stage-tab').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.dtab === tabName);
-            });
-            const mintEl = document.getElementById('panelMint');
-            const resEl  = document.getElementById('panelResolve');
-            if (mintEl) mintEl.classList.toggle('desktop-active', tabName === 'mint');
-            if (resEl)  resEl.classList.toggle('desktop-active', tabName === 'resolve');
-        }
-
-        const _baseSwitchMobileTab = switchMobileTab;
-        switchMobileTab = function(tabName) {
-            _baseSwitchMobileTab(tabName);
-            if (tabName === 'mint' || tabName === 'resolve') {
-                switchDesktopTab(tabName);
-            }
-        };
-
-        window.addEventListener('resize', syncHudLabel);
-        window.addEventListener('DOMContentLoaded', () => {
-            const urlParams = new URLSearchParams(window.location.search);
-            switchDesktopTab(urlParams.has('resolve') ? 'resolve' : 'mint');
-            syncHudLabel();
         });
     </script>
 
@@ -1674,11 +1874,12 @@
                     const stillConnected = typeof modal.getIsConnected === 'function' && modal.getIsConnected();
                     if (stillConnected) return;
 
-                    window.provider      = null;
-                    window.signer        = null;
-                    window.walletAddress = null;
-                    window.writeContract = null;
-                    window.readContract  = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
+                    window.rawWalletProvider = null;
+                    window.provider          = null;
+                    window.signer            = null;
+                    window.walletAddress     = null;
+                    window.writeContract     = null;
+                    window.readContract      = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, window.publicProvider);
 
                     document.getElementById('walletStatus').innerText = 'DISCONNECTED';
                     const btn = document.getElementById('btnConnect');
@@ -1704,5 +1905,7 @@
             logTerminal(`WalletConnect CDN failed (${err.message}). Direct wallet fallback active.`);
         }
     </script>
+</body>
+</html>
 </body>
 </html>

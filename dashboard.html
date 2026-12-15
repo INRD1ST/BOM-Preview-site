@@ -278,6 +278,19 @@
         /* ═══ ADAPTIVE MODULE CHROME (MATCHES ACTIVE IFRAME) ═══ */
         :root { --accent-rgb: 0, 229, 117; }
         body.light-mode { --accent-rgb: 5, 150, 105; }
+        /* Hub — Neutral Carbon (Resting State) */
+        body[data-module="hub"] {
+            --header-bg: #050505;
+            --border-color: #2a2a2a;
+            --accent-green: #e4e4e7;
+            --accent-rgb: 228, 228, 231;
+        }
+        body.light-mode[data-module="hub"] {
+            --header-bg: #f5f5f7;
+            --border-color: #cccccc;
+            --accent-green: #18181b;
+            --accent-rgb: 24, 24, 27;
+        }
 
         /* FNS — Titanium Platinum / Frost Silver */
         body[data-module="fns"] {
@@ -373,19 +386,7 @@
         #aisaStatusBtn.copilot-active {
             color: var(--header-bg) !important;
         }
-        /* Hub — Neutral Carbon (Resting State) */
-        body[data-module="hub"] {
-            --header-bg: #050505;
-            --border-color: #2a2a2a;
-            --accent-green: #e4e4e7;
-            --accent-rgb: 228, 228, 231;
-        }
-        body.light-mode[data-module="hub"] {
-            --header-bg: #f5f5f7;
-            --border-color: #cccccc;
-            --accent-green: #18181b;
-            --accent-rgb: 24, 24, 27;
-        }
+        
     </style>
 </head>
 <body tabindex="-1">

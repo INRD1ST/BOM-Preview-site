@@ -198,6 +198,181 @@
             .header-btn { font-size: 9px; padding: 6px 8px; }
             #aiPanel { width: 100% !important; max-width: 100vw !important; right: 0 !important; }
         }
+        /* ── SHARED OPEN STATE (MOBILE BOTTOM DRAWER) ── */
+        #aiPanel.open { transform: translateY(0); }
+        #aiDesktopTab { display: none; }
+
+        /* ═══ DESKTOP RIGHT-SIDE MOTHER AI CO-PILOT (≥769px — MOBILE UNTOUCHED) ═══ */
+        @media (min-width: 769px) {
+            .glass-header { height: 54px; }
+
+            #aiPanel {
+                top: 0;
+                bottom: 0;
+                right: 0;
+                width: 390px;
+                max-width: 42vw;
+                max-height: none;
+                height: 100%;
+                border-top: none;
+                border-right: none;
+                border-bottom: none;
+                border-left: 1px solid var(--border-color);
+                transform: translateX(100%);
+                transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease;
+            }
+            #aiPanel.open {
+                transform: translateX(0);
+                border-left-color: var(--accent-green);
+                box-shadow: -14px 0 42px rgba(0, 0, 0, 0.55);
+            }
+            body.light-mode #aiPanel.open {
+                box-shadow: -10px 0 32px rgba(0, 0, 0, 0.12);
+            }
+
+            #aiOutput {
+                max-height: none !important;
+                padding: 14px 16px;
+            }
+
+            /* Slim Vertical Co-Pilot Pull Tab (rides cleanly on panel edge) */
+            #aiDesktopTab {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                position: absolute;
+                left: -26px;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 26px;
+                padding: 14px 0;
+                background: var(--header-bg);
+                border: 1px solid var(--border-color);
+                border-right: none;
+                color: var(--accent-green);
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 9px;
+                font-weight: 800;
+                letter-spacing: 2px;
+                cursor: pointer;
+                transition: background 0.18s, border-color 0.18s, color 0.18s;
+                box-shadow: -4px 0 16px rgba(0, 0, 0, 0.35);
+            }
+            #aiDesktopTab:hover {
+                border-color: var(--accent-green);
+                background: rgba(0, 229, 117, 0.12);
+            }
+            #aiDesktopTab span.tab-label {
+                writing-mode: vertical-rl;
+                transform: rotate(180deg);
+            }
+
+            #aisaStatusBtn.copilot-active {
+                background: var(--accent-green) !important;
+                color: #000000 !important;
+                border-color: var(--accent-green) !important;
+            }
+        }
+        /* ═══ ADAPTIVE MODULE CHROME (MATCHES ACTIVE IFRAME) ═══ */
+        :root { --accent-rgb: 0, 229, 117; }
+        body.light-mode { --accent-rgb: 5, 150, 105; }
+
+        /* FNS — Titanium Platinum / Frost Silver */
+        body[data-module="fns"] {
+            --header-bg: #0a0d12;
+            --border-color: #293240;
+            --accent-green: #e2e8f0;
+            --accent-rgb: 226, 232, 240;
+        }
+        body.light-mode[data-module="fns"] {
+            --header-bg: #f4f7fa;
+            --border-color: #bcc8d6;
+            --accent-green: #334155;
+            --accent-rgb: 51, 65, 85;
+        }
+
+        /* Mirror Chain — Electric Cyan */
+        body[data-module="mirror"] {
+            --header-bg: #040b12;
+            --border-color: #123347;
+            --accent-green: #00e5ff;
+            --accent-rgb: 0, 229, 255;
+        }
+        body.light-mode[data-module="mirror"] {
+            --header-bg: #f0f8ff;
+            --border-color: #bae6fd;
+            --accent-green: #0284c7;
+            --accent-rgb: 2, 132, 199;
+        }
+
+        /* Earth Chat — Violet / Lavender */
+        body[data-module="chat"] {
+            --header-bg: #0a0712;
+            --border-color: #2d1f47;
+            --accent-green: #a855f7;
+            --accent-rgb: 168, 85, 247;
+        }
+        body.light-mode[data-module="chat"] {
+            --header-bg: #f8f5ff;
+            --border-color: #d8b4fe;
+            --accent-green: #7c3aed;
+            --accent-rgb: 124, 58, 237;
+        }
+
+        /* D-Mail — Amber / Gold */
+        body[data-module="dmail"] {
+            --header-bg: #0c0a06;
+            --border-color: #3a301e;
+            --accent-green: #f59e0b;
+            --accent-rgb: 245, 158, 11;
+        }
+        body.light-mode[data-module="dmail"] {
+            --header-bg: #ffffff;
+            --border-color: #dfd5be;
+            --accent-green: #d97706;
+            --accent-rgb: 217, 119, 6;
+        }
+
+        /* Mother AI — Emerald Tint */
+        body[data-module="mother"] {
+            --header-bg: #050c08;
+            --border-color: #183626;
+            --accent-green: #00e575;
+            --accent-rgb: 0, 229, 117;
+        }
+        body.light-mode[data-module="mother"] {
+            --header-bg: #f6fcf8;
+            --border-color: #b7d6c4;
+            --accent-green: #059669;
+            --accent-rgb: 5, 150, 105;
+        }
+
+        .glass-header,
+        .omnibar-prefix,
+        #aisaStatusBtn,
+        #aiDesktopTab {
+            transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+        }
+
+        .status-dot {
+            background: var(--accent-green);
+        }
+        @keyframes heartbeat {
+            0%   { transform: scale(1);   box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0); }
+            15%  { transform: scale(1.6); box-shadow: 0 0 10px 3px rgba(var(--accent-rgb), 0.7); }
+            30%  { transform: scale(0.9); box-shadow: 0 0 5px 1px rgba(var(--accent-rgb), 0.3); }
+            45%  { transform: scale(1.35);box-shadow: 0 0 14px 4px rgba(var(--accent-rgb), 0.55); }
+            70%  { transform: scale(1);   box-shadow: 0 0 4px 1px rgba(var(--accent-rgb), 0.15); }
+            100% { transform: scale(1);   box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0); }
+        }
+        #aiDesktopTab:hover {
+            background: rgba(var(--accent-rgb), 0.14);
+        }
+        #aisaStatusBtn.copilot-active {
+            color: var(--header-bg) !important;
+        }
     </style>
 </head>
 <body tabindex="-1">
@@ -261,25 +436,32 @@
             </div>
         </div>
 
-        <!-- MOTHER AI (POWERED BY AISA) COMMAND DRAWER -->
+        <!-- MOTHER AI (POWERED BY AISA) CO-PILOT (RIGHT ON DESKTOP / BOTTOM ON MOBILE) -->
         <div id="aiPanel">
+            <!-- Desktop-Only Vertical Pull Tab -->
+            <button id="aiDesktopTab" type="button" onclick="toggleAIPanel()" title="Toggle Mother AI Co-Pilot">
+                <span class="status-dot" style="width:6px;height:6px;"></span>
+                <span class="tab-label">AISA</span>
+            </button>
+
             <div onclick="toggleAIPanel()" style="
                 height: 40px; display: flex; align-items: center; justify-content: space-between;
                 padding: 0 14px; border-bottom: 1px solid var(--border-color); cursor: pointer;
                 user-select: none; flex-shrink: 0;
             ">
-                <span style="font-size:10px;font-weight:bold;letter-spacing:2px;color:var(--accent-green);text-transform:uppercase;">
+                <span id="aiHeaderTitle" style="font-size:10px;font-weight:bold;letter-spacing:2px;color:var(--accent-green);text-transform:uppercase;">
                     ▲ MOTHER AI · AISA SUPERVISOR
                 </span>
                 <span id="aiToggleIcon" style="font-size:9px;color:var(--accent-muted);letter-spacing:1px;">[ EXPAND ]</span>
             </div>
             <div id="aiOutput"></div>
-            <form id="aiForm" action="javascript:void(0);" novalidate style="border-top:1px solid var(--border-color); display:flex; align-items:center; height:38px; flex-shrink:0; margin:0;">
+            <form id="aiForm" action="javascript:void(0);" novalidate style="border-top:1px solid var(--border-color); display:flex; align-items:center; height:40px; flex-shrink:0; margin:0;">
                 <span style="padding:0 12px;color:var(--accent-green);font-size:10px;font-weight:bold;border-right:1px solid var(--border-color);height:100%;display:flex;align-items:center;white-space:nowrap;">AISA&gt;</span>
                 <input id="aiInput" type="text" enterkeyhint="send" autocomplete="off" spellcheck="false"
                     placeholder="ask anything | search QUERY | resolve NAME | help"
-                    style="flex:1;background:transparent;border:none;color:var(--accent-main);padding:0 12px;
+                    style="flex:1;min-width:0;background:transparent;border:none;color:var(--accent-main);padding:0 12px;
                            font-family:'JetBrains Mono',monospace;font-size:11px;outline:none;">
+                <button type="submit" class="omnibar-go" style="height:100%;">SEND ↵</button>
             </form>
         </div>
     </main>
@@ -333,7 +515,7 @@
                     aisaStatusBtn.textContent = '[ AISA: ONLINE ]';
                     aisaStatusBtn.style.borderColor = 'var(--accent-green)';
                     aisaStatusBtn.style.color = 'var(--accent-green)';
-                    aisaDot.style.background = '#00e575';
+                    aisaDot.style.background = 'var(--accent-green)';
                 } else {
                     aisaStatusBtn.textContent = '[ AISA: STANDBY ]';
                     aisaDot.style.background = '#f59e0b';
@@ -427,12 +609,41 @@
 
         // ── MOTHER AI COMMAND DRAWER (RENDER CLOUD GATEWAY) ────────
         let aiPanelOpen = false;
+        const aiHeaderTitle = document.getElementById('aiHeaderTitle');
+
+        function syncAiPanelUI() {
+            const isDesktop = window.innerWidth > 768;
+            aiPanel.style.transform = '';
+            aiPanel.classList.toggle('open', aiPanelOpen);
+            aisaStatusBtn.classList.toggle('copilot-active', isDesktop && aiPanelOpen);
+
+            if (aiHeaderTitle) {
+                aiHeaderTitle.textContent = isDesktop
+                    ? '● MOTHER AI · AISA CO-PILOT'
+                    : '▲ MOTHER AI · AISA SUPERVISOR';
+            }
+            aiToggleIcon.textContent = aiPanelOpen
+                ? (isDesktop ? '[ CLOSE ✕ ]' : '[ MINIMIZE ]')
+                : '[ EXPAND ]';
+        }
 
         function toggleAIPanel() {
             aiPanelOpen = !aiPanelOpen;
-            aiPanel.style.transform = aiPanelOpen ? 'translateY(0)' : 'translateY(calc(100% - 40px))';
-            aiToggleIcon.textContent = aiPanelOpen ? '[ MINIMIZE ]' : '[ EXPAND ]';
+            syncAiPanelUI();
+            if (aiPanelOpen && window.innerWidth > 768) {
+                setTimeout(() => aiInput.focus(), 220);
+            }
         }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && aiPanelOpen && window.innerWidth > 768) {
+                aiPanelOpen = false;
+                syncAiPanelUI();
+            }
+        });
+
+        window.addEventListener('resize', syncAiPanelUI);
+        syncAiPanelUI();
 
         function aiLog(text, type = 'out') {
             const line = document.createElement('div');
@@ -549,6 +760,41 @@
         dashThemeBtn.addEventListener('click', () => {
             applyDashboardTheme(!document.body.classList.contains('light-mode'));
         });
+        // ── ADAPTIVE MODULE CHROME CONTROLLER ──────────────────────
+        function syncDashboardModuleTheme(urlOrPath) {
+            const p = String(urlOrPath || '').toLowerCase();
+            let mod = 'default';
+            if (p.includes('fns.html'))          mod = 'fns';
+            else if (p.includes('mirror-chain')) mod = 'mirror';
+            else if (p.includes('world-chat'))   mod = 'chat';
+            else if (p.includes('bom-mail'))     mod = 'dmail';
+            else if (p.includes('mother-ai'))    mod = 'mother';
+
+            if (mod === 'default') document.body.removeAttribute('data-module');
+            else document.body.setAttribute('data-module', mod);
+        }
+
+        const _baseLaunchApp = launchApp;
+        launchApp = function(url) {
+            syncDashboardModuleTheme(url);
+            _baseLaunchApp(url);
+        };
+
+        const _baseShowHub = showHub;
+        showHub = function() {
+            syncDashboardModuleTheme('hub.html');
+            _baseShowHub();
+        };
+
+        contentFrame.addEventListener('load', () => {
+            try {
+                syncDashboardModuleTheme(contentFrame.contentWindow.location.pathname);
+            } catch {
+                syncDashboardModuleTheme(contentFrame.getAttribute('src'));
+            }
+        });
+
+        syncDashboardModuleTheme(sessionStorage.getItem('bom_last_page') || 'hub.html');
 
         checkAisaCloudHealth();
     </script>

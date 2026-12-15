@@ -218,6 +218,120 @@
             display: flex; justify-content: space-between; align-items: center; margin-top: 26px; padding-top: 18px;
             border-top: 1px solid var(--border); font-size: 9px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; transition: color 0.4s, border-color 0.4s;
         }
+        /* ═══ HUB COCKPIT MODULE SIGNATURES & LIVE TELEMETRY ═══ */
+        .hub-panel {
+            --hub-accent: var(--corner);
+        }
+        .hub-panel.preview-active {
+            border-color: var(--hub-accent);
+        }
+        .hub-panel.preview-active .corner-tl,
+        .hub-panel.preview-active .corner-tr { border-top-color: var(--hub-accent); }
+        .hub-panel.preview-active .corner-tl,
+        .hub-panel.preview-active .corner-bl { border-left-color: var(--hub-accent); }
+        .hub-panel.preview-active .corner-tr,
+        .hub-panel.preview-active .corner-br { border-right-color: var(--hub-accent); }
+        .hub-panel.preview-active .corner-bl,
+        .hub-panel.preview-active .corner-br { border-bottom-color: var(--hub-accent); }
+
+        /* Per-Module Color Tokens */
+        .module-card[data-mod="fns"]    { --mod-color: #e2e8f0; --mod-rgb: 226, 232, 240; }
+        .module-card[data-mod="mother"] { --mod-color: #00e575; --mod-rgb: 0, 229, 117; }
+        .module-card[data-mod="mirror"] { --mod-color: #00e5ff; --mod-rgb: 0, 229, 255; }
+        .module-card[data-mod="chat"]   { --mod-color: #a855f7; --mod-rgb: 168, 85, 247; }
+        .module-card[data-mod="dmail"]  { --mod-color: #f59e0b; --mod-rgb: 245, 158, 11; }
+
+        body.light-mode .module-card[data-mod="fns"]    { --mod-color: #334155; --mod-rgb: 51, 65, 85; }
+        body.light-mode .module-card[data-mod="mother"] { --mod-color: #059669; --mod-rgb: 5, 150, 105; }
+        body.light-mode .module-card[data-mod="mirror"] { --mod-color: #0284c7; --mod-rgb: 2, 132, 199; }
+        body.light-mode .module-card[data-mod="chat"]   { --mod-color: #7c3aed; --mod-rgb: 124, 58, 237; }
+        body.light-mode .module-card[data-mod="dmail"]  { --mod-color: #d97706; --mod-rgb: 217, 119, 6; }
+
+        .module-card {
+            border-top: 2px solid var(--mod-color, var(--border));
+        }
+        .card-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .card-top-row .card-num {
+            margin-bottom: 0 !important;
+            color: var(--mod-color, var(--muted));
+        }
+        .mod-orb {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--mod-color, var(--green));
+            box-shadow: 0 0 10px rgba(var(--mod-rgb, 255, 255, 255), 0.75);
+            flex-shrink: 0;
+        }
+        .card-launch {
+            margin-top: 14px;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 1.4px;
+            color: var(--muted);
+            text-transform: uppercase;
+            transition: color 0.25s, transform 0.25s;
+        }
+
+        /* Sleek Tinted Cockpit Hover (replaces stark white inversion) */
+        .module-card:hover {
+            background: rgba(var(--mod-rgb, 255, 255, 255), 0.08) !important;
+            border-color: var(--mod-color, var(--card-hover)) !important;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), 0 0 22px rgba(var(--mod-rgb, 255, 255, 255), 0.16) !important;
+        }
+        body.light-mode .module-card:hover {
+            background: rgba(var(--mod-rgb, 0, 0, 0), 0.07) !important;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.09), 0 0 18px rgba(var(--mod-rgb, 0, 0, 0), 0.14) !important;
+        }
+        .module-card:hover .card-num   { color: var(--mod-color) !important; }
+        .module-card:hover .card-title { color: var(--text) !important; }
+        .module-card:hover .card-desc  { color: var(--text) !important; opacity: 0.78; }
+        .module-card:hover .card-launch { color: var(--mod-color) !important; transform: translateX(3px); }
+
+        /* Live Swarm Telemetry Bar */
+        .hub-telemetry {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 18px;
+            margin-top: 22px;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            font-size: 9.5px;
+            letter-spacing: 1.1px;
+            text-transform: uppercase;
+        }
+        .tel-item { color: var(--muted); }
+        .tel-item b { color: var(--text); font-weight: 800; }
+        .tel-action {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--green);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            padding: 4px 10px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+        .tel-action:hover {
+            border-color: var(--green);
+            background: rgba(0, 229, 117, 0.12);
+        }
+
+        @media (max-width: 768px) {
+            .card-launch { display: none; }
+            .hub-telemetry { font-size: 8.5px; padding: 8px 10px; margin-top: 12px; gap: 6px 10px; }
+        }
     </style> 
 </head>
 <body>
@@ -245,41 +359,69 @@
             </div>
 
             <div class="module-grid">
-                <div class="module-card" onclick="go('fns.html')">
-                    <div class="card-num">[ 01 ]</div>
+                <div class="module-card" data-mod="fns" onclick="go('fns.html')">
+                    <div class="card-top-row">
+                        <div class="card-num">[ 01 ]</div>
+                        <span class="mod-orb"></span>
+                    </div>
                     <div>
                         <div class="card-title">FNS TERMINAL</div>
                         <div class="card-desc">SOVEREIGN IDENTITY<br>SPATIAL ROUTING</div>
+                        <div class="card-launch">LAUNCH MODULE ↗</div>
                     </div>
                 </div>
-                <div class="module-card" onclick="go('mother-ai.html')">
-                    <div class="card-num">[ 02 ]</div>
+                <div class="module-card" data-mod="mother" onclick="go('mother-ai.html')">
+                    <div class="card-top-row">
+                        <div class="card-num">[ 02 ]</div>
+                        <span class="mod-orb"></span>
+                    </div>
                     <div>
                         <div class="card-title">MOTHER AI</div>
                         <div class="card-desc">AISA OVERMIND<br>COMMAND CENTRE</div>
+                        <div class="card-launch">LAUNCH MODULE ↗</div>
                     </div>
                 </div>
-                <div class="module-card" onclick="go('mirror-chain.html')">
-                    <div class="card-num">[ 03 ]</div>
+                <div class="module-card" data-mod="mirror" onclick="go('mirror-chain.html')">
+                    <div class="card-top-row">
+                        <div class="card-num">[ 03 ]</div>
+                        <span class="mod-orb"></span>
+                    </div>
                     <div>
                         <div class="card-title">MIRROR CHAIN</div>
                         <div class="card-desc">L3 ORCHESTRATOR<br>SUBNET DEPLOYER</div>
+                        <div class="card-launch">LAUNCH MODULE ↗</div>
                     </div>
                 </div>
-                <div class="module-card" onclick="go('world-chat.html')">
-                    <div class="card-num">[ 04 ]</div>
+                <div class="module-card" data-mod="chat" onclick="go('world-chat.html')">
+                    <div class="card-top-row">
+                        <div class="card-num">[ 04 ]</div>
+                        <span class="mod-orb"></span>
+                    </div>
                     <div>
-                        <div class="card-title">WORLD CHAT</div>
+                        <div class="card-title">EARTH CHAT</div>
                         <div class="card-desc">CROSS-REALM P2P<br>COMMUNICATIONS</div>
+                        <div class="card-launch">LAUNCH MODULE ↗</div>
                     </div>
                 </div>
-                <div class="module-card" onclick="go('bom-mail.html')">
-                    <div class="card-num">[ 05 ]</div>
+                <div class="module-card" data-mod="dmail" onclick="go('bom-mail.html')">
+                    <div class="card-top-row">
+                        <div class="card-num">[ 05 ]</div>
+                        <span class="mod-orb"></span>
+                    </div>
                     <div>
-                        <div class="card-title">BOM MAIL</div>
+                        <div class="card-title">D-MAIL</div>
                         <div class="card-desc">DECENTRALIZED<br>ENCRYPTED MESSAGING</div>
+                        <div class="card-launch">LAUNCH MODULE ↗</div>
                     </div>
                 </div>
+            </div>
+
+            <div class="hub-telemetry">
+                <span class="tel-item">SEPOLIA: <b id="hubBlock">SYNCING...</b></span>
+                <span class="tel-item">FNS MINTED: <b id="hubFns">--</b></span>
+                <span class="tel-item">L3 MIRRORS: <b id="hubL3">--</b></span>
+                <span class="tel-item">OVERMIND: <b id="hubPing" style="color: var(--green);">CHECKING</b></span>
+                <button type="button" class="tel-action" onclick="openParentCopilot()">[ OPEN AISA CO-PILOT ]</button>
             </div>
 
             <div class="hub-footer">
@@ -315,14 +457,101 @@
         }
 
 
-        // ── MODULE NAVIGATION ─────────────────────────────────────
+        /// ── MODULE NAVIGATION + HOVER-SYNC WITH DASHBOARD & CANVAS ──
+        let isNavigating = false;
+        let hoveredMod = null;
+
+        const MOD_META = {
+            fns:    { darkHex: '#e2e8f0', lightHex: '#334155', darkRgb: '226,232,240', lightRgb: '51,65,85' },
+            mother: { darkHex: '#00e575', lightHex: '#059669', darkRgb: '0,229,117',   lightRgb: '5,150,105' },
+            mirror: { darkHex: '#00e5ff', lightHex: '#0284c7', darkRgb: '0,229,255',   lightRgb: '2,132,199' },
+            chat:   { darkHex: '#a855f7', lightHex: '#7c3aed', darkRgb: '168,85,247',  lightRgb: '124,58,237' },
+            dmail:  { darkHex: '#f59e0b', lightHex: '#d97706', darkRgb: '245,158,11',  lightRgb: '217,119,6' }
+        };
+
+        function syncCanvasAccent() {
+            const m = hoveredMod && MOD_META[hoveredMod];
+            if (m) {
+                gridColor = isLight ? m.lightRgb : m.darkRgb;
+                const panel = document.getElementById('hubPanel');
+                if (panel) {
+                    panel.style.setProperty('--hub-accent', isLight ? m.lightHex : m.darkHex);
+                    panel.classList.add('preview-active');
+                }
+            } else {
+                gridColor = isLight ? '0,0,0' : '255,255,255';
+                const panel = document.getElementById('hubPanel');
+                if (panel) panel.classList.remove('preview-active');
+            }
+        }
+
+        const _baseApplyHubTheme = applyHubTheme;
+        applyHubTheme = function(light) {
+            _baseApplyHubTheme(light);
+            syncCanvasAccent();
+        };
+
+        function previewModule(mod) {
+            if (isNavigating) return;
+            hoveredMod = mod || null;
+            syncCanvasAccent();
+            try {
+                if (window.parent && window.parent !== window && typeof window.parent.previewModuleTheme === 'function') {
+                    window.parent.previewModuleTheme(hoveredMod || 'hub');
+                }
+            } catch {}
+        }
+
+        document.querySelectorAll('.module-card[data-mod]').forEach(card => {
+            card.addEventListener('mouseenter', () => previewModule(card.dataset.mod));
+            card.addEventListener('mouseleave', () => previewModule(null));
+        });
+
         function go(url) {
+            isNavigating = true;
             if (window.parent && window.parent !== window && typeof window.parent.launchApp === 'function') {
                 window.parent.launchApp(url);
             } else {
                 window.location.href = url;
             }
         }
+
+        function openParentCopilot() {
+            try {
+                if (window.parent && window.parent !== window && typeof window.parent.toggleAIPanel === 'function') {
+                    window.parent.toggleAIPanel();
+                    return;
+                }
+            } catch {}
+            go('mother-ai.html');
+        }
+
+        // ── LIVE OVERMIND TELEMETRY BAR ───────────────────────────
+        async function loadHubTelemetry() {
+            try {
+                const t0 = Date.now();
+                const res = await fetch('https://bom-overmind-backend.onrender.com/api/health', {
+                    signal: AbortSignal.timeout(15000)
+                });
+                const ping = Date.now() - t0;
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const d = await res.json();
+
+                const bEl = document.getElementById('hubBlock');
+                const fEl = document.getElementById('hubFns');
+                const lEl = document.getElementById('hubL3');
+                const pEl = document.getElementById('hubPing');
+
+                if (bEl && d.lastBlockNumber) bEl.textContent = '#' + Number(d.lastBlockNumber).toLocaleString();
+                if (fEl && typeof d.totalMinted === 'number') fEl.textContent = `${d.totalMinted} (${d.totalRouted ?? 0} ROUTED)`;
+                if (lEl && typeof d.l3Mirrors === 'number') lEl.textContent = `${d.l3Mirrors} ACTIVE`;
+                if (pEl) { pEl.textContent = `ONLINE [${ping}ms]`; pEl.style.color = 'var(--green)'; }
+            } catch {
+                const pEl = document.getElementById('hubPing');
+                if (pEl) { pEl.textContent = 'WAKING NODE...'; pEl.style.color = '#f59e0b'; }
+            }
+        }
+        loadHubTelemetry();
 
         // ── CANVAS ROUTING ANIMATION ──────────────────────────────
         const canvas = document.getElementById('bg-canvas');

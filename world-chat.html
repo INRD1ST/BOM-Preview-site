@@ -1821,7 +1821,7 @@
 
                 const badgeHex = senderLow ? senderLow.slice(-4).toUpperCase() : '01';
                 const timeStr = msg.created_at
-                    ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    ? new Date(msg.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
                     : '';
 
                 let displayText = msg.text || '';

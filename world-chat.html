@@ -905,10 +905,14 @@
         const OVERMIND_API = "https://bom-overmind-backend.onrender.com";
         const SEPOLIA_RPC  = "https://ethereum-sepolia-rpc.publicnode.com";
         const FNS_CONTRACT = "0x9Dd6f41235a3f6D2dcF9a73B5177c14e721432Ff";
-        const FNS_ABI = [
+        const FNS_ABI_3 = [
             "function getUserDomains(address user) public view returns (string[] memory)",
+            "function resolveFNS(string targetString) public view returns (address owner, string spatialURI, bool isVerified)"
+        ];
+        const FNS_ABI_2 = [
             "function resolveFNS(string targetString) public view returns (address owner, string spatialURI)"
         ];
+
         let isInDashboard = false;
         try { isInDashboard = (window.self !== window.top); } catch { isInDashboard = true; }
         if (isInDashboard) document.body.classList.add('in-dashboard');
@@ -921,6 +925,90 @@
                 }
             } catch {}
             window.location.href = url;
+        }
+
+        // ═══ TIMEOUT & WEB3 ERROR HELPERS ════════════════════════
+        function withTimeout(promise, ms, failReason) {
+            let timer;
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => {
+                    timer = setTimeout(() => {
+                        const err = new Error(failReason || `Timed out after ${Math.round(ms / 1000)}s`);
+                        err.isTimeout = true;
+                        reject(err);
+                    }, ms);
+                })
+            ]).finally(() => clearTimeout(timer));
+        }
+
+        function parseWeb3Error(err) {
+            if (!err) return 'Unknown wallet error.';
+            if (err.isTimeout && err.message) return err.message;
+
+            let raw =
+                err.reason ||
+                err.info?.error?.data?.message ||
+                err.info?.error?.message ||
+                err.error?.message ||
+                '';
+
+            if (!raw && typeof err.message === 'string') {
+                const match = err.message.match(/"message"\s*:\s*"([^"]+)"/);
+                if (match && match[1]) raw = match[1];
+            }
+            if (!raw) raw = err.shortMessage || err.message || String(err);
+
+            if (/user rejected|user denied|rejected the request|cancelled|canceled|4001/i.test(raw)) {
+                return 'Wallet connection cancelled.';
+            }
+            if (/expired/i.test(raw)) {
+                return 'WalletConnect request expired — keep your wallet app open and retry.';
+            }
+            if (/could not coalesce error/i.test(raw)) {
+                return 'Wallet did not respond cleanly — click your MetaMask extension or reconnect.';
+            }
+            return raw.length > 160 ? raw.slice(0, 157) + '...' : raw;
+        }
+
+        function getInjectedWalletProvider() {
+            const sources = [window];
+            try {
+                if (window.parent && window.parent !== window) sources.push(window.parent);
+                if (window.top && window.top !== window && window.top !== window.parent) sources.push(window.top);
+            } catch {}
+
+            for (const win of sources) {
+                const eth = win && win.ethereum;
+                if (!eth) continue;
+                if (Array.isArray(eth.providers) && eth.providers.length) {
+                    const mm = eth.providers.find(p => p && p.isMetaMask && !p.isBraveWallet);
+                    if (mm) return mm;
+                    return eth.providers[0];
+                }
+                return eth;
+            }
+            return null;
+        }
+
+        async function resolveFnsOwnerSafe(rawName) {
+            if (typeof ethers === 'undefined') return null;
+            const clean = String(rawName || '').trim().toLowerCase().replace(/\.w3$/, '');
+            if (!clean) return null;
+            const rpc = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+            try {
+                const c3 = new ethers.Contract(FNS_CONTRACT, FNS_ABI_3, rpc);
+                const [owner] = await withTimeout(c3.resolveFNS(clean), 6000, 'FNS lookup timeout');
+                return (owner && owner !== ethers.ZeroAddress) ? owner.toLowerCase() : null;
+            } catch {
+                try {
+                    const c2 = new ethers.Contract(FNS_CONTRACT, FNS_ABI_2, rpc);
+                    const [owner] = await withTimeout(c2.resolveFNS(clean), 6000, 'FNS lookup timeout');
+                    return (owner && owner !== ethers.ZeroAddress) ? owner.toLowerCase() : null;
+                } catch {
+                    return null;
+                }
+            }
         }
 
         // ═══ INDEPENDENT THEME ENGINE (bom_theme_world_chat) ═════
@@ -961,9 +1049,10 @@
             }
         }
 
-        // ═══ MOBILE CURTAIN + RESPONSIVE PANEL MOUNTING ══════════
+        // ═══ UNIFIED MOBILE CURTAIN + DESKTOP COCKPIT HUD ════════
         let curtainOpen = false;
         let activeCurtainTab = 'networks';
+        let _lastIsMobile = null;
         const mobileCurtain   = document.getElementById('mobileCurtain');
         const curtainBackdrop = document.getElementById('curtainBackdrop');
         const curtainHandle   = document.getElementById('curtainHandle');
@@ -974,12 +1063,19 @@
         const centerPanel     = document.getElementById('centerPanel');
         const rightPanel      = document.getElementById('rightPanel');
 
+        function syncHudLabel() {
+            const isDesktop = window.innerWidth > 768;
+            curtainLabel.textContent = curtainOpen
+                ? (isDesktop ? '▼ MINIMIZE HUD' : '▲ CLOSE')
+                : (isDesktop ? '▲ IDENTITY & ALIAS' : '▼ NETWORKS / ID');
+        }
+
         function setCurtainState(open) {
             curtainOpen = Boolean(open);
             mobileCurtain.classList.toggle('curtain-open', curtainOpen);
             curtainBackdrop.classList.toggle('open', curtainOpen);
             curtainHandle.setAttribute('aria-expanded', String(curtainOpen));
-            curtainLabel.textContent = curtainOpen ? '▲ CLOSE' : '▼ NETWORKS / ID';
+            syncHudLabel();
         }
         function closeCurtain() { setCurtainState(false); }
         function toggleCurtain() { setCurtainState(!curtainOpen); }
@@ -999,12 +1095,16 @@
                 if (rightPanel.parentNode !== curtainMount) curtainMount.appendChild(rightPanel);
                 switchCurtainTab(activeCurtainTab);
             } else {
-                closeCurtain();
                 if (leftPanel.parentNode !== desktopMain) desktopMain.insertBefore(leftPanel, centerPanel);
-                if (rightPanel.parentNode !== desktopMain) desktopMain.appendChild(rightPanel);
+                if (rightPanel.parentNode !== curtainMount) curtainMount.appendChild(rightPanel);
                 leftPanel.classList.remove('tab-visible');
                 rightPanel.classList.remove('tab-visible');
             }
+            if (_lastIsMobile !== null && _lastIsMobile !== isMobile) {
+                closeCurtain();
+            }
+            _lastIsMobile = isMobile;
+            syncHudLabel();
         }
         window.addEventListener('resize', syncResponsiveLayout);
 
@@ -1032,6 +1132,8 @@
         let sb = null;
         let realtimeChannel = null;
         window.walletAddress = null;
+        window.walletConnectionSource = null; // 'injected' | 'walletconnect'
+        window.web3Modal = null;
         window.userAliases = [];
         window.fnsOwnedNames = [];
         window.currentChannelId = localStorage.getItem('bom_active_channel_id') || 'global';
@@ -1044,6 +1146,7 @@
 
         let targetJoinChannelData = null;
         let renderSeq = 0;
+        let injectedListenersBound = false;
 
         function escHtml(str) {
             return String(str === null || str === undefined ? '' : str)
@@ -1202,10 +1305,11 @@
 
             if (sb && lower) {
                 try {
-                    const { data } = await sb
-                        .from('bom_user_aliases')
-                        .select('alias, fns_name')
-                        .eq('wallet', lower);
+                    const { data } = await withTimeout(
+                        sb.from('bom_user_aliases').select('alias, fns_name').eq('wallet', lower),
+                        8000,
+                        'Alias query timeout'
+                    );
                     (data || []).forEach(r => {
                         if (r.alias) combined.add(r.alias);
                         if (r.fns_name) combined.add(r.fns_name);
@@ -1216,8 +1320,8 @@
             if (typeof ethers !== 'undefined' && ethers.isAddress(lower)) {
                 try {
                     const rpc = new ethers.JsonRpcProvider(SEPOLIA_RPC);
-                    const fns = new ethers.Contract(FNS_CONTRACT, FNS_ABI, rpc);
-                    const domains = await fns.getUserDomains(lower);
+                    const fns = new ethers.Contract(FNS_CONTRACT, FNS_ABI_3, rpc);
+                    const domains = await withTimeout(fns.getUserDomains(lower), 8000, 'Sepolia FNS lookup timeout');
                     (domains || []).forEach(d => { if (d) combined.add(d); });
                 } catch {}
             }
@@ -1327,6 +1431,17 @@
             const pill = document.getElementById('curtainUnreadPill');
             if (!pill) return;
             pill.classList.toggle('hidden', window.unreadChannels.size === 0);
+        }
+
+        function syncActiveChannelHighlight() {
+            document.querySelectorAll('.channel-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            const activeEl = document.getElementById('ch_' + window.currentChannelId);
+            if (activeEl) {
+                activeEl.classList.remove('has-unread');
+                activeEl.classList.add('active');
+            }
         }
 
         function isCurrentChannelPublic() {
@@ -1514,13 +1629,7 @@
 
             window.unreadChannels.delete(id);
             updateCurtainUnreadPill();
-
-            document.querySelectorAll('.channel-item').forEach(item => item.classList.remove('active'));
-            const el = document.getElementById('ch_' + id);
-            if (el) {
-                el.classList.remove('has-unread');
-                el.classList.add('active');
-            }
+            syncActiveChannelHighlight();
 
             window.updateAisaBriefVisibility();
             closeCurtain();
@@ -1647,6 +1756,8 @@
                     list.appendChild(div);
                 }
             });
+
+            syncActiveChannelHighlight();
         };
 
         function addDmToSidebar(threadKey, peerRaw) {
@@ -1677,13 +1788,9 @@
                 if (rawTarget.includes('@') && sb) {
                     const { data } = await sb.from('bom_user_aliases').select('wallet').eq('alias', rawTarget).limit(1);
                     if (data && data[0] && data[0].wallet) resolvedTarget = String(data[0].wallet).toLowerCase();
-                } else if (typeof ethers !== 'undefined') {
-                    try {
-                        const rpc = new ethers.JsonRpcProvider(SEPOLIA_RPC);
-                        const fns = new ethers.Contract(FNS_CONTRACT, FNS_ABI, rpc);
-                        const [owner] = await fns.resolveFNS(rawTarget.replace(/\.w3$/, ''));
-                        if (owner && owner !== ethers.ZeroAddress) resolvedTarget = owner.toLowerCase();
-                    } catch {}
+                } else {
+                    const owner = await resolveFnsOwnerSafe(rawTarget);
+                    if (owner) resolvedTarget = owner;
                 }
             }
 
@@ -1769,15 +1876,29 @@
                     const parts = rawKey.includes('::') ? rawKey.split('::') : rawKey.split('_');
                     peer = parts.find(p => p !== window.walletAddress.toLowerCase()) || parts[1] || '';
                 }
-                const { error } = await sb.from('bom_direct_messages').insert({
+                const { data, error } = await sb.from('bom_direct_messages').insert({
                     thread_key: window.currentChannelId,
                     sender_wallet: window.walletAddress.toLowerCase(),
                     recipient_wallet: String(peer).toLowerCase(),
                     sender_alias: iden,
                     content: text,
                     is_read: false
-                });
-                if (error) alert("DM failed: " + error.message);
+                }).select().single();
+
+                if (error) { alert("DM failed: " + error.message); return; }
+                if (data && !window.activeRoomMessages.some(m => m.id === 'dm_' + data.id)) {
+                    window.activeRoomMessages.push({
+                        id: 'dm_' + data.id,
+                        channel_id: data.thread_key,
+                        sender_raw_address: data.sender_wallet,
+                        display_identity: data.sender_alias || shortAddr(data.sender_wallet),
+                        text: data.content,
+                        is_encrypted: false,
+                        is_verified: isVerified,
+                        created_at: data.created_at
+                    });
+                    window.renderActiveChannel();
+                }
                 return;
             }
 
@@ -1790,21 +1911,34 @@
                 isEncrypted = true;
             }
 
-            const { error } = await sb.from('world_chat_messages').insert({
+            const { data, error } = await sb.from('world_chat_messages').insert({
                 channel_id: window.currentChannelId,
                 sender_raw_address: window.walletAddress.toLowerCase(),
                 display_identity: iden,
                 text: finalPayload,
                 is_encrypted: isEncrypted,
                 is_verified: isVerified
-            });
-            if (error) alert("Broadcast failed: " + error.message);
+            }).select().single();
+
+            if (error) { alert("Broadcast failed: " + error.message); return; }
+            if (data && !window.activeRoomMessages.some(m => m.id === data.id)) {
+                window.activeRoomMessages.push(data);
+                updateNodeCounter();
+                window.renderActiveChannel();
+            }
         }
 
-        // ═══ WALLET LOGIN HANDLER ════════════════════════════════
-        window.processWorldChatLogin = async function(address) {
+        // ═══ WALLET LOGIN / DISCONNECT HANDLERS ══════════════════
+        window.processWorldChatLogin = async function(address, source = 'injected') {
             window.walletAddress = address.toLowerCase();
-            try { localStorage.setItem('bom_active_wallet', window.walletAddress); } catch {}
+            window.walletConnectionSource = source;
+            try {
+                localStorage.setItem('bom_active_wallet', window.walletAddress);
+                sessionStorage.removeItem('bom_earth_disconnected');
+            } catch {}
+
+            const hBtn = document.getElementById('headerConnectBtn');
+            if (hBtn) hBtn.textContent = shortAddr(window.walletAddress);
 
             document.getElementById('profileDisconnected').classList.add('hidden');
             document.getElementById('profileConnected').classList.remove('hidden');
@@ -1823,6 +1957,109 @@
             await loadUserAliasesAndFns(window.walletAddress);
             window.renderActiveChannel();
         };
+
+        window.disconnectWorldChatWallet = function(manual = false) {
+            window.walletAddress = null;
+            window.walletConnectionSource = null;
+            window.provider = null;
+            window.signer = null;
+            if (manual) {
+                try { sessionStorage.setItem('bom_earth_disconnected', '1'); } catch {}
+            }
+
+            const hBtn = document.getElementById('headerConnectBtn');
+            if (hBtn) hBtn.textContent = 'CONNECT';
+            document.getElementById('profileDisconnected').classList.remove('hidden');
+            document.getElementById('profileConnected').classList.add('hidden');
+
+            const input = document.getElementById('msgInput');
+            const btn = document.getElementById('sendBtn');
+            if (input) { input.disabled = true; input.placeholder = "Connect wallet to broadcast..."; }
+            if (btn) btn.disabled = true;
+            window.renderActiveChannel();
+        };
+
+        function bindInjectedListeners(injected) {
+            if (injectedListenersBound || !injected || typeof injected.on !== 'function') return;
+            injectedListenersBound = true;
+            injected.on('accountsChanged', async (accounts) => {
+                if (!accounts || accounts.length === 0) {
+                    if (window.walletConnectionSource === 'injected') window.disconnectWorldChatWallet(false);
+                    return;
+                }
+                if (window.walletConnectionSource === 'injected' || sessionStorage.getItem('bom_earth_disconnected') !== '1') {
+                    window.provider = new ethers.BrowserProvider(injected);
+                    await window.processWorldChatLogin(accounts[0], 'injected');
+                }
+            });
+        }
+
+        window.connectWallet = async function() {
+            closeCurtain();
+
+            // Manage existing connection
+            if (window.walletAddress) {
+                if (window.walletConnectionSource === 'walletconnect' && window.web3Modal) {
+                    try { await window.web3Modal.open(); return; } catch {}
+                }
+                if (confirm(`Connected as ${shortAddr(window.walletAddress)}. Disconnect from Earth Chat?`)) {
+                    window.disconnectWorldChatWallet(true);
+                }
+                return;
+            }
+
+            // 1. Direct Chrome / Browser Extension connect (checks iframe + parent dashboard)
+            const injected = getInjectedWalletProvider();
+            if (injected) {
+                try {
+                    const accounts = await withTimeout(
+                        injected.request({ method: 'eth_requestAccounts' }),
+                        30000,
+                        'MetaMask popup timed out (30s) — click the MetaMask fox icon in your Chrome toolbar to approve.'
+                    );
+                    if (!accounts || !accounts.length) throw new Error('No wallet account returned.');
+                    bindInjectedListeners(injected);
+                    window.provider = new ethers.BrowserProvider(injected);
+                    window.signer = await withTimeout(window.provider.getSigner(), 10000, 'Signer lookup timed out.');
+                    const addr = await withTimeout(window.signer.getAddress(), 10000, 'Address lookup timed out.');
+                    await window.processWorldChatLogin(addr, 'injected');
+                    return;
+                } catch (err) {
+                    alert(parseWeb3Error(err));
+                    return;
+                }
+            }
+
+            // 2. Fallback to WalletConnect QR modal (mobile or browsers without an extension)
+            if (window.web3Modal) {
+                try {
+                    await window.web3Modal.open();
+                    return;
+                } catch (err) {
+                    alert('Wallet modal error: ' + parseWeb3Error(err));
+                }
+            } else {
+                alert('No browser wallet detected. Install MetaMask or wait a moment for WalletConnect to load.');
+            }
+        };
+
+        async function trySilentAutoConnect() {
+            try {
+                if (sessionStorage.getItem('bom_earth_disconnected') === '1') return;
+                const injected = getInjectedWalletProvider();
+                if (!injected) return;
+                const accounts = await withTimeout(
+                    injected.request({ method: 'eth_accounts' }),
+                    4000,
+                    'Silent account check timeout'
+                );
+                if (Array.isArray(accounts) && accounts.length > 0 && !window.walletAddress) {
+                    bindInjectedListeners(injected);
+                    window.provider = new ethers.BrowserProvider(injected);
+                    await window.processWorldChatLogin(accounts[0], 'injected');
+                }
+            } catch {}
+        }
 
         // ═══ ELITE TACTICAL SELECTOR ENGINE (VIOLET / LAVENDER) ═══
         (function initEliteSelectors() {
@@ -1986,46 +2223,6 @@
                 });
             };
         })();
-        // ═══ DESKTOP PRO COMMAND COCKPIT CONTROLLER ══════════════
-        function syncHudLabel() {
-            const isDesktop = window.innerWidth > 768;
-            curtainLabel.textContent = curtainOpen
-                ? (isDesktop ? '▼ MINIMIZE HUD' : '▲ CLOSE')
-                : (isDesktop ? '▲ IDENTITY & ALIAS' : '▼ NETWORKS / ID');
-        }
-
-        const _baseSetCurtainState = setCurtainState;
-        setCurtainState = function(open) {
-            _baseSetCurtainState(open);
-            syncHudLabel();
-        };
-
-        let _lastIsMobile = null;
-        syncResponsiveLayout = function() {
-            const isMobile = window.innerWidth <= 768;
-            if (isMobile) {
-                if (leftPanel.parentNode !== curtainMount) curtainMount.appendChild(leftPanel);
-                if (rightPanel.parentNode !== curtainMount) curtainMount.appendChild(rightPanel);
-                switchCurtainTab(activeCurtainTab);
-            } else {
-                if (leftPanel.parentNode !== desktopMain) desktopMain.insertBefore(leftPanel, centerPanel);
-                if (rightPanel.parentNode !== curtainMount) curtainMount.appendChild(rightPanel);
-                leftPanel.classList.remove('tab-visible');
-                rightPanel.classList.remove('tab-visible');
-            }
-            if (_lastIsMobile !== null && _lastIsMobile !== isMobile) {
-                closeCurtain();
-            }
-            _lastIsMobile = isMobile;
-            syncHudLabel();
-        };
-
-        const _baseProcessLogin = window.processWorldChatLogin;
-        window.processWorldChatLogin = async function(address) {
-            await _baseProcessLogin(address);
-            const hBtn = document.getElementById('headerConnectBtn');
-            if (hBtn) hBtn.textContent = shortAddr(address);
-        };
 
         // ═══ BOOT SEQUENCE ═══════════════════════════════════════
         function bootEarthChat() {
@@ -2033,6 +2230,7 @@
             window.upgradeEliteSelects();
             document.getElementById('chatHeaderTitle').textContent = window.currentChannelName;
             document.getElementById('curtainRoomLabel').textContent = window.currentChannelName;
+            syncActiveChannelHighlight();
             window.updateAisaBriefVisibility();
 
             if (initSupabaseClient()) {
@@ -2041,6 +2239,8 @@
                     subscribeToRealtime();
                 });
             }
+
+            trySilentAutoConnect();
         }
 
         if (document.readyState === 'loading') {
@@ -2050,7 +2250,7 @@
         }
     </script>
 
-    <!-- ═══ WALLETCONNECT ENGINE ═══════════════════════════ -->
+    <!-- ═══ WALLETCONNECT FALLBACK ENGINE ══════════════════════ -->
     <script type="module">
         try {
             const { createWeb3Modal, defaultConfig } = await import(
@@ -2088,7 +2288,12 @@
                     enableEIP6963: true,
                     enableInjected: true,
                     enableCoinbase: true,
-                    auth: { email: true, showWallets: true, walletFeatures: true }
+                    auth: {
+                        email: false,
+                        socials: [],
+                        showWallets: true,
+                        walletFeatures: false
+                    }
                 }),
                 chains: [sepolia, mainnet],
                 projectId,
@@ -2100,44 +2305,30 @@
                 }
             });
 
-            window.connectWallet = () => {
-                if (typeof closeCurtain === 'function') closeCurtain();
-                modal.open();
-            };
+            window.web3Modal = modal;
 
             modal.subscribeProvider(async (state) => {
                 if (state.isConnected && state.address) {
                     try {
                         const walletProvider = state.provider || modal.getWalletProvider();
+                        if (!walletProvider) return;
                         window.provider = new ethers.BrowserProvider(walletProvider);
-                        window.signer = await window.provider.getSigner();
-                        const addr = await window.signer.getAddress();
-                        if (window.processWorldChatLogin) await window.processWorldChatLogin(addr);
+                        window.signer = await withTimeout(window.provider.getSigner(), 10000, 'WalletConnect signer timeout');
+                        const addr = await withTimeout(window.signer.getAddress(), 10000, 'WalletConnect address timeout');
+                        if (window.processWorldChatLogin) await window.processWorldChatLogin(addr, 'walletconnect');
                     } catch (err) {
                         console.error("Wallet setup error:", err);
                     }
                 } else if (state.isConnected === false && window.walletAddress) {
-                    window.walletAddress = null;
-                    const hBtn = document.getElementById('headerConnectBtn');
-                    if (hBtn) hBtn.textContent = 'CONNECT';
-                    document.getElementById('profileDisconnected').classList.remove('hidden');
-                    document.getElementById('profileConnected').classList.add('hidden');
-                    const input = document.getElementById('msgInput');
-                    const btn = document.getElementById('sendBtn');
-                    if (input) { input.disabled = true; input.placeholder = "Connect wallet to broadcast..."; }
-                    if (btn) btn.disabled = true;
+                    // Never let WalletConnect wipe out a direct Chrome MetaMask session
+                    if (window.walletConnectionSource !== 'walletconnect') return;
+                    const stillConnected = typeof modal.getIsConnected === 'function' && modal.getIsConnected();
+                    if (stillConnected) return;
+                    window.disconnectWorldChatWallet(false);
                 }
             });
         } catch (err) {
             console.warn('WalletConnect CDN failed, direct MetaMask fallback active:', err);
-            window.connectWallet = async () => {
-                if (!window.ethereum) return alert('No wallet detected.');
-                await window.ethereum.request({ method: 'eth_requestAccounts' });
-                window.provider = new ethers.BrowserProvider(window.ethereum);
-                window.signer = await window.provider.getSigner();
-                const addr = await window.signer.getAddress();
-                if (window.processWorldChatLogin) await window.processWorldChatLogin(addr);
-            };
         }
     </script>
 </body>

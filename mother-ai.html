@@ -774,6 +774,70 @@
             window.location.href = url;
         }
 
+        // ═══ TIMEOUT, ERROR UNWRAPPER & INJECTED PROVIDER ════════
+        function withTimeout(promise, ms, failReason) {
+            let timer;
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => {
+                    timer = setTimeout(() => {
+                        const err = new Error(failReason || `Timed out after ${Math.round(ms / 1000)}s`);
+                        err.isTimeout = true;
+                        reject(err);
+                    }, ms);
+                })
+            ]).finally(() => clearTimeout(timer));
+        }
+
+        function parseWeb3Error(err) {
+            if (!err) return 'Unknown wallet error.';
+            if (err.isTimeout && err.message) return err.message;
+
+            let raw =
+                err.reason ||
+                err.info?.error?.data?.message ||
+                err.info?.error?.message ||
+                err.error?.message ||
+                '';
+
+            if (!raw && typeof err.message === 'string') {
+                const match = err.message.match(/"message"\s*:\s*"([^"]+)"/);
+                if (match && match[1]) raw = match[1];
+            }
+            if (!raw) raw = err.shortMessage || err.message || String(err);
+
+            if (/user rejected|user denied|rejected the request|cancelled|canceled|4001/i.test(raw)) {
+                return 'Wallet connection cancelled.';
+            }
+            if (/expired/i.test(raw)) {
+                return 'WalletConnect request expired — keep your wallet app open and retry.';
+            }
+            if (/could not coalesce error/i.test(raw)) {
+                return 'Wallet did not respond cleanly — click your MetaMask extension or reconnect.';
+            }
+            return raw.length > 160 ? raw.slice(0, 157) + '...' : raw;
+        }
+
+        function getInjectedWalletProvider() {
+            const sources = [window];
+            try {
+                if (window.parent && window.parent !== window) sources.push(window.parent);
+                if (window.top && window.top !== window && window.top !== window.parent) sources.push(window.top);
+            } catch {}
+
+            for (const win of sources) {
+                const eth = win && win.ethereum;
+                if (!eth) continue;
+                if (Array.isArray(eth.providers) && eth.providers.length) {
+                    const mm = eth.providers.find(p => p && p.isMetaMask && !p.isBraveWallet);
+                    if (mm) return mm;
+                    return eth.providers[0];
+                }
+                return eth;
+            }
+            return null;
+        }
+
         // ═══ INDEPENDENT PERSISTENT THEME (NO DASHBOARD SYNC) ════
         let isLight = localStorage.getItem('bom_theme_mother_ai') === 'light';
 
@@ -814,23 +878,41 @@
             }
         }
 
-        // ═══ MOBILE TOP PULL-DOWN CURTAIN + SWIPE GESTURES ═══════
+        // ═══ MOBILE TOP PULL-DOWN CURTAIN + DESKTOP HUD ═══════════
         let curtainOpen = false;
+        let _lastIsMobile = null;
         const sysColumn       = document.getElementById('sysColumn');
         const curtainBackdrop = document.getElementById('curtainBackdrop');
         const curtainHandle   = document.getElementById('curtainHandle');
         const curtainLabel    = document.getElementById('curtainToggleLabel');
+
+        function syncHudLabel() {
+            const isDesktop = window.innerWidth > 768;
+            curtainLabel.textContent = curtainOpen
+                ? (isDesktop ? '▼ MINIMIZE HUD' : '▲ CLOSE')
+                : (isDesktop ? '▲ OVERMIND & TELEMETRY' : '▼ SYS / DB');
+        }
 
         function setCurtainState(open) {
             curtainOpen = Boolean(open);
             sysColumn.classList.toggle('curtain-open', curtainOpen);
             curtainBackdrop.classList.toggle('open', curtainOpen);
             curtainHandle.setAttribute('aria-expanded', String(curtainOpen));
-            curtainLabel.textContent = curtainOpen ? '▲ CLOSE' : '▼ SYS / DB';
+            syncHudLabel();
         }
 
         function closeCurtain() { setCurtainState(false); }
         function toggleCurtain() { setCurtainState(!curtainOpen); }
+
+        window.addEventListener('resize', () => {
+            const isMobile = window.innerWidth <= 768;
+            if (_lastIsMobile !== null && _lastIsMobile !== isMobile) {
+                closeCurtain();
+            }
+            _lastIsMobile = isMobile;
+            syncHudLabel();
+        });
+        syncHudLabel();
 
         (function initCurtainGestures() {
             let startY = 0;
@@ -892,10 +974,13 @@
             'function getAllChains() public view returns (bytes32[] memory)'
         ];
 
-        let connectedWallet = null;
-        let isOwner         = false;
-        let isTyping        = false;
-        let chatMemory      = [];
+        let connectedWallet         = null;
+        let walletConnectionSource  = null; // 'injected' | 'walletconnect'
+        let isOwner                 = false;
+        let isTyping                = false;
+        let chatMemory              = [];
+        let injectedListenersBound  = false;
+        window.web3Modal            = null;
 
         const chatHistory = document.getElementById('chatHistory');
         const chatDock    = document.getElementById('chatDock');
@@ -1059,7 +1144,6 @@
                     tickerEl.style.color = 'var(--text-main)';
                 }
 
-                // Populate Minted / Routed / L3 from backend index (with RPC backup if needed)
                 if (typeof health.totalMinted === 'number' && health.totalMinted > 0) {
                     mintedEl.textContent = `${health.totalMinted} (INDEXED)`;
                     mintedEl.style.color = 'var(--neon-green)';
@@ -1095,7 +1179,7 @@
                 try {
                     const rpcProvider = new ethers.JsonRpcProvider(RPC_URL);
                     if (!health || !health.lastBlockNumber) {
-                        const b = await rpcProvider.getBlockNumber();
+                        const b = await withTimeout(rpcProvider.getBlockNumber(), 8000, 'Block timeout');
                         blockEl.textContent = '#' + Number(b).toLocaleString();
                     }
 
@@ -1103,8 +1187,8 @@
                         try {
                             const fnsC = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, rpcProvider);
                             let count = 0;
-                            try { count = await fnsC.totalSupply(); }
-                            catch { count = await fnsC.totalNames(); }
+                            try { count = await withTimeout(fnsC.totalSupply(), 8000, 'Supply timeout'); }
+                            catch { count = await withTimeout(fnsC.totalNames(), 8000, 'Names timeout'); }
                             mintedEl.textContent = `${count} (ON-CHAIN)`;
                             mintedEl.style.color = 'var(--neon-green)';
                         } catch {}
@@ -1113,7 +1197,7 @@
                     if (!health || typeof health.l3Mirrors !== 'number') {
                         try {
                             const l3C = new ethers.Contract(L3_CONTRACT_ADDRESS, L3_ABI, rpcProvider);
-                            const chains = await l3C.getAllChains();
+                            const chains = await withTimeout(l3C.getAllChains(), 8000, 'L3 timeout');
                             mirrorEl.textContent = `${chains.length} (ACTIVE L3)`;
                             mirrorEl.style.color = 'var(--neon-green)';
                         } catch {}
@@ -1125,12 +1209,23 @@
         liveSwarmRadar();
         setInterval(liveSwarmRadar, 20000);
 
-        // ═══ GUEST MODE BOOT + OPTIONAL WALLET AUTH ══════════════
+        // ═══ GUEST MODE BOOT + DIRECT METAMASK / WALLET AUTH ═════
         loadChatHistory("GUEST MODE INITIALIZED. NEURAL LINK OPEN VIA AISA GATEWAY.");
 
-        window.processLogin = async function(address) {
-            try { localStorage.setItem('bom_active_wallet', address); } catch {}
-            connectedWallet = address.toLowerCase();
+        window.processLogin = async function(address, source = 'injected') {
+            const lower = String(address || '').toLowerCase();
+            if (!lower) return;
+
+            const alreadyActive = (connectedWallet === lower);
+            try {
+                localStorage.setItem('bom_active_wallet', address);
+                sessionStorage.removeItem('bom_mother_disconnected');
+            } catch {}
+
+            connectedWallet = lower;
+            walletConnectionSource = source;
+            if (alreadyActive) return;
+
             const short = connectedWallet.slice(0, 6) + '...' + connectedWallet.slice(-4);
 
             const MASTER_WALLETS = [
@@ -1140,22 +1235,33 @@
             try {
                 const provider = new ethers.JsonRpcProvider(RPC_URL);
                 const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
-                const ownerAddr = await contract.owner();
+                const ownerAddr = await withTimeout(contract.owner(), 8000, 'Owner check timeout');
                 isOwner = (ownerAddr.toLowerCase() === connectedWallet) || MASTER_WALLETS.includes(connectedWallet);
             } catch {
                 isOwner = MASTER_WALLETS.includes(connectedWallet);
             }
 
+            const hw = document.getElementById('desktopHeaderWallet');
             if (isOwner) {
                 walletBtn.textContent = `[ AUTH: CHIEF ARCHITECT ]`;
                 walletBtn.style.borderColor = 'var(--neon-green)';
                 walletBtn.style.color = 'var(--neon-green)';
+                if (hw) {
+                    hw.textContent = `[ CHIEF ARCHITECT ]`;
+                    hw.style.borderColor = 'var(--neon-green)';
+                    hw.style.color = 'var(--neon-green)';
+                }
                 document.getElementById('ownerPanel').classList.remove('hidden');
                 modeNote.textContent = "CHIEF ARCHITECT AUTHENTICATED";
             } else {
                 walletBtn.textContent = `[ AUTH: ${short.toUpperCase()} ]`;
                 walletBtn.style.borderColor = 'var(--border-color)';
                 walletBtn.style.color = 'var(--text-main)';
+                if (hw) {
+                    hw.textContent = `[ ${short.toUpperCase()} ]`;
+                    hw.style.borderColor = 'var(--border-color)';
+                    hw.style.color = 'var(--text-main)';
+                }
                 document.getElementById('ownerPanel').classList.add('hidden');
                 modeNote.textContent = "WALLET LINKED · HISTORY SYNCED";
             }
@@ -1164,17 +1270,121 @@
             loadChatHistory(`WALLET AUTHENTICATED: ${isOwner ? 'CHIEF ARCHITECT' : short.toUpperCase()}.`);
         };
 
-        window.handleDisconnect = function() {
+        window.handleDisconnect = function(manual = false) {
             connectedWallet = null;
+            walletConnectionSource = null;
+            window.provider = null;
+            window.signer = null;
+            window.walletAddress = null;
             isOwner = false;
+
+            if (manual) {
+                try { sessionStorage.setItem('bom_mother_disconnected', '1'); } catch {}
+            }
+
             walletBtn.textContent = '[ CONNECT WALLET ]';
             walletBtn.style.borderColor = 'var(--border-color)';
             walletBtn.style.color = 'var(--text-main)';
+
+            const hw = document.getElementById('desktopHeaderWallet');
+            if (hw) {
+                hw.textContent = '[ CONNECT ]';
+                hw.style.borderColor = 'var(--border-color)';
+                hw.style.color = 'var(--text-main)';
+            }
+
             document.getElementById('ownerPanel').classList.add('hidden');
             modeNote.textContent = "GUEST MODE ACTIVE · WALLET OPTIONAL";
             chatInput.placeholder = "ENTER DIRECTIVE (GUEST MODE ACTIVE)...";
             loadChatHistory("WALLET DISCONNECTED. RETURNED TO GUEST MODE.");
         };
+
+        function bindInjectedListeners(injected) {
+            if (injectedListenersBound || !injected || typeof injected.on !== 'function') return;
+            injectedListenersBound = true;
+            injected.on('accountsChanged', async (accounts) => {
+                if (!accounts || accounts.length === 0) {
+                    if (walletConnectionSource === 'injected') window.handleDisconnect(false);
+                    return;
+                }
+                if (walletConnectionSource === 'injected' || sessionStorage.getItem('bom_mother_disconnected') !== '1') {
+                    window.provider = new ethers.BrowserProvider(injected);
+                    window.walletAddress = accounts[0];
+                    await window.processLogin(accounts[0], 'injected');
+                }
+            });
+        }
+
+        window.connectWallet = async function() {
+            closeCurtain();
+
+            // Manage existing connection
+            if (connectedWallet) {
+                if (walletConnectionSource === 'walletconnect' && window.web3Modal) {
+                    try { await window.web3Modal.open(); return; } catch {}
+                }
+                if (confirm(`Connected as ${connectedWallet.slice(0, 6)}...${connectedWallet.slice(-4)}. Disconnect from Mother AI?`)) {
+                    window.handleDisconnect(true);
+                }
+                return;
+            }
+
+            // 1. Direct Chrome / Browser Extension connect (checks iframe + parent dashboard)
+            const injected = getInjectedWalletProvider();
+            if (injected) {
+                try {
+                    const accounts = await withTimeout(
+                        injected.request({ method: 'eth_requestAccounts' }),
+                        30000,
+                        'MetaMask popup timed out (30s) — click the MetaMask fox icon in your Chrome toolbar to approve.'
+                    );
+                    if (!accounts || !accounts.length) throw new Error('No wallet account returned.');
+                    bindInjectedListeners(injected);
+                    window.provider = new ethers.BrowserProvider(injected);
+                    window.signer = await withTimeout(window.provider.getSigner(), 10000, 'Signer lookup timed out.');
+                    const addr = await withTimeout(window.signer.getAddress(), 10000, 'Address lookup timed out.');
+                    window.walletAddress = addr;
+                    await window.processLogin(addr, 'injected');
+                    return;
+                } catch (err) {
+                    renderMsg(`WALLET CONNECT CANCELLED: ${parseWeb3Error(err)}`, 'sys');
+                    return;
+                }
+            }
+
+            // 2. Fallback to WalletConnect QR modal (mobile or browsers without an extension)
+            if (window.web3Modal) {
+                try {
+                    await window.web3Modal.open();
+                    return;
+                } catch (err) {
+                    renderMsg(`WALLET MODAL ERROR: ${parseWeb3Error(err)}`, 'sys');
+                }
+            } else {
+                renderMsg('NO BROWSER WALLET DETECTED · GUEST MODE REMAINS ACTIVE.', 'sys');
+            }
+        };
+
+        async function trySilentAutoConnect() {
+            try {
+                if (sessionStorage.getItem('bom_mother_disconnected') === '1') return;
+                const injected = getInjectedWalletProvider();
+                if (!injected) return;
+                const accounts = await withTimeout(
+                    injected.request({ method: 'eth_accounts' }),
+                    4000,
+                    'Silent account check timeout'
+                );
+                if (Array.isArray(accounts) && accounts.length > 0 && !connectedWallet) {
+                    bindInjectedListeners(injected);
+                    window.provider = new ethers.BrowserProvider(injected);
+                    window.walletAddress = accounts[0];
+                    await window.processLogin(accounts[0], 'injected');
+                }
+            } catch {}
+        }
+
+        trySilentAutoConnect();
 
         window.ownerCmd = function(msg) {
             closeCurtain();
@@ -1212,7 +1422,6 @@
         };
 
         // ═══ SEND MESSAGE (MULTI-TURN HISTORY + MOBILE KEYBOARD) ═
-        
         let lastSubmitAt = 0;
         chatDock.addEventListener('submit', (e) => {
             e.preventDefault();
@@ -1240,7 +1449,6 @@
             isThinkingState = true;
             syncNeonState();
 
-            // Build recent multi-turn history BEFORE pushing current prompt
             const historyPayload = chatMemory
                 .slice(-8)
                 .filter(m => m && (m.sender === 'user' || m.sender === 'ai'))
@@ -1307,52 +1515,13 @@
             syncNeonState();
             chatInput.disabled = false;
             sendBtn.disabled = false;
-            // Only auto-refocus on desktop so mobile keyboard does not pop back up over the reply
             if (window.innerWidth > 768) {
                 chatInput.focus();
             }
         }
-        // ═══ DESKTOP PRO COMMAND COCKPIT CONTROLLER ══════════════
-        function syncHudLabel() {
-            const isDesktop = window.innerWidth > 768;
-            curtainLabel.textContent = curtainOpen
-                ? (isDesktop ? '▼ MINIMIZE HUD' : '▲ CLOSE')
-                : (isDesktop ? '▲ OVERMIND & TELEMETRY' : '▼ SYS / DB');
-        }
-
-        const _baseSetCurtainState = setCurtainState;
-        setCurtainState = function(open) {
-            _baseSetCurtainState(open);
-            syncHudLabel();
-        };
-
-        const _baseProcessLogin = window.processLogin;
-        window.processLogin = async function(address) {
-            await _baseProcessLogin(address);
-            const hw = document.getElementById('desktopHeaderWallet');
-            if (hw) {
-                hw.textContent = walletBtn.textContent;
-                hw.style.borderColor = walletBtn.style.borderColor;
-                hw.style.color = walletBtn.style.color;
-            }
-        };
-
-        const _baseHandleDisconnect = window.handleDisconnect;
-        window.handleDisconnect = function() {
-            _baseHandleDisconnect();
-            const hw = document.getElementById('desktopHeaderWallet');
-            if (hw) {
-                hw.textContent = '[ CONNECT ]';
-                hw.style.borderColor = 'var(--border-color)';
-                hw.style.color = 'var(--text-main)';
-            }
-        };
-
-        window.addEventListener('resize', syncHudLabel);
-        syncHudLabel();
     </script>
 
-    <!-- ═══ WALLETCONNECT ENGINE (OPTIONAL FOR GUEST MODE) ═══ -->
+    <!-- ═══ WALLETCONNECT FALLBACK ENGINE (OPTIONAL FOR GUEST MODE) ═══ -->
     <script type="module">
         try {
             const { createWeb3Modal, defaultConfig } = await import(
@@ -1385,7 +1554,12 @@
                 enableEIP6963: true,
                 enableInjected: true,
                 enableCoinbase: true,
-                auth: { email: true, showWallets: true, walletFeatures: true }
+                auth: {
+                    email: false,
+                    socials: [],
+                    showWallets: true,
+                    walletFeatures: false
+                }
             });
 
             const modal = createWeb3Modal({
@@ -1394,36 +1568,41 @@
                 projectId,
                 themeMode: 'dark',
                 themeVariables: {
-                    '--w3m-accent': '#ffffff',
+                    '--w3m-accent': '#00e575',
                     '--w3m-font-family': 'JetBrains Mono, monospace',
                     '--w3m-border-radius-master': '0px'
                 }
             });
 
-            window.connectWallet = () => modal.open();
+            window.web3Modal = modal;
 
             modal.subscribeProvider(async (state) => {
                 if (state.isConnected && state.address) {
                     try {
                         const walletProvider = state.provider || modal.getWalletProvider();
+                        if (!walletProvider) return;
                         window.provider = new ethers.BrowserProvider(walletProvider);
-                        window.signer = await window.provider.getSigner();
-                        window.walletAddress = await window.signer.getAddress();
+                        window.signer = await withTimeout(window.provider.getSigner(), 10000, 'WalletConnect signer timeout');
+                        const addr = await withTimeout(window.signer.getAddress(), 10000, 'WalletConnect address timeout');
+                        window.walletAddress = addr;
 
                         if (window.processLogin) {
-                            await window.processLogin(window.walletAddress);
+                            await window.processLogin(addr, 'walletconnect');
                         }
                     } catch (err) {
                         console.error("Setup Error:", err);
                     }
                 } else if (state.isConnected === false && window.walletAddress) {
-                    window.walletAddress = null;
-                    if (window.handleDisconnect) window.handleDisconnect();
+                    // Never let WalletConnect wipe out a direct Chrome MetaMask session
+                    if (walletConnectionSource !== 'walletconnect') return;
+                    const stillConn = typeof modal.getIsConnected === 'function' && modal.getIsConnected();
+                    if (!stillConn && window.handleDisconnect) {
+                        window.handleDisconnect(false);
+                    }
                 }
             });
         } catch (err) {
             console.warn('WalletConnect CDN failed — Guest Mode remains active:', err);
-            window.connectWallet = () => alert('WalletConnect failed to load. Guest Mode chat is still active.');
         }
     </script>
 </body>

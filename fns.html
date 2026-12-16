@@ -1446,6 +1446,15 @@
                 refreshWalletBalance();
                 logTerminal(`Auth Success: ${nextAddress.slice(0, 6)}...${nextAddress.slice(-4)} (Sepolia)`);
                 fetchPortfolio();
+                initOvermind().then(node => {
+                    if (node && window.walletAddress) {
+                        fetchWithTimeout(node + '/api/fns/sync-wallet', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ wallet: window.walletAddress })
+                        }, 15000).catch(() => {});
+                    }
+                });
             } catch (err) {
                 console.error("Setup Error:", err);
                 setNeonState('error');
@@ -1635,6 +1644,7 @@
 
                 setNeonState('ready');
                 logTerminal(`SUCCESS: '${rawName}' secured on Sepolia.`);
+                overmindResolve(rawName).catch(() => {});
                 document.getElementById('mintName').value = '';
                 document.getElementById('mintURI').value = '';
                 await Promise.all([fetchPortfolio(), refreshWalletBalance(), refreshBlockNumber()]);
@@ -1740,6 +1750,7 @@
 
                 setNeonState('ready');
                 logTerminal(`SUCCESS: Routing updated for '${name}'.`);
+                overmindResolve(name).catch(() => {});
                 document.getElementById('updateURI').value = '';
                 await Promise.all([executeResolve(), fetchPortfolio(), refreshWalletBalance(), refreshBlockNumber()]);
             } catch (err) {
@@ -1794,6 +1805,7 @@
 
                 setNeonState('ready');
                 logTerminal(`SUCCESS: '${name}' transferred to ${newOwner.slice(0, 6)}...${newOwner.slice(-4)}.`);
+                overmindResolve(name).catch(() => {});
                 document.getElementById('transferTo').value = '';
                 await Promise.all([executeResolve(), fetchPortfolio(), refreshWalletBalance(), refreshBlockNumber()]);
             } catch (err) {

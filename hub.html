@@ -208,9 +208,7 @@
             box-shadow: 0 12px 36px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.08);
         }
 
-        .module-card:hover .card-num, .module-card:hover .card-title, .module-card:hover .card-desc { color: var(--bg) !important; }
-        body.light-mode .module-card:hover .card-num, body.light-mode .module-card:hover .card-title, body.light-mode .module-card:hover .card-desc { color: var(--btn-fg) !important; }
-
+        
         .card-num { font-size: 16px; font-weight: bold; color: #666; margin-bottom: 8px; font-family: 'JetBrains Mono', monospace; transition: color 0.3s; }
         .card-title { font-size: 18px; font-weight: bold; letter-spacing: 2px; margin-bottom: 6px; text-transform: uppercase; }
         .card-desc { font-size: 12px; color: #888; line-height: 1.6; font-family: 'JetBrains Mono', monospace; text-transform: uppercase; transition: color 0.3s; }
@@ -345,6 +343,8 @@
         .module-card:hover .card-title { color: var(--text) !important; }
         .module-card:hover .card-desc  { color: var(--text) !important; opacity: 0.78; }
         .module-card:hover .card-launch { color: var(--mod-color) !important; transform: translateX(3px); }
+        body.light-mode .module-card:hover .card-title { color: #000000 !important; }
+        body.light-mode .module-card:hover .card-desc  { color: #1f2937 !important; opacity: 0.92; }
 
         /* Live Swarm Telemetry Bar */
         .hub-telemetry {

@@ -728,6 +728,78 @@
                 height: 185px !important;
             }
         }
+        /* ═══ BOM OS TACTICAL CONFIRM MODAL ═══ */
+        #bomConfirmOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(3, 5, 8, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        #bomConfirmOverlay.open {
+            display: flex;
+            animation: bomModalFade 0.16s ease-out;
+        }
+        @keyframes bomModalFade {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+        .bom-modal-card {
+            width: min(460px, 100%);
+            background: var(--curtain-bg);
+            border: 1px solid var(--border-color);
+            border-top: 2px solid var(--accent-amber);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+            padding: 22px;
+            color: var(--accent-main);
+            animation: bomModalSlide 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        body.light-mode .bom-modal-card {
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+        }
+        @keyframes bomModalSlide {
+            from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .bom-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .bom-modal-detail {
+            background: var(--surface-inset);
+            border: 1px solid var(--border-color);
+            padding: 11px 12px;
+            margin: 12px 0 14px;
+            font-size: 11px;
+            word-break: break-all;
+            line-height: 1.6;
+        }
+        .bom-modal-warn {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            color: var(--accent-amber);
+            border: 1px solid var(--accent-amber);
+            background: rgba(245, 158, 11, 0.08);
+            padding: 8px 10px;
+            margin-bottom: 18px;
+        }
+        body.light-mode .bom-modal-warn {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #d97706;
+        }
 
     </style>
 
@@ -776,6 +848,26 @@
 
     <!-- Mobile Curtain Dim Backdrop -->
     <div id="curtainBackdrop" onclick="closeCurtain()"></div>
+    <!-- BOM OS TACTICAL CONFIRMATION MODAL -->
+    <div id="bomConfirmOverlay" role="dialog" aria-modal="true" aria-labelledby="bomConfirmTitle">
+        <div class="bom-modal-card">
+            <div class="bom-modal-head">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="neon-orb"></span>
+                    <span id="bomConfirmTitle" class="orbitron text-xs font-black tracking-widest uppercase truncate">CONFIRM ACTION</span>
+                </div>
+                <span id="bomConfirmBadge" class="text-[9px] font-extrabold uppercase tracking-widest px-2 py-0.5 border"
+                    style="border-color: var(--accent-amber); color: var(--accent-amber);">SEPOLIA TX</span>
+            </div>
+            <div id="bomConfirmMsg" class="text-xs leading-relaxed"></div>
+            <div id="bomConfirmDetail" class="bom-modal-detail hidden"></div>
+            <div id="bomConfirmWarn" class="bom-modal-warn hidden"></div>
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" id="bomConfirmCancel" class="btn-secondary py-2.5 text-[10px]">CANCEL</button>
+                <button type="button" id="bomConfirmOk" class="btn-primary py-2.5 text-[10px]">CONFIRM</button>
+            </div>
+        </div>
+    </div>
 
     <!-- HEADER (1 Compact Row on Mobile, Full Bar with Platinum Neon Rail on Desktop) -->
     <header id="fnsHeader" class="border-b border-[var(--border-color)] shrink-0 glass-panel flex items-center justify-between px-4 md:px-8 h-16 z-20 relative" style="background: var(--header-bg);">
@@ -1846,6 +1938,61 @@
                 btn.disabled = false; btn.innerText = "UPDATE";
             }
         }
+        function bomConfirm({ title = 'CONFIRM ACTION', badge = 'BOM OS', message = '', detail = '', warning = '', confirmText = 'CONFIRM', cancelText = 'CANCEL' } = {}) {
+            return new Promise((resolve) => {
+                const overlay  = document.getElementById('bomConfirmOverlay');
+                const titleEl  = document.getElementById('bomConfirmTitle');
+                const badgeEl  = document.getElementById('bomConfirmBadge');
+                const msgEl    = document.getElementById('bomConfirmMsg');
+                const detEl    = document.getElementById('bomConfirmDetail');
+                const warnEl   = document.getElementById('bomConfirmWarn');
+                const okBtn    = document.getElementById('bomConfirmOk');
+                const cancelBtn = document.getElementById('bomConfirmCancel');
+
+                titleEl.textContent = title;
+                badgeEl.textContent = badge;
+                msgEl.textContent   = message;
+
+                if (detail) {
+                    detEl.style.whiteSpace = 'pre-wrap';
+                    detEl.textContent = detail;
+                    detEl.classList.remove('hidden');
+                } else {
+                    detEl.classList.add('hidden');
+                }
+
+                if (warning) {
+                    warnEl.textContent = '⚠ ' + warning;
+                    warnEl.classList.remove('hidden');
+                } else {
+                    warnEl.classList.add('hidden');
+                }
+
+                okBtn.textContent     = confirmText;
+                cancelBtn.textContent = cancelText;
+                overlay.classList.add('open');
+
+                const cleanup = (result) => {
+                    overlay.classList.remove('open');
+                    okBtn.removeEventListener('click', onOk);
+                    cancelBtn.removeEventListener('click', onCancel);
+                    overlay.removeEventListener('click', onBackdrop);
+                    document.removeEventListener('keydown', onKey);
+                    resolve(result);
+                };
+
+                const onOk       = () => cleanup(true);
+                const onCancel   = () => cleanup(false);
+                const onBackdrop = (e) => { if (e.target === overlay) cleanup(false); };
+                const onKey      = (e) => { if (e.key === 'Escape') cleanup(false); };
+
+                okBtn.addEventListener('click', onOk);
+                cancelBtn.addEventListener('click', onCancel);
+                overlay.addEventListener('click', onBackdrop);
+                document.addEventListener('keydown', onKey);
+                okBtn.focus();
+            });
+        }
 
         async function executeTransfer() {
             if (!window.writeContract || !window.walletAddress) return logTerminal("Connect wallet first.");
@@ -1862,7 +2009,16 @@
             if (currentOwner && currentOwner !== window.walletAddress.toLowerCase()) {
                 return logTerminal("ERROR: Connected wallet does not own this namespace.");
             }
-            if (!confirm(`Transfer "${name.toUpperCase()}" permanently to ${newOwner}?`)) return;
+            const approved = await bomConfirm({
+                title: 'TRANSFER OWNERSHIP',
+                badge: 'IRREVERSIBLE',
+                message: `Transfer sovereign ownership of namespace "${name.toUpperCase()}" to the recipient wallet below?`,
+                detail: `NAMESPACE : ${name.toUpperCase()}\nRECIPIENT : ${newOwner}`,
+                warning: 'Warning: Ownership transfers permanently on Sepolia and cannot be undone.',
+                confirmText: 'CONFIRM TRANSFER',
+                cancelText: 'ABORT'
+            });
+            if (!approved) return;
 
             btn.disabled = true; btn.innerText = "VERIFYING...";
             setNeonState('tx');

@@ -1275,27 +1275,79 @@
             window.renderActiveChannel();
         }
 
+        function getSavedDmLabels() {
+            try { return JSON.parse(localStorage.getItem('bom_dm_labels') || '{}'); } catch { return {}; }
+        }
+        function saveDmLabel(threadKey, label) {
+            if (!threadKey || !label) return;
+            const map = getSavedDmLabels();
+            map[threadKey] = label;
+            try { localStorage.setItem('bom_dm_labels', JSON.stringify(map)); } catch {}
+        }
+        function isFriendlyLabel(name) {
+            if (!name) return false;
+            const s = String(name).trim();
+            return Boolean(s) && !/^0x[a-f0-9]{4,}/i.test(s) && !s.includes('...');
+        }
+
         async function loadMyDirectLinks() {
             if (!sb || !window.walletAddress) return;
             const myIdentifiers = getMyIdentifiers();
+            const savedLabels = getSavedDmLabels();
 
             const { data, error } = await sb
                 .from('bom_direct_messages')
-                .select('thread_key, sender_wallet, recipient_wallet, created_at')
+                .select('thread_key, sender_wallet, recipient_wallet, sender_alias, created_at')
                 .order('created_at', { ascending: false })
                 .limit(200);
 
             if (error || !Array.isArray(data)) return;
 
+            const threadMeta = new Map();
             for (const row of data) {
                 const s = String(row.sender_wallet || '').toLowerCase();
                 const r = String(row.recipient_wallet || '').toLowerCase();
                 const iAmSender = myIdentifiers.has(s);
                 const iAmRecipient = myIdentifiers.has(r);
-                if (iAmSender || iAmRecipient) {
-                    const peer = iAmSender ? r : s;
-                    addDmToSidebar(row.thread_key, peer);
+                if (!iAmSender && !iAmRecipient) continue;
+
+                const peer = iAmSender ? r : s;
+                const existing = threadMeta.get(row.thread_key) || { peer, name: savedLabels[row.thread_key] || '' };
+
+                // Prefer the display name the other person actually used when messaging
+                if (!iAmSender && row.sender_alias && !isFriendlyLabel(existing.name)) {
+                    existing.name = row.sender_alias;
+                } else if (!iAmSender && isFriendlyLabel(row.sender_alias) && (!existing.name || existing.name.startsWith('Node_'))) {
+                    existing.name = row.sender_alias;
                 }
+                threadMeta.set(row.thread_key, existing);
+            }
+
+            // Lookup FNS aliases from Supabase for peers that only have a 0x wallet so far
+            const walletsNeedingAlias = Array.from(threadMeta.values())
+                .filter(m => !isFriendlyLabel(m.name) && /^0x[a-f0-9]{40}$/i.test(m.peer))
+                .map(m => m.peer);
+
+            const aliasByWallet = new Map();
+            if (walletsNeedingAlias.length > 0) {
+                try {
+                    const { data: aliases } = await sb
+                        .from('bom_user_aliases')
+                        .select('wallet, alias, fns_name')
+                        .in('wallet', Array.from(new Set(walletsNeedingAlias)));
+                    (aliases || []).forEach(a => {
+                        const w = String(a.wallet || '').toLowerCase();
+                        if (w && !aliasByWallet.has(w)) {
+                            aliasByWallet.set(w, a.alias || a.fns_name);
+                        }
+                    });
+                } catch {}
+            }
+
+            for (const [threadKey, meta] of threadMeta.entries()) {
+                const chosenName = meta.name || aliasByWallet.get(meta.peer) || '';
+                if (chosenName) saveDmLabel(threadKey, chosenName);
+                addDmToSidebar(threadKey, meta.peer, chosenName);
             }
         }
 
@@ -1371,7 +1423,9 @@
                     if (!myIds.has(s) && !myIds.has(r)) return;
 
                     const peer = myIds.has(s) ? r : s;
-                    addDmToSidebar(row.thread_key, peer);
+                    const peerChosenName = !myIds.has(s) ? (row.sender_alias || '') : '';
+                    if (peerChosenName) saveDmLabel(row.thread_key, peerChosenName);
+                    addDmToSidebar(row.thread_key, peer, peerChosenName);
 
                     if (row.thread_key === window.currentChannelId) {
                         const mapped = {
@@ -1760,10 +1814,35 @@
             syncActiveChannelHighlight();
         };
 
-        function addDmToSidebar(threadKey, peerRaw) {
-            if (window.activeDMs.has(threadKey)) return;
-            const disp = shortAddr(peerRaw);
-            window.activeDMs.set(threadKey, { peer: peerRaw, label: `[P2P] ${disp}` });
+        function addDmToSidebar(threadKey, peerRaw, preferredName = '') {
+            const saved = getSavedDmLabels()[threadKey] || '';
+            const disp = (preferredName && String(preferredName).trim())
+                || (saved && String(saved).trim())
+                || shortAddr(peerRaw);
+
+            if (window.activeDMs.has(threadKey)) {
+                const prev = window.activeDMs.get(threadKey);
+                if (isFriendlyLabel(disp) && (!isFriendlyLabel(prev.displayName) || prev.displayName.startsWith('Node_'))) {
+                    prev.displayName = disp;
+                    prev.label = `[P2P] ${disp}`;
+                    const existingEl = document.getElementById(`ch_${threadKey}`);
+                    if (existingEl) {
+                        const span = existingEl.querySelector('span');
+                        if (span) span.textContent = `[P2P] ${disp}`;
+                        existingEl.onclick = () => switchChannel(threadKey, `[P2P LINK]: ${disp}`);
+                    }
+                    if (window.currentChannelId === threadKey) {
+                        const roomTitle = `[P2P LINK]: ${disp}`;
+                        window.currentChannelName = roomTitle;
+                        document.getElementById('chatHeaderTitle').textContent = roomTitle;
+                        document.getElementById('curtainRoomLabel').textContent = roomTitle;
+                        localStorage.setItem('bom_active_channel_name', roomTitle);
+                    }
+                }
+                return;
+            }
+
+            window.activeDMs.set(threadKey, { peer: peerRaw, displayName: disp, label: `[P2P] ${disp}` });
 
             const emptyEl = document.getElementById('emptyDmState');
             if (emptyEl) emptyEl.style.display = 'none';
@@ -1784,6 +1863,8 @@
             if (!rawTarget) return;
 
             let resolvedTarget = rawTarget;
+            let chosenLabel = /^0x[a-f0-9]{40}$/.test(rawTarget) ? '' : rawTarget;
+
             if (!/^0x[a-f0-9]{40}$/.test(rawTarget)) {
                 if (rawTarget.includes('@') && sb) {
                     const { data } = await sb.from('bom_user_aliases').select('wallet').eq('alias', rawTarget).limit(1);
@@ -1792,6 +1873,11 @@
                     const owner = await resolveFnsOwnerSafe(rawTarget);
                     if (owner) resolvedTarget = owner;
                 }
+            } else if (sb) {
+                try {
+                    const { data } = await sb.from('bom_user_aliases').select('alias, fns_name').eq('wallet', rawTarget).limit(1);
+                    if (data && data[0]) chosenLabel = data[0].alias || data[0].fns_name || '';
+                } catch {}
             }
 
             document.getElementById('dmModal').style.display = 'none';
@@ -1799,9 +1885,12 @@
             const sorted = [myId, resolvedTarget].sort();
             const threadKey = `dm_${sorted[0]}::${sorted[1]}`;
 
-            addDmToSidebar(threadKey, resolvedTarget);
+            const finalDisp = chosenLabel || shortAddr(resolvedTarget);
+            if (chosenLabel) saveDmLabel(threadKey, chosenLabel);
+
+            addDmToSidebar(threadKey, resolvedTarget, finalDisp);
             document.getElementById('dmTargetInput').value = '';
-            switchChannel(threadKey, `[P2P LINK]: ${shortAddr(resolvedTarget)}`);
+            switchChannel(threadKey, `[P2P LINK]: ${finalDisp}`);
         }
 
         // ═══ RENDER MESSAGES & SEND ══════════════════════════════

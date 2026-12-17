@@ -1538,7 +1538,11 @@
                 refreshWalletBalance();
                 logTerminal(`Auth Success: ${nextAddress.slice(0, 6)}...${nextAddress.slice(-4)} (Sepolia)`);
                 fetchPortfolio();
+                bindInjectedAccountListener(rawProvider);
                 seenTransferKeys.clear();
+                loggedIncomingNames.clear();
+                justMintedNames.clear();
+                lastKnownDomains = null;
                 fetchTransferLogs(false);
                 initOvermind().then(node => {
                     if (node && window.walletAddress) {
@@ -1616,7 +1620,11 @@
             }
         };
         // ═══ WALLET TRANSFER TELEMETRY LOGS (SENDER & RECIPIENT) ═
-        const seenTransferKeys = new Set();
+        const seenTransferKeys    = new Set();
+        const loggedIncomingNames = new Set();
+        const justMintedNames     = new Set();
+        let lastKnownDomains      = null;
+        let accountListenerBound  = false;
 
         function shortWalletHex(addr) {
             const s = String(addr || '');
@@ -1632,22 +1640,39 @@
             }
         }
 
+        function bindInjectedAccountListener(rawProvider) {
+            if (accountListenerBound || !rawProvider || typeof rawProvider.on !== 'function') return;
+            accountListenerBound = true;
+            rawProvider.on('accountsChanged', async (accounts) => {
+                if (!accounts || accounts.length === 0) return;
+                if (String(accounts[0]).toLowerCase() !== String(window.walletAddress || '').toLowerCase()) {
+                    await window.activateWallet(rawProvider);
+                }
+            });
+        }
+
         async function reportTransferToOvermind({ namespace, fromOwner, toOwner, txHash, blockNumber }) {
             const node = OVERMIND_API || await initOvermind();
             if (!node) return;
-            try {
-                await fetchWithTimeout(node + '/api/fns/log-transfer', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ namespace, fromOwner, toOwner, txHash, blockNumber })
-                }, 12000);
-            } catch {}
+            // Retry up to 3 times if Render's public RPC hasn't indexed the latest block yet
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const res = await fetchWithTimeout(node + '/api/fns/log-transfer', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ namespace, fromOwner, toOwner, txHash, blockNumber })
+                    }, 15000);
+                    if (res.ok) return;
+                    if (res.status !== 409) return;
+                } catch {}
+                await new Promise(r => setTimeout(r, 2500));
+            }
         }
 
         async function fetchTransferLogs(isPoll = false) {
-            if (!window.walletAddress) return;
+            if (!window.walletAddress) return false;
             const node = OVERMIND_API || await initOvermind();
-            if (!node) return;
+            if (!node) return false;
 
             try {
                 const res = await fetchWithTimeout(
@@ -1655,40 +1680,78 @@
                     {},
                     10000
                 );
-                if (!res.ok) return;
+                if (!res.ok) return false;
                 const data = await res.json();
                 const list = Array.isArray(data.transfers) ? data.transfers : [];
-                if (list.length === 0) return;
+                if (list.length === 0) return false;
 
                 const myAddr = window.walletAddress.toLowerCase();
                 let gotNewIncoming = false;
 
-                // Print oldest -> newest so the terminal reads chronologically
                 const chronological = [...list].reverse();
                 for (const t of chronological) {
                     const key = String(t.tx_hash || `${t.namespace}:${t.transferred_at}`).toLowerCase();
                     if (seenTransferKeys.has(key)) continue;
                     seenTransferKeys.add(key);
 
-                    const ns     = String(t.namespace || '').toUpperCase();
+                    const ns     = String(t.namespace || '').toLowerCase();
+                    const nsUp   = ns.toUpperCase();
                     const fromW  = String(t.from_owner || '').toLowerCase();
                     const toW    = String(t.to_owner || '').toLowerCase();
                     const ts     = formatTransferTime(t.transferred_at);
                     const tsPart = ts ? ` · ${ts}` : '';
 
                     if (toW === myAddr) {
-                        logTerminal(`[TRANSFER RECEIVED] '${ns}' <- ${shortWalletHex(fromW)}${tsPart}`);
+                        loggedIncomingNames.add(ns);
+                        logTerminal(`[TRANSFER RECEIVED] '${nsUp}' <- ${shortWalletHex(fromW)}${tsPart}`);
                         if (isPoll) gotNewIncoming = true;
                     } else if (fromW === myAddr) {
-                        logTerminal(`[TRANSFER SENT] '${ns}' -> ${shortWalletHex(toW)}${tsPart}`);
+                        logTerminal(`[TRANSFER SENT] '${nsUp}' -> ${shortWalletHex(toW)}${tsPart}`);
                     }
                 }
 
-                // Auto-refresh recipient's portfolio if a new name arrived while page was open
-                if (gotNewIncoming) {
-                    fetchPortfolio();
+                return gotNewIncoming;
+            } catch {
+                return false;
+            }
+        }
+
+        async function pollWalletUpdates() {
+            if (!window.walletAddress || !window.readContract) return;
+
+            const gotOvermindIncoming = await fetchTransferLogs(true);
+            let portfolioChanged = gotOvermindIncoming;
+
+            // Direct Sepolia check so Portfolio updates automatically even if Overmind lags
+            try {
+                const liveDomains = await withTimeout(
+                    window.readContract.getUserDomains(window.walletAddress),
+                    10000,
+                    'Background portfolio check timeout'
+                );
+                const liveSet = new Set((liveDomains || []).map(d => String(d).toLowerCase()));
+
+                if (lastKnownDomains !== null) {
+                    for (const ns of liveSet) {
+                        if (!lastKnownDomains.has(ns)) {
+                            portfolioChanged = true;
+                            if (!justMintedNames.has(ns) && !loggedIncomingNames.has(ns)) {
+                                loggedIncomingNames.add(ns);
+                                const nowStr = formatTransferTime(new Date().toISOString());
+                                logTerminal(`[TRANSFER RECEIVED] '${ns.toUpperCase()}' arrived in your wallet · ${nowStr}`);
+                            }
+                        }
+                    }
+                    for (const oldNs of lastKnownDomains) {
+                        if (!liveSet.has(oldNs)) portfolioChanged = true;
+                    }
                 }
+                lastKnownDomains = liveSet;
             } catch {}
+
+            if (portfolioChanged) {
+                fetchPortfolio();
+            }
         }
 
         // ═══ PORTFOLIO + OWNED/ROUTED LIVE TELEMETRY ═════════════
@@ -1706,6 +1769,7 @@
                     12000,
                     'Portfolio lookup timed out (12s).'
                 );
+                lastKnownDomains = new Set((domains || []).map(d => String(d).toLowerCase()));
                 listEl.innerHTML = '';
 
                 if (tabBtn) tabBtn.textContent = `PORTFOLIO (${domains.length})`;
@@ -1766,7 +1830,7 @@
         }
 
         // ═══ CORE OPERATIONS (MINT / RESOLVE / UPDATE / TRANSFER) ═
-        async function executeMint() {
+async function executeMint() {
             if (!window.writeContract) return logTerminal("Connect wallet first.");
             const rawName = document.getElementById('mintName').value.trim().toLowerCase();
             const uri     = document.getElementById('mintURI').value.trim();
@@ -1804,24 +1868,16 @@
                 );
 
                 btn.innerText = "MINING...";
-                logTerminal(`TX Sent: ${tx.hash.substring(0, 12)}... Mining...`);
-                const receipt = await withTimeout(
+                logTerminal(`TX Sent: ${tx.hash.substring(0, 14)}... Mining...`);
+                await withTimeout(
                     tx.wait(),
                     TX_MINE_TIMEOUT_MS,
-                    `TX ${tx.hash.substring(0, 12)}... broadcast, but confirmation timed out (90s).`
+                    `TX ${tx.hash.substring(0, 14)}... broadcast, but confirmation timed out (90s). Check Sepolia Etherscan.`
                 );
 
                 setNeonState('ready');
-                seenTransferKeys.add(String(tx.hash).toLowerCase());
-                const nowStr = formatTransferTime(new Date().toISOString());
-                logTerminal(`[TRANSFER SENT] '${name.toUpperCase()}' -> ${shortWalletHex(newOwner)} · ${nowStr}`);
-                await reportTransferToOvermind({
-                    namespace: name,
-                    fromOwner: window.walletAddress,
-                    toOwner: newOwner,
-                    txHash: tx.hash,
-                    blockNumber: receipt?.blockNumber || null
-                });
+                justMintedNames.add(rawName);
+                logTerminal(`SUCCESS: '${rawName}' secured on Sepolia.`);
                 overmindResolve(rawName).catch(() => {});
                 document.getElementById('mintName').value = '';
                 document.getElementById('mintURI').value = '';
@@ -2009,6 +2065,7 @@
             if (currentOwner && currentOwner !== window.walletAddress.toLowerCase()) {
                 return logTerminal("ERROR: Connected wallet does not own this namespace.");
             }
+
             const approved = await bomConfirm({
                 title: 'TRANSFER OWNERSHIP',
                 badge: 'IRREVERSIBLE',
@@ -2039,14 +2096,23 @@
 
                 btn.innerText = "MINING...";
                 logTerminal(`TX Sent: ${tx.hash.substring(0, 12)}... Mining...`);
-                await withTimeout(
+                const receipt = await withTimeout(
                     tx.wait(),
                     TX_MINE_TIMEOUT_MS,
                     `TX ${tx.hash.substring(0, 12)}... broadcast, but confirmation timed out (90s).`
                 );
 
                 setNeonState('ready');
-                logTerminal(`SUCCESS: '${name}' transferred to ${newOwner.slice(0, 6)}...${newOwner.slice(-4)}.`);
+                seenTransferKeys.add(String(tx.hash).toLowerCase());
+                const nowStr = formatTransferTime(new Date().toISOString());
+                logTerminal(`[TRANSFER SENT] '${name.toUpperCase()}' -> ${shortWalletHex(newOwner)} · ${nowStr}`);
+                await reportTransferToOvermind({
+                    namespace: name,
+                    fromOwner: window.walletAddress,
+                    toOwner: newOwner,
+                    txHash: tx.hash,
+                    blockNumber: receipt?.blockNumber || null
+                });
                 overmindResolve(name).catch(() => {});
                 document.getElementById('transferTo').value = '';
                 await Promise.all([executeResolve(), fetchPortfolio(), refreshWalletBalance(), refreshBlockNumber()]);
@@ -2057,7 +2123,6 @@
                 btn.disabled = false; btn.innerText = "TRANSFER";
             }
         }
-
         async function bootOvermindTelemetry() {
             const statusEl = document.querySelector('[data-overmind-status]');
             const node = await initOvermind();
@@ -2083,7 +2148,7 @@
             syncHudLabel();
             refreshBlockNumber();
             setInterval(refreshBlockNumber, 20000);
-            setInterval(() => { if (window.walletAddress) fetchTransferLogs(true); }, 20000);
+            setInterval(pollWalletUpdates, 10000);
             setTimeout(bootOvermindTelemetry, 600);
 
             const urlParams = new URLSearchParams(window.location.search);
